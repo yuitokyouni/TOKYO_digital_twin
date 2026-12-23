@@ -28,9 +28,11 @@ function lettering(km){
   };
   // Door artwork, 2.04 × .55m. The second scheme leaves the paint exposed.
   if(km){
-   label(221,113,'km',125,'#f5f7ec',197,'italic bold');
-   label(221,185,'国 際 自 動 車',27,white,227);
-   label(720,121,'TAXI',69);label(720,171,'KOKUSAI MOTORCARS',20,white,259);
+   // km JPN Taxi in the operator's vehicle guide. Keep the doors unwrapped.
+   label(182,104,'km',131,'#f1f4fa',254,'500');rect(68,165,218,9,'#f1f4fa');
+   label(535,104,'TAXI',90,white,274);
+   label(852,102,id,101,'#164493',298);
+
   }else{
    label(175,126,'TAXI',89,white,259);
    const grad=g.createLinearGradient(340,185,579,64);grad.addColorStop(0,'#0757fb');grad.addColorStop(1,'#22eacf');
@@ -57,20 +59,28 @@ function lettering(km){
   }
   g.fillStyle='#fffeef';g.fill();
   if(km){
-   label(503,353,'km',111,'#ca272b',194,'italic bold');
+   label(505,352,'km',89,'#123686',217,'600');rect(408,388,201,5,'#123686');
   }else{
    cherry(397,343,47,'#e6ada8');label(551,345,'TAXI',78,'#111729',195);
   }
-  label(839,314,km?'km 国際自動車':'日本交通',32,gold,276);
+  if(!km)label(839,314,'日本交通',32,gold,276);
   label(839,369,'無線 '+id,42,white,278);
   rect(343,419,228,84,'#21181e');label(457,462,'空 車',59,'#ff4a32',208);
   for(let j=0;j<8;j++)rect(344,421+10*j,226,2,'#1b121789');
   rect(607,415,89,89,'#284e9a');circle(643,432,8,white);
   g.lineWidth=6;g.strokeStyle=white;g.beginPath();g.arc(641,469,19,-.24,PI*1.36);g.stroke();
   g.beginPath();g.moveTo(643,440);g.lineTo(646,462);g.lineTo(665,462);g.lineTo(677,481);g.lineTo(684,478);g.stroke();
-  circle(777,461,44,'#ef92b6');circle(777,450,19,white);circle(775,436,5,white);
-  circle(771,451,2,'#cd5c8c');circle(783,451,2,'#cd5c8c');
-  label(777,482,'BABY',12);label(926,455,id,57);
+  if(km){
+   rect(734,418,86,85,'#ed2983');circle(762,431,5,white);
+   // A pink stroller pictogram near the rear lamp and front wheel arch.
+   rect(750,460,51,11,white);circle(757,455,9,white);circle(795,444,12,white);
+   rect(785,446,21,18,white);circle(762,480,6,white);circle(795,480,6,white);
+  }else{
+   circle(777,461,44,'#ef92b6');circle(777,450,19,white);circle(775,436,5,white);
+   circle(771,451,2,'#cd5c8c');circle(783,451,2,'#cd5c8c');
+   label(777,482,'BABY',12)
+  }
+  label(926,455,id,57);
   // Diffuse shapes behind tinted glass, streaks reflected from the curb.
   for(let j=0;j<2;j++){
    g.save();g.beginPath();g.rect(0,512+j*256,1024,256);g.clip();g.translate(0,512+j*256);
@@ -192,12 +202,21 @@ export function taxiBody(Batch,style){
    const a=(i,j)=>f(x,y+j*h/2,z-s*i*w/2);
    decal(a(-1,-1),a(1,-1),a(1,1),a(-1,1),...t)
   };
-  print(.001,.518,1.962,.52,[0,0,1024,277]);
-  print(-1.347,.783,.384,.15,serial);print(km?1.565:1.37,.801,.128,.128,access);
-  print(1.73,.797,.127,.127,baby);
-  sidePanel(1.734,1.103,.195,.086,[832,424,174,70]);
+  if(km){
+   print(-.46,.835,.178,.091,[16,6,332,187]);
+   print(-1.102,.671,.218,.109,[369,9,327,185]);
+   print(1.185,.763,.136,.136,baby,.856);
+   print(1.48,.738,.34,.068,[692,339,304,59]);
+   print(-1.934,.593,.148,.148,baby,.824);
+   body.line(f(.853,.242,.136),f(.852,.242,1.018),.012,alloy,5)
+  }else{
+   print(.001,.518,1.962,.52,[0,0,1024,277]);
+   print(-1.347,.783,.384,.15,serial);print(1.37,.801,.128,.128,access);
+   print(1.73,.797,.127,.127,baby);
+   sidePanel(1.734,1.103,.195,.086,[832,424,174,70])
+  }
   // Front fender-mounted mirrors: white/silver or the km green caps.
-  const mirror=km?0xb9da12:0xe3e7e9;
+  const mirror=km?0xe4ff79:0xe3e7e9;
   body.line(f(.737,.88,-1.722),f(.858,1.065,-1.689),.029,ink,6);
   const shell=(scale,z)=>[[.069,.072],[.103,.046],[.103,-.048],[.073,-.074],[-.079,-.074],[-.103,-.046],[-.103,.044],[-.072,.072],[.069,.072]]
     .map(([u,v])=>f(.858+u*scale,1.087+v*scale,z+.18*u));
@@ -256,7 +275,8 @@ export function taxiBody(Batch,style){
  body.box(0,1.634,2.025,1.418,.046,.128,paint);
  body.line([0,1.051,2.15],[.557,1.118,2.139],.014,ink,5);
  front(-.521,1.156,2.131,.124,.124,access,1);if(!km)front(.491,1.15,2.132,.13,.13,baby,1);
- front(.49,.758,2.185,.256,.101,serial,1);
+ if(km)front(.53,.438,2.175,.16,.084,[16,6,332,187],1);
+ else front(.49,.758,2.185,.256,.101,serial,1);
  for(const s of sides){
   const light=(y,w,h,c,b=body,z=2.135)=>b.box(s*.724,y,z,w,h,.083,c,-.095,s*.208);
   light(1.158,.133,.844,0x561523,body,2.103);
@@ -269,17 +289,31 @@ export function taxiBody(Batch,style){
  brake.box(0,1.623,2.093,.362,.023,.01,0xe5112e);
  // The lamp sits over the front seats. The lower black moulding
  // follows the roof, then a separate white lens tapers at the ends.
- const zLamp=-.181,base=1.761,height=km?.155:.128,w=km?.462:.51;
- body.box(0,1.746,zLamp,w+.04,.033,.179,ink);
- const profile=km?
-  [[-.5,0],[-.46,.25],[-.39,.57],[-.306,.79],[-.19,.93],[0,1],[.19,.93],[.306,.79],[.39,.57],[.46,.25],[.5,0]]:
-  [[-.5,0],[-.5,.72],[-.48,.88],[-.44,.98],[-.40,1],[.40,1],[.44,.98],[.48,.88],[.5,.72],[.5,0]];
+ const zLamp=-.181,base=1.761,height=.128,w=.51;
+ if(km){
+  const center=1.857,R=.105;
+  body.tube([0,1.72,zLamp],[0,1.777,zLamp],.096,.073,ink,12);
+  for(let j=0;j<9;j++){
+   const point=i=>[0,center-R*cos(PI*i/9),zLamp],r=i=>max(.011,R*sin(PI*i/9));
+   body.tube(point(j),point(j+1),r(j),r(j+1),0xfbfaf6,16)
+  }
+  const logo=[352,306,305,92];
+  front(0,center,zLamp-.106,.143,.074,logo);
+  front(0,center,zLamp+.106,.143,.074,logo,1);
+  for(const s of sides){
+   const pt=(i,j)=>[s*.106,center+j*.03,zLamp-s*i*.068];
+   decal(pt(-1,-1),pt(1,-1),pt(1,1),pt(-1,1),700,8,317,186)
+  }
+ }else{
+  body.box(0,1.746,zLamp,w+.04,.033,.179,ink);
+  const profile=[[ -.5,0],[-.5,.72],[-.48,.88],[-.44,.98],[-.40,1],[.40,1],[.44,.98],[.48,.88],[.5,.72],[.5,0]];
  const lens=side=>profile.map(([a,b])=>[a*w,base+b*height,zLamp+side*(.079-.014*b)]);
  const back=lens(1),face=lens(-1);
  body.strip(face,back,0xf8f8ed);
  for(const dir of sides){
   const at=(a,b)=>[a*w*.5,base+b*height,zLamp+dir*(.08-.014*b)];
   decal(at(-dir,0),at(dir,0),at(dir,1),at(-dir,1),342,282,327,120)
+ }
  }
  const marks=new T.BufferGeometry();
  marks.setAttribute('position',new T.Float32BufferAttribute(p,3));

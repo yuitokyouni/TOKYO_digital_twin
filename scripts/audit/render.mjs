@@ -41,7 +41,10 @@ if(check||only.some(id=>!vehicle(id))){
  realCity(root,add,true);scene.add(root);landmarks(scene,add,true);
  street=avenue(scene,add,true,realStreets);ren.capture(scene);motion=villageMotion(scene)
 }else ren.capture(scene);
-if(check)(await import('./routes.mjs')).checkRoutes(blocks,await load('world/realLayout'));
+if(check){
+ (await import('./routes.mjs')).checkRoutes(blocks,await load('world/realLayout'));
+ writeFileSync(join(out,'blocks.json'),JSON.stringify(blocks));
+}
 const records=[];
 for(const id of only){
  const car=vehicle(id);

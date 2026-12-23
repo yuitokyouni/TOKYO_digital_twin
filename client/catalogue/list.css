@@ -1,0 +1,51 @@
+:root{color-scheme:light;--ink:#132e33;--muted:#546766;--line:#d4ded9;--jade:#076c5c;--paper:#f7f9f6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.62 "Hiragino Sans","Yu Gothic",Meiryo,sans-serif}
+a{color:var(--jade);text-underline-offset:.25em}
+header,header a,.intro,.actions,.filters,.count,.legend,.links{display:flex;align-items:center;gap:16px}
+header{height:61px;background:#102e32;padding:0 max(calc((100vw - 1152px)/2),4%);justify-content:space-between}
+header a{color:#fff;text-decoration:none;font-size:13px;gap:10px}
+header a:first-child{font:bold 17px Arial}header svg{color:#87d5bd}
+main{width:min(92%,1152px);margin:40px auto}
+.intro,.count{justify-content:space-between}
+small{letter-spacing:.12em;color:var(--jade);font-weight:700}
+h1{margin:5px 0 9px;font-size:clamp(27px,3.5vw,42px);line-height:1.35;letter-spacing:.02em}
+p{margin:0;color:var(--muted)}#intro{max-width:720px}
+button,input,select{background:white;color:var(--ink);font:inherit;border:1px solid #b8c8c0;border-radius:6px;min-height:44px;padding:8px 12px}
+button{font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--jade);color:var(--jade)}:focus-visible{outline:3px solid #d48629;outline-offset:2px}
+.actions{flex-direction:column;align-items:stretch;gap:7px}
+#save{background:var(--jade);color:white;border-color:var(--jade)}
+.filters{margin:27px 0 20px;border-top:1px solid var(--line);padding:19px 0 0;align-items:end}
+label{flex:1;display:grid;gap:4px;min-width:0}label span{font-size:12px;color:var(--muted);font-weight:600}
+label:first-child{flex:2}select,input{width:100%;font-size:15px;text-overflow:ellipsis}
+.count{margin-bottom:14px;align-items:start}.count strong{white-space:nowrap}
+details{max-width:735px}summary{cursor:pointer;text-align:right;color:var(--jade);font-size:14px}details p{margin:9px 0;font-size:13px}
+#directory{display:grid;grid-template-columns:clamp(200px,23%,300px) 1fr;gap:26px;border-top:2px solid var(--ink);padding-top:4px}
+.map{position:sticky;top:12px;margin:15px 0;background:#ecf1ec;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#plan{display:block;width:100%;max-height:75vh;min-height:280px}
+#plan path{fill:#cbd7d0;stroke:#f4f7f4;stroke-width:1.8}
+#plan .hit{fill:#378579}#plan .selected{fill:#d07b32;stroke:#9f4816;stroke-width:2}
+#plan text{font:600 36px sans-serif;fill:#254644;paint-order:stroke;stroke:var(--paper);stroke-width:9px;stroke-linejoin:round}
+.legend{font-size:11px;background:#fff;justify-content:center;padding:7px;border-top:1px solid var(--line)}
+.legend span:before{content:'';display:inline-block;width:9px;height:9px;background:#378579;margin-right:5px}.legend span+span:before{background:#d07b32}
+article{padding:19px 7px;border-bottom:1px solid var(--line);display:grid;align-items:start;gap:6px 16px;grid-template-columns:minmax(0,1fr) 108px}
+article.active,article:hover{background:#fff}article.active{box-shadow:inset 3px 0 #d07b32}
+h2{font-size:17px;line-height:1.5;margin:0}
+address,article p,.links{font-style:normal;color:var(--muted);font-size:13px}
+article p{grid-column:1/-1}address{margin-top:3px}
+.tag{font-size:12px;font-weight:600;text-align:center;border:1px solid #c7d3cd;background:#eef2ef;border-radius:4px;padding:4px 2px}
+.tag[data-state="個別外観"]{background:#daeee5;color:#11614e}.tag[data-state="建替・計画"]{color:#8e5217;background:#f8edd9}
+.links{font-size:12px;grid-column:1/-1;flex-wrap:wrap;gap:5px 15px}
+.links a{font-weight:600}.links code{font-size:11px;overflow-wrap:anywhere}
+#none{padding:24px 0}#none button{margin:10px}
+@media(max-width:760px){
+ main{margin:25px auto}.intro{display:block}.actions{flex-direction:row;flex-wrap:wrap;gap:8px;margin-top:15px}
+ .filters{display:grid;grid-template-columns:1fr 1.35fr;gap:8px;margin:16px 0}label:first-child{grid-column:1/-1}
+ .filters button{grid-column:2;justify-self:end;border:0;padding:0 2px;color:var(--jade);min-height:30px;background:transparent}
+ #directory{display:block}aside{display:none}
+ article{grid-template-columns:minmax(0,1fr) 82px;gap:7px;padding:16px 6px}
+ h2{font-size:16px}.actions button{font-size:11px;padding:6px 8px}header a:first-child{font-size:15px}header a{font-size:12px}
+ input,select{font-size:16px}.links{gap:5px 11px}.links code{font-size:10px}
+}
+[hidden]{display:none!important}

@@ -85,7 +85,7 @@ for(const b of features.values()){
 }
 const meshScene=new Scene(),finish=new MeshLambertMaterial();
 skyline(meshScene,podiums,{upper:Array(4).fill(finish),metal:finish});
-assert.equal(meshScene.children.length,6); // four generic glazings, bronze grid and roof
+assert.equal(meshScene.children.length,9); // four generic glazings, three dedicated skins, bronze grid and roof
 assert.equal(meshScene.children.reduce((n,m)=>n+m.geometry.index.count/3,0),triangles);
 for(const mesh of meshScene.children){
  for(const attrib of Object.values(mesh.geometry.attributes)){

@@ -56,3 +56,5 @@ label{display:flex;justify-content:space-between;align-items:center;border-top:1
  #body{display:flex;flex-direction:column;gap:10px;padding:14px}#mapcol{position:static;width:100%}#places{width:100%}#bigmap{width:min(100%,281px);margin:auto;max-height:none}
  .grid button{min-height:43px;font-size:12px}.actions>*{font-size:12px}label{font-size:13px}select{max-width:62%;font-size:12px}
 }
+
+#places .directory{grid-template-columns:1fr;margin-top:6px}
