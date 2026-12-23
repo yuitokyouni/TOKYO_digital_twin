@@ -33,6 +33,12 @@ const html=await (await fetchFile(origin+'/')).text();
 const fingerprint=html.match(/src="(\/assets\/[0-9a-f]{16})\/boot.js"/)?.[1];
 assert.ok(fingerprint,'No build fingerprint');
 const pending=new Set([origin+fingerprint+'/boot.js',origin+fingerprint+'/style.css']);
+const catalogue=await (await fetchFile(origin+'/buildings.html?q=PwC')).text();
+for(const file of ['list.css','list.js']){
+ const path=fingerprint+'/catalogue/'+file;
+ assert.ok(catalogue.includes('"'+path+'"'),path);
+ pending.add(origin+path);
+}
 for(const url of pending){
  const response=await fetchFile(url);
  assert.ok(url.startsWith(origin+fingerprint+'/'));

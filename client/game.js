@@ -12,7 +12,8 @@ import {realStreets} from './world/realStreets.js';
 import {interior} from './world/interiors.js';
 import {metroExits} from './world/nijubashi.js';
 import {concourse,disposeHall} from './world/underground.js';
-import {roomStart,roomLimit,crossing,endId,halfLength,halfWidth,exitX,turnAt} from './sim/access.js';
+import {platform} from './world/chiyoda.js';
+import {roomStart,roomLimit,crossing,endId,b1Floor,actionAt,transfer,undergroundViews} from './sim/access.js';
 import {saves} from './data/progress.js';
 import {drawMap,pickPoint} from './ui/realnav.js';
 import {soundscape} from './audio.js';
@@ -47,14 +48,20 @@ const places=Object.values(doors);
 const entrances={...doors,...Object.fromEntries(metroExits.map(p=>[p.id,{...p,metro:true}]))};
 const allDoors=Object.values(entrances);
 const nearbyDoor=()=>!room&&allDoors.find(p=>distance(actor,p)<(p.metro?3.65:p.id==='maru'?5.1:4.4));
-const atLanding=()=>!room?.metro||Math.abs(actor.z)>turnAt-2.2;
+entrances.nijuPlatform={...entrances.niju3,id:'nijuPlatform',platform:true};
 const outdoorsAt=()=>room?.metro?entrances[endId(actor.z)]:room;
 function setLink(id){
  const url=new URL(location.href);url.hash=id;history.replaceState(null,'',url)
 }
 function portal(id){
  if(room){
-  if(!atLanding())return;
+  const action=id||actionAt(room,human);
+  if(!action)return;
+  if(action!=='out'){
+   const [to,position]=transfer(action,human);
+   enter(entrances[to],position);
+   setLink(to==='nijuPlatform'?to:to==='maru'?'maru-lobby':action==='downMaru'?'maruB1':position.z< -140?'nijuGate':'nijuSouthGate');return
+  }
   const target=outdoorsAt();leave();setLink(target.id)
  }else{
   const door=id?entrances[id]:nearbyDoor();
@@ -79,13 +86,13 @@ function enter(place,position=null){
  hall.add(new T.HemisphereLight(0xfff9f0,0xe6d4c1,2.08));
  const keyLight=new T.DirectionalLight(0xffefd5,1.68);keyLight.position.set(3,12,6);hall.add(keyLight);
  const record=(x,z,w,d)=>roomBlocks.push({x,z,w:w/2,d:d/2});
- if(place.metro)concourse(hall,record);else interior(hall,record,place.id);
+ if(place.platform)platform(hall,record);else if(place.metro)concourse(hall,record);else interior(hall,record,place.id);
  outdoor={scene,renderer};scene=hall;room=place;
  if(renderer instanceof CPU){renderer=new CPU(canvas);renderer.capture(scene);onResize()}
  scene.add(person);
  const start=roomStart(place);
  Object.assign(human,{v:0},start,position||{});
- if(isBlocked(human.x,human.z,.26))Object.assign(human,start);
+ if(isBlocked(human.x,human.z,.278))Object.assign(human,start);
  openingTilt=0;inspect=false;camYaw=human.yaw;camPitch=place.metro ? .02 : vertical?(place.id==='kitte'?-.26:-.12):-.052;mode=2;
  clearUI();updateCamera(0,true);updateUI()
 }
@@ -164,14 +171,24 @@ function clearUI(){
  if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
 }
 const currentView=()=>Object.values(views).filter(v=>distance(actor,v)<(v.id==='club'?12:6.8)).sort((a,b)=>distance(actor,a)-distance(actor,b))[0];
-function locationName(){return room?.metro?'二重橋前駅　B1 地下通路':room?room.label+' 1F':currentView()?.label||town.district(actor)}
+function locationName(){
+ if(room?.platform)return '千代田線　二重橋前駅 B2';
+ if(room?.metro){
+  if(actor.x>=132)return '丸ビル　B1';
+  if(actor.x>105)return '丸の内仲通り 地下連絡通路';
+  if(actor.x>=11)return '三菱商事ビル　B1';
+  if(actor.x>3.2&&actor.z< -200)return actor.z<-230?'二重橋前駅　5b':'二重橋前駅　5a';
+  if(actor.x<-4)return actor.z<-140?'東京駅方面改札':'皇居・二重橋方面改札';
+  return '二重橋前駅　B1 地下通路'
+ }
+ return room?room.label+' 1F':currentView()?.label||town.district(actor)}
 function showMenu(){
  paused=true;resetControls();sound.pause(true);
  const dlg=$('overlay');if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
  $('place').textContent=locationName();
  $('copyurl').hidden=$('feedback').hidden=true;
- const p=room?.metro?{x:-228+actor.x-actor.z*.031,z:322+actor.z,yaw:camYaw}:room||view(),{lat,lon}=geographic(p.x,p.z);
- $('position').textContent=room?.metro?'1番出口 ⇄ 3番出口　改札外・概略再現':lat.toFixed(5)+'° N　'+lon.toFixed(5)+'° E';
+ const p=room?.metro?{x:-220+actor.x-actor.z*.024,z:322+actor.z,yaw:camYaw}:room||view(),{lat,lon}=geographic(p.x,p.z);
+ $('position').textContent=room?.metro?'千代田線 B2 ／ 改札 B1 ／ 5a・5b から丸ビルへ　概略再現':lat.toFixed(5)+'° N　'+lon.toFixed(5)+'° E';
  $('compare').hidden=!!room;
  if(!room){
   const fov=360/PI*Math.atan(camera.aspect*Math.tan(PI*camera.fov/360));
@@ -199,10 +216,15 @@ function go(id,lobby=false){
  else visit(Object.hasOwn(views,id)?views[id]:views.club);
  setLink(id+(lobby?'-lobby':''))
 }
+function undergroundSpot(id){
+ const [,x,z,yaw]=undergroundViews[id];
+ enter(entrances[id==='nijuPlatform'?id:'niju3'],{x,z,yaw});
+}
 function viewFromLink(){
  const [id,part]=location.hash.slice(1).split('-');
  const p=parseView(location.hash);
  if(p)visit(p);
+ else if(Object.hasOwn(undergroundViews,id))undergroundSpot(id);
  else if(Object.hasOwn(entrances,id)&&part==='lobby')enter(entrances[id]);
  else visit(Object.hasOwn(views,id)?views[id]:views.club);
  if(id==='map')showMenu()
@@ -213,6 +235,10 @@ function controls(){
   vertical=Number(tilt.value);camPitch=0;
   try{localStorage.setItem(tiltPref,tilt.value)}catch{}
  };
+ for(const [id,[name]] of Object.entries(undergroundViews)){
+  const b=document.createElement('button');b.id=id;b.textContent=name;b.onclick=()=>{undergroundSpot(id);setLink(id)};
+  $('underground').append(b)
+ }
  for(const id of viewOrder){
   const b=document.createElement('button');b.id=id;b.textContent=views[id].label;b.onclick=()=>go(id);
   $('spots').append(b)
@@ -291,7 +317,7 @@ function nearCar(x,z,c,r){
 }
 function isBlocked(x,z,r){
  if(!room)return streetBlocked(x,z,r);
- return roomLimit(room.metro,x,z,r)||roomBlocks.some(b=>abs(x-b.x)<b.w+r&&abs(z-b.z)<b.d+r)
+ return roomLimit(room.metro,x,z,r,room.platform)||roomBlocks.some(b=>abs(x-b.x)<b.w+r&&abs(z-b.z)<b.d+r)
 }
 function streetBlocked(x,z,r){
   if(villageDoor?.blocked(x,z,r)||town.outside(x,z,r)||town.inside(x,z,r))return true;
@@ -323,7 +349,7 @@ function walk(dt){
  gait(person,human.walk,min(1,human.v*.5),0,human.v);sound.update(human.v,!!room)
 }
 function footY(x,z){
- if(room)return 0;
+ if(room)return room.metro&&!room.platform?b1Floor(x,z):0;
  if(onRoad(x,z,9.58))return .014;
  if(z>253.36&&z<371.2&&((x>-166.55&&x< -157.04)||(x>-206.26&&x< -122.4&&z>=275.45&&z<297.8)||(x>-178.1&&x<-166.4&&z>266.69&&z<275.46)))return .207;
  if(x>=-101&&x<=-65&&z>=340&&z<=376)return .144;
@@ -349,12 +375,12 @@ function updateCamera(dt,snap=false){
  }
  if(length>0){
   if(room){
-    const edge=room.metro?[[actor.x,-sn,(-sn>0?exitX:halfWidth)-.13],[actor.z,cs,halfLength-.13]]:[[actor.x,-sn,13.67],[actor.z,cs,11.67]];
+    const edge=room.metro?[]:[[actor.x,-sn,13.67],[actor.z,cs,11.67]];
     if(room.metro)for(let t=.1;t<desired;t+=.1){
-     if(roomLimit(true,actor.x-sn*t,actor.z+cs*t,.14)){desired=max(0,t-.13);break}
+     if(roomLimit(true,actor.x-sn*t,actor.z+cs*t,.14,room.platform)||(!room.platform&&Math.abs(b1Floor(actor.x-sn*t,actor.z+cs*t)-h)>.52)){desired=max(0,t-.13);break}
     }
     for(let [u,v,b] of edge)if(abs(v)>.0001)desired=min(desired,max(0,(Math.sign(v)*b-u)/v));
-    high=mode===1?(room.metro?2.41:3.3):2.01
+    high=h+(mode===1?(room.metro?2.41:3.3):2.01)
   }
   for(let o of room?roomBlocks:buildings){
     if(abs(o.x-actor.x)>o.w+length||abs(o.z-actor.z)>o.d+length)continue;
@@ -399,8 +425,13 @@ function updateCamera(dt,snap=false){
 
 function updateUI(){
  const entry=nearbyDoor();
- $('doorAction').hidden=room?!atLanding():!entry;
- const label=room?.metro?(actor.z<0?'3':'1')+'番出口から地上へ':room?'外に出る':entry?.metro?'地下通路へ':entry?.id==='maru'?'丸ビル 1F に入る':entry?.label+' に入る';
+ const action=room&&actionAt(room,actor);
+ $('doorAction').hidden=room?!action:!entry;
+ const label=room?(
+  action==='downMaru'?'地下連絡通路へ':action==='upMaru'?'丸ビル 1F へ':
+  action==='up'?'改札階 B1 へ':action==='down'?'千代田線 B2 へ':
+  room.metro?(actor.z<0?'3':'1')+'番出口から地上へ':'外に出る'
+ ):entry?.metro?'地下通路へ':entry?.id==='maru'?'丸ビル 1F に入る':entry?.label+' に入る';
  if((room||entry)&&$('doorAction').textContent!==label)$('doorAction').textContent=label;
  const name=locationName();
  if($('area').lastElementChild.textContent!==name)$('area').lastElementChild.textContent=name;

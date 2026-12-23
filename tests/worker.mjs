@@ -93,6 +93,12 @@ await call(400,guest,{revision:2,save:{...passage,walk:{x:5,z:10,yaw:0}}});
 await call(400,guest,{revision:2,save:{...passage,walk:{x:1,z:51,yaw:0}}});
 assert.deepEqual((await call(200,guest,{revision:2,save:passage})).save,passage);
 assert.deepEqual((await call(200,guest)).save,passage);
+let revision=3;
+for(const [room,x,z,code] of [['niju3',7,-230,400],['niju1',93,-230,200],['niju3',131,-250,400],['niju3',-13,-218,200],['nijuPlatform',3,-216,400],['nijuPlatform',-16,-145,200],['niju1',170,-230,200]]){
+ const save={...walk,room,walk:{x,z,yaw:0}};
+ const r=await call(code,guest,{revision,save});
+ if(code===200){assert.deepEqual(r.save,save);revision++}
+}
 assert.deepEqual(await call(200,other),empty);
 path = 'https://game.example/api/save';
 assert.deepEqual(await call(200, guest),winner);

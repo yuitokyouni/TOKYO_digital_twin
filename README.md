@@ -7,7 +7,10 @@
 - #club は日本工業倶楽部会館、#otemachi は大手町ビル、#forum は東京国際フォーラム、#kaikan は東京會舘、#fire は丸の内消防署、#taxi は行幸通り。#meiji は明治安田ヴィレッジの北口で、#startup と #escalator はその右手、北側のX字エスカレーターは #escalatorside、通路を直進した位置が #passage。#atrium はガラス屋根の東西アトリウム、#express は仲通りから左手にある3F直通。ヴィレッジの上階・地下は未実装。
 - #station は東京駅、#nakadori は丸の内仲通りビル、#walk は丸仲WALK、#forest は大手町の森、#garden は三菱一号館美術館の中庭。#kitte、#maru、#palace、#hoshinoya は玄関前で、末尾に -lobby を付けると1階を開く。
 - #villageWest は日比谷通り側、#seimeikan は明治生命館、#atriumReverse は西口方向、#moatFront は皇居の石垣。#brick はブリックスクエアの時計、#glassPlaza は国際フォーラムのガラス棟。#kaneko は仲通りビルの店頭。
-- #maruNear は東京駅側から丸ビルに向く。前進して館内へ入り、後退で戻れる。#niju3 と #niju1 は二重橋前駅の3・1番出口。階段前で歩くか F を押すと、地下通路へ切り替わる。#niju3-lobby から南端まで進むと1番出口に出られる。地下は改札外の一部の略図で、現地の案内には使えない。
+- #maruNear は東京駅側から丸ビルに向く。前進して館内へ入り、後退で戻れる。#niju3 と #niju1 は二重橋前駅の3・1番出口。階段前で歩くか F を押すと、地下通路へ切り替わる。#niju3-lobby から南端まで進むと1番出口に出られる。地下は概略の再現で、現地の案内には使えない。
+- #niju5 から5a・5bの階段を経由し、三菱商事ビル地下の #mcB1、丸ビル地下の #maruB1、丸ビル1階へ進める。#nijuHall は改札外。#nijuGate と #nijuSouthGate の改札から階段に進むと #nijuPlatform のホーム階へ移れる。列車の運行はない。
+- #mcHibiya と #mc231a は三菱商事ビルの西と東、#nykHibiya は郵船ビル、#parkSouthEast は丸の内パークビル、#tokiaWide は東京ビル西側。#finAvenue は大手町仲通りの金融街、#parkDoor は大手町パークビル、#oneForest は三井物産ビルと Otemachi One の西庭。
+- [大丸有の建物一覧](client/buildings.html) は起動後の /buildings.html で開く。初期表示は個別外観が未完の物件。名称や住所で絞り込み、対応する地物と資料を確認できる。建物一覧と収録した PLATEAU 全地物の2種類の CSV を出力できる。
 
 ## 開発と検証
 

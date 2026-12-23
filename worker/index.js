@@ -5,7 +5,7 @@ const mime = {
   html: 'text/html', css: 'text/css', js: 'text/javascript', mjs: 'text/javascript',
   json: 'application/json', svg: 'image/svg+xml', txt: 'text/plain', webmanifest: 'application/manifest+json'
 };
-const corridors = ['niju1', 'niju3'];
+const corridors = ['niju1', 'niju3','nijuPlatform'];
 const rooms = ['kitte', 'maru', 'palace', 'hoshinoya'];
 const maxBytes = 4096;
 const reply = (data, status = 200, extra = {}) => Response.json(data, {
@@ -50,9 +50,22 @@ const exact = (v, ...keys) => v !== null && typeof v === 'object' && !Array.isAr
   && Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
 const bounded = (n, min, max) => Number.isFinite(n) && n >= min && n <= max;
 const outdoors = (p, real) => real ? bounded(p.x, -575, 190) && bounded(p.z, -1000, 760) : bounded(p.x, -196, 190) && bounded(p.z, -190, 550);
+// Keep the Worker standalone. Tests exercise the same B1 and B2 envelope
+// as client/sim/access.js, leaving furniture collision to the renderer.
+function subway({x,z},room){
+ if(room==='nijuPlatform')return bounded(x,-18,-8)&&bounded(z,-247,-32);
+ if(!bounded(x,-19,175)||!bounded(z,-265,50))return false;
+ if(Math.abs(x)<=3.25)return true;
+ if(x<0)return Math.abs(z+246)<=7||Math.abs(z+43)<=7||
+  (x>=-15&&x<=-11&&((z>=-246&&z<=-216)||(z>=-61&&z<=-43)));
+ const u=Math.abs(z+230);
+ return x<=8&&Math.abs(z)>=45.8&&Math.abs(z)<=50||
+  x<=11&&Math.abs(u-5)<=2.051||x>=11&&x<=18&&u<=7.051||
+  x>=18&&x<=132&&u<=2.651||x>=132&&u<=6
+}
 function pose(p, room, real) {
   return exact(p, 'x', 'z', 'yaw') && Number.isFinite(p.yaw)
-    && (corridors.includes(room) ? bounded(p.z,-50,50) && bounded(p.x,-3.25,Math.abs(p.z)<45.8?3.25:8) : room ? bounded(p.x, -14, 14) && bounded(p.z, -12, 12) : outdoors(p, real));
+    && (corridors.includes(room) ? subway(p,room) : room ? bounded(p.x, -14, 14) && bounded(p.z, -12, 12) : outdoors(p, real));
 }
 function validSave(s, real) {
   return exact(s, 'car', 'walk', 'driving', 'room', 'visited', 'stage', 'timer', 'dest')

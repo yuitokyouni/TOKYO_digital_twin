@@ -364,6 +364,15 @@ export function interior(scene,block,kind){
    text(0,6.49,-8.48,7.74,1.63,'K I T T E','#eee9dd','#262721',0,'sans-serif')
  }
  function maruHall(){
+   // West-side access to the B1 walk. The lift landing switches rooms.
+   box(-12.96,1.7,-.3,.57,3.4,3.19,0x372e29);block(-12.96,-.3,.57,3.19);
+   for(const k of [-1,1]){
+    box(-12.61,1.29,-.3+k*.589,.12,2.58,1.139,0xb7ada0);
+    box(-12.58,1.63,-.3+k*1.37,.21,3.26,.095,0xffe1aa,0,lit)
+   }
+   text(-12.49,2.961,-.3,2.51,.444,'B1　丸チカ　↓','#353332','#fff7df',H);
+   text(-12.47,1.46,1.105,.202,.29,'▼','#191813','#fff6be',H);
+
    framed(0,9.21,-11.82,27.5,9.72,0);
    for(let s of [-1,1]){
     if(s<0)framed(s*13.77,6.96,0,23.71,13.83,-H*s);

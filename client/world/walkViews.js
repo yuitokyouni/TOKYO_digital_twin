@@ -69,11 +69,56 @@ add('villageTower','明治安田生命ビル',-244.4,263.13,1.898,0.57);
 add('lowGlass','明治安田ヴィレッジ 低層棟',-243.62,262.34,1.79,0.368);
 add('seimeikan','明治生命館',-246,326,1.565,0.296);
 add('atriumReverse','アトリウム 皇居側',-167.3,282.35,-1.61,0.31);
+// Additional office facades and repeat inspection positions.
+add('finEast','フィナンシャルシティ 東側',14.32,-681.52,-1.1813,0.54);
+add('finSouth','サウスタワー',-63,-655,0.1107,0.27);
+add('finAtrium','フィナンシャルシティ アトリウム',12.43,-746.18,-1.8865,0.22);
+add('finNorth','ノースタワー',10,-780,-1.5338,0.28);
+add('finAvenue','大手町仲通り',-110,-720,0.0132,0.16);
+add('finLobby','グランキューブ',-242.11,-761.89,1.5123,0.21);
+add('finCubeEast','グランキューブ 東側',-104,-737,-0.5619,0.27);
+add('mcHibiya','三菱商事ビル 日比谷通り側',-210,86.4,1.31,0.17);
+add('mcSouth','三菱商事ビル 南側',-143,121,-0.7,0.46);
+add('mcGranite','三菱商事ビル 上層',-225,108,1.28,0.61);
+add('mc231a','231 PLACE',-109.8,72.1,-1.571,0.18);
+add('nykEntry','郵船ビル 行幸通り側',-179.1,4.8,3.09,0.143);
+add('nykHibiya','郵船ビル 日比谷通り側',-241,-21,2.24,0.47);
+add('nykMiyake','郵船ビル 仲通り側',-104.3,37.6,-1.19,0.17);
+add('park','丸の内パークビル 東側',10,287,-1.555,0.235);
+add('parkNorth','丸の内パークビル 北東角',21,247,-2.39,0.413);
+add('parkEastDoor','丸の内パークビル 石造回廊',-5,282,-1.526,0.214);
+add('parkLamp','旧八重洲ビルのアーチ',-9.52,288.6,-0.86,0.21);
+add('parkSouthEast','丸の内パークビル 高層部',27,389,-0.758,0.646);
+add('kdNE2','経団連会館・北東',-219,-826,-2.41,.62);
+add('jaSE','JAビル・南東',-320,-699,-.42,1.02);
+add('jaSouth','JAビル',-334,-695,-0.07486,0.42);
+add('jaPair','JAビルと経団連会館',-315,-687,0.15935,0.99);
+add('keidanren','経団連会館・東面',-215,-743,-1.40565,0.45);
+add('keidanrenSouth','経団連会館',-264,-698,-0.1892,0.32);
+add('otemonDoor','大手門タワー・ENEOSビル',-387.47,-447.95,1.54883,0.19);
+add('otemonNorth','大手門タワー・北面',-346,-492,3.10935,0.16);
+add('hotoria','ホトリア広場・西',-382,-491,1.5708,0.075);
+add('hotoriaEast','ホトリア広場・東',-304,-493,-1.60851,0.035);
+add('hotoriaGarden','ホトリア広場・北',-383,-533,2.63999,-0.05);
+add('stream','ホトリア広場の小川',-377.8,-540,2.93,-0.14);
+add('lab','3×3 Lab Future',-364,-493,3.08,0.15);
+add('parkDoor','大手町パークビル',-208,-529.23,-1.5764,0.16);
+add('parkGarden','ホトリア広場',-405.37,-539.49,1.8705,0.19);
+add('parkStone','大手町パークビル 東側',-239.47,-531.73,-1.8242,0.15);
+add('oneDoor','Otemachi One タワー',-211.11,-634.55,-1.4568,0.21);
+add('oneConnection','Otemachi One 南口',-314,-577,0.0159,0.29);
+add('oneForest','三井物産ビル・西庭',-427,-637,1.5708,0.21);
+add('oneTwin','Otemachi One 全景',-425.48,-564.79,1.0294,0.615);
+add('tokiaTower','東京ビル TOKIA',-7.2,292,1.68,0.683);
+add('tokiaSouth','東京ビル 南西角',32,372,0.741,0.538);
+add('tokiaWest','東京ビル 西側',62.5,371.2,0.573,0.582);
+add('tokiaWide','大名小路から東京ビルへ',-9.4,243,2.116,0.528);
+add('mufg','MUFG本館 建替地',10.3,291.35,1.58,0.006);
 export const viewOrder=[
- 'club','station','maruNear','brick','hanahiro','robuchon','garden','maru2','kaneko','tumi','walk','nakadori',
+ 'club','station','maruNear','mcHibiya','mc231a','nykEntry','park','parkSouthEast','tokiaTower','mufg','brick','hanahiro','robuchon','garden','maru2','kaneko','tumi','walk','nakadori',
  'meiji','garage','startup','escalator','lifthall','escalatorside','atrium','passage','express',
  'niju3','niju1','cross3b','moatFront','villageWest','atriumReverse','forum','glassPlaza','hallEntrance','babasakiEast','kaikan','policeWest',
- 'otemachi','sankei','yomiuri','forest','fire','taxi','clubdoor'
+ 'otemachi','parkDoor','parkGarden','stream','hotoria','otemonDoor','lab','jaSouth','jaPair','keidanrenSouth','kdNE2','oneDoor','oneForest','oneTwin','finAtrium','finSouth','finNorth','finLobby','finAvenue','sankei','yomiuri','forest','fire','taxi','clubdoor'
 ];
 export function geographic(x,z){
  const c=cos(bearing),s=sin(bearing);
