@@ -1,0 +1,454 @@
+// Brick station, ramparts and moat. Y is up. Geometry is batched by surface,
+// keeping the many stone courses, windows and roof seams in a few draw calls.
+import * as T from '../lib/three.js';
+
+export function landmarks(world, register, real=false) {
+  let scene=new T.Group();
+  scene.rotation.y=-Math.PI/2;scene.scale.x=real?1.16:.56;
+  const tx=real?128:151,tz=real?-9:180,scale=scene.scale.x;
+  scene.position.set(tx-219,0,tz);world.add(scene);
+  const block=(x,z,w,d)=>register(tx-219-z,tz+x*scale,d,w*scale);
+  const tau = 2 * Math.PI, sin = Math.sin, cos = Math.cos;
+  let seed = 62109;
+  const rand = () => ((seed = Math.imul(seed, 1664525) + 1013904223 | 0) >>> 0) / 4294967296;
+  const colors = new Map();
+  const getColor = c => {
+    if (typeof c !== 'number') return c;
+    if (!colors.has(c)) colors.set(c, new T.Color(c));
+    return colors.get(c);
+  };
+  const hue = (c, s) => getColor(c).clone().multiplyScalar(s);
+  class Batch {
+    constructor(tile = 0) { this.pos = []; this.col = []; this.uv = []; this.tile = tile; }
+    vertex(p, c) {
+      this.pos.push(...p);
+      this.col.push(c.r, c.g, c.b);
+      if (this.tile) this.uv.push((p[0] + p[2]) / this.tile, p[1] / this.tile);
+    }
+    tri(p, q, r, c) {
+      c = getColor(c);
+      this.vertex(p, c); this.vertex(q, c); this.vertex(r, c);
+    }
+    quad(p, q, r, s, c) { this.tri(p, q, r, c); this.tri(p, r, s, c); }
+    box(x, y, z, w, h, d, c) {
+      const l = x - w/2, r = x + w/2, b = y - h/2, t = y + h/2, f = z+d/2, a = z-d/2;
+      const A=[l,b,f], B=[r,b,f], C=[r,t,f], D=[l,t,f], E=[l,b,a], F=[r,b,a], G=[r,t,a], H=[l,t,a];
+      this.quad(A,B,C,D,c); this.quad(F,E,H,G,c);
+      this.quad(E,A,D,H,c); this.quad(B,F,G,C,c);
+      this.quad(D,C,G,H,c); this.quad(E,F,B,A,c);
+    }
+    panel(x,y,z,w,h,c) {
+      this.quad([x-w/2,y-h/2,z],[x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x-w/2,y+h/2,z],c);
+    }
+    beam(a,b,r,c,n=5,rt=r) {
+      const dir = new T.Vector3(...b).sub(new T.Vector3(...a)).normalize();
+      const axis = new T.Vector3(Math.abs(dir.y) > .95 ? 1 : 0, Math.abs(dir.y) > .95 ? 0 : 1, 0);
+      const u = dir.clone().cross(axis).normalize(), v = dir.clone().cross(u);
+      let prevA, prevB;
+      for(let i=0;i<=n;i++){
+        const t = tau*i/n, p = u.clone().multiplyScalar(cos(t)).addScaledVector(v,sin(t));
+        const A=[a[0]+p.x*r,a[1]+p.y*r,a[2]+p.z*r], B=[b[0]+p.x*rt,b[1]+p.y*rt,b[2]+p.z*rt];
+        if(i) this.quad(prevA,A,B,prevB,c);
+        prevA=A; prevB=B;
+      }
+    }
+    mesh(name, texture = null, basic = false) {
+      const g = new T.BufferGeometry();
+      g.setAttribute('position',new T.Float32BufferAttribute(this.pos,3));
+      g.setAttribute('color',new T.Float32BufferAttribute(this.col,3));
+      if (this.tile) g.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2));
+      if(!basic) g.computeVertexNormals();
+      const Material = basic ? T.MeshBasicMaterial : T.MeshLambertMaterial;
+      const m = new T.Mesh(g,new Material({vertexColors:true,side:T.DoubleSide,map:texture}));
+      m.name = name; scene.add(m);
+      this.pos.length = this.col.length = this.uv.length = 0;
+      return m;
+    }
+  }
+  function texture(w,h,paint,repeat=false){
+    const el=document.createElement('canvas'); el.width=w; el.height=h;
+    paint(el.getContext('2d'),w,h);
+    const t=new T.CanvasTexture(el);
+    t.colorSpace=T.SRGBColorSpace; t.anisotropy=4;
+    if(repeat) t.wrapS=t.wrapT=T.RepeatWrapping;
+    return t;
+  }
+  const brick=texture(512,512,(g,w,h)=>{
+    g.fillStyle='#ecd1b9';g.fillRect(0,0,w,h);
+    for(let y=0;y<32;y++)for(let x=-1;x<14;x++){
+      const s=rand()*24;
+      g.fillStyle='rgb('+Math.floor(255-s/1.7)+','+Math.floor(243-s)+','+Math.floor(233-s)+')';
+      g.fillRect(w*(x+(y%2)*.5)/14,y*16,w/14-1.1,14.95);
+    }
+    for(let i=0;i<2200;i++){g.fillStyle='rgba(110,80,60,.095)';g.fillRect(rand()*w,rand()*h,rand()*4,1.4);}
+  },true);
+  const station=new Batch(), masonry=new Batch(6.1), windows=new Batch();
+  const s=station, w=windows, wall=masonry;
+  const granite=0xe8d9bc, light=0xfff3d8, taupe=0xa48f74, red=0xb85539, darkRed=0x81382b;
+  const zinc=0x465561, slate=0x283946, trim=0x687e86, black=0x142331, gold=0xc79347;
+  const front=-219;
+  // A rectangular hip roof. The raised seam along the ridge catches the sun.
+  function hip(x,y,z,W,D,ht,ridge,mat=slate) {
+    const a=[x-W/2,y,z+D/2],b=[x+W/2,y,z+D/2],c=[x+W/2,y,z-D/2],d=[x-W/2,y,z-D/2];
+    const l=[x-ridge/2,y+ht,z],r=[x+ridge/2,y+ht,z];
+    s.quad(a,b,r,l,mat); s.tri(b,c,r,mat); s.quad(c,d,l,r,mat); s.tri(d,a,l,mat);
+    s.beam(l,r,.18,trim,6);
+    for (const [p,q] of [[a,l],[b,r],[c,r],[d,l]])s.beam(p,q,.105,trim,5);
+  }
+  function arch(x,y,z,r,c,thickness=0) {
+    let a,b;
+    for(let i=0;i<=10;i++){
+      const t=i*Math.PI/10;
+      const p=[x+r*cos(t),y+r*sin(t),z],q=[x+(r-thickness)*cos(t),y+(r-thickness)*sin(t),z];
+      if(i){ if(thickness) s.quad(a,p,q,b,c); else s.tri([x,y,z],a,p,c); }
+      a=p; b=q;
+    }
+  }
+  function roundel(x,y,z,r){
+    for(const [scale,c,depth] of [[1,granite,0],[.83,taupe,.02],[.7,black,.04]]){
+      let a;
+      for(let i=0;i<=16;i++){
+        const t=i*tau/16, p=[x+r*scale*cos(t),y+r*scale*sin(t),z+depth];
+        if(i) s.tri([x,y,z+depth],a,p,c);
+        a=p;
+      }
+    }
+    for(let j=-1;j<=1;j++)s.panel(x,y+j*r*.29,z+.07,r*1.13,.085,trim);
+  }
+  function pane(x,b,z,W,H,crown,scale=1){
+    const t=.18*scale, mid=b+H/2, side=W/2;
+    const glass = hue(0x305065,.76+rand()*.39);
+    s.panel(x,mid,z+.03,W+.44*scale,H+.28,darkRed);
+    s.panel(x,mid,z+.065,W+.15,H+.08,black);
+    w.panel(x,mid+.03,z+.08,W-.2,H-.22,glass);
+    // Blue sky at the top, dark interiors below, brass sash at the transom.
+    w.panel(x,b+H*.72,z+.095,W-.23,H*.4,hue(glass,1.39));
+    s.panel(x,mid,z+.105,.092*scale,H,zinc);
+    s.panel(x,b+H*.61,z+.117,W,.12*scale,slate);
+    s.panel(x,b+H*.28,z+.117,W,.07*scale,slate);
+    if(crown){
+      arch(x,b+H,z+.082,side+.095,black);
+      arch(x,b+H,z+.131,side+.28,granite,.23);
+      for(let j=-1;j<=1;j++)s.beam([x,b+H,z+.142],[x+side*sin(j*.77),b+H+side*cos(j*.77),z+.142],.037,trim,3);
+      s.panel(x,b+H,z+.147,W,.13,zinc);
+      s.panel(x,b+H+side+.155,z+.16,.44*scale,.41*scale,light);
+    } else {
+      s.box(x,b+H+.115,z+.14,W+.58,.2,.43,granite);
+      s.panel(x,b+H-.12,z+.16,W+.48,.19,taupe);
+    }
+    for(const d of [-1,1]){
+      s.panel(x+d*(side+t*.75),mid,z+.128,t,H+.08,granite);
+      s.panel(x+d*(side+.13),b+H-.02,z+.152,.42,.24,light);
+    }
+    s.box(x,b-.076,z+.155,W+.69,.2,.5,granite);
+    s.panel(x,b-.244,z+.026,W+.62,.145,darkRed);
+  }
+  function masonryBand(x,W,z){
+    const depth=19;
+    wall.box(x,9.87,z-depth/2,W,19.5,depth,red);
+    s.box(x,1.1,z-depth/2,W+.28,1.98,depth+.35,taupe);
+    for(const [y,h,dx,c] of [[2.08,.22,.52,granite],[6.64,.19,.51,granite],[7.08,.37,.65,light],[7.45,.15,.5,granite],[12.22,.23,.52,granite],[12.72,.17,.49,granite],[17.91,.31,.52,granite],[18.52,.21,.55,taupe],[18.92,.46,.86,granite],[19.38,.51,1.14,zinc]]){
+      s.box(x,y,z-depth/2,W+dx,h,depth+dx,c);
+    }
+    for(const d of [-1,1]){
+      const v=x+d*(W/2-.60);
+      s.box(v,9.72,z+.11,1.07,18.51,.38,darkRed);
+      s.box(v,9.72,z+.23,.83,18.52,.32,red);
+      for(const y of [1.79,6.98,12.37,18.32])s.box(v,y,z+.34,1.21,.61,.42,granite);
+      for(let i=0;i<13;i++)s.panel(v,2.57+i*1.21,z+.413,.74,.39,granite);
+    }
+    for(let k=0;k<W/1.08-1;k++)s.panel(x-W/2+.64+k*1.08,18.37,z+.34,.36,.42,granite);
+    for(const side of [-1,1]){
+      for(let floor=0;floor<3;floor++)for(let j=0;j<4;j++){
+        const y=[4.23,9.81,15.22][floor], zz=z-2.85-j*4.52;
+        s.box(x+side*(W/2+.03),y,zz,.17,3.86,2.15,granite);
+        s.box(x+side*(W/2+.13),y,zz,.11,3.45,1.86,black);
+        s.box(x+side*(W/2+.21),y,zz,.05,3.42,.14,zinc);
+      }
+    }
+    block(x,z-depth/2,W,depth);
+  }
+  function wing(x,width,count,z){
+    masonryBand(x,width,z);
+    hip(x,19.52,z-9.5,width+1.57,20.33,3.98,width-6);
+    for(let j=0;j<count;j++){
+      const u=x+(j-(count-1)*.5)*(width-2.13)/count;
+      pane(u,2.34,z,1.92,3.2,true);
+      pane(u,7.94,z,2.02,3.67,false);
+      pane(u,13.39,z,1.92,3.27,true);
+      if((j+1)%3===0){
+        s.box(u,20.32,z-2.31,2.12,1.71,2.68,zinc);
+        roundel(u,20.53,z-.946,.688);
+        s.box(u,21.26,z-2.31,2.31,.27,2.82,slate);
+      }
+      if(j!==count-1 && j%2===1) {
+        const v=u+(width-2.13)/count*.5;
+        s.box(v,12.61,z+.116,.59,10.67,.35,0x964130);
+        s.panel(v,12.56,z+.305,.32,9.94,granite);
+      }
+    }
+  }
+  function entrance(x,z,width){
+    const kw=width/3;
+    for(let k=-1;k<=1;k++){
+      const u=x+kw*k;
+      s.panel(u,2.24,z+.38,kw-.21,4.26,black);
+      arch(u,4.26,z+.38,(kw-.21)/2,black);
+      arch(u,4.22,z+.43,kw/2,granite,.23);
+      for(let j=-1;j<=1;j++){
+        w.panel(u+j*kw*.237,2.11,z+.415,kw*.211,3.34,j===0?0x17242d:0x29424e);
+        s.panel(u+j*kw*.237,3.53,z+.45,kw*.223,.079,gold);
+      }
+    }
+    const half=width*.5;
+    for(let i=0;i<4;i++){
+      const u=x-half+kw*i;
+      s.box(u,3.12,z+1.66,.71,6.04,.72,granite);
+      s.box(u,.66,z+1.66,1.01,1.21,1.12,taupe);
+      s.box(u,1.28,z+1.66,1.08,.24,1.12,light);
+      s.box(u,5.82,z+1.66,1.14,.58,1.18,granite);
+      s.box(u,6.09,z+1.66,1.45,.21,1.39,light);
+    }
+    s.box(x,6.23,z+1.21,width+2.12,.44,2.61,slate);
+    s.box(x,6.56,z+1.21,width+2.42,.34,2.74,trim);
+    s.box(x,6.76,z+1.21,width+2.51,.105,2.79,granite);
+    block(x,z+1,width+1,2.21);
+  }
+  function dome(x){
+    const z=-214.11, center=z-11.2;
+    masonryBand(x,25,z);
+    for(let i=-2;i<=2;i++){
+      const u=x+i*4.46;
+      if(Math.abs(i)===2)pane(u,2.13,z,2.03,3.47,true);
+      pane(u,7.71,z,2.22,3.48,true);
+      pane(u,13.16,z,2.2,3.37,true);
+      if(i!==2) {
+        s.box(u+2.23,12.43,z+.176,.83,10.84,.49,granite);
+        s.box(u+2.23,12.42,z+.273,.62,10.17,.34,light);
+      }
+    }
+    entrance(x,z,12);
+    hip(x,19.56,center,26,23,2.1,4,zinc);
+    const shape=[[19.34,12.6,zinc],[19.99,13.3,granite],[20.32,13.6,slate],[20.75,12.94,trim],
+      [21.11,12.64,zinc],[23.6,12.21,slate],[25.74,11.38,zinc],[27.57,10.18,slate],
+      [29.10,8.76,zinc],[30.38,6.7,zinc],[31.15,4.38,trim],[31.52,2.23,slate],[32.08,2.07,zinc]];
+    const ring=(i,t)=>[x+shape[i][1]*sin(t),shape[i][0],center+shape[i][1]*cos(t)];
+    for(let j=0;j<16;j++){
+      const a=tau*(j-.5)/16,b=a+tau/16;
+      for(let k=1;k<shape.length;k++){
+        s.quad(ring(k-1,a),ring(k-1,b),ring(k,b),ring(k,a),shape[k][2]);
+        if(k>=4)s.beam(ring(k-1,a),ring(k,a),j%2?.129:.073,j%2?0x9caeb0:trim,4);
+      }
+    }
+    for(let j=-2;j<=2;j++){
+      const a=j*.565, u=x+11.42*sin(a), f=center+11.42*cos(a);
+      s.box(u,23.29,f,2.19,3.13,2.64,slate);
+      roundel(u,23.46,f+1.342,1.015);
+      s.box(u,25.01,f,2.48,.26,2.86,trim);
+      hip(u,25.13,f,2.59,2.9,.934,1,zinc);
+    }
+    s.beam([x,31.93,center],[x,33.11,center],1.93,granite,12);
+    s.beam([x,33.08,center],[x,34.7,center],2.18,slate,12,.16);
+    s.beam([x,34.53,center],[x,37.28,center],.153,trim,6,.061);
+    for(let i=0;i<8;i++){
+      const a=tau*i/8;s.beam([x+1.94*cos(a),31.97,center+1.94*sin(a)],[x+1.94*cos(a),33.06,center+1.94*sin(a)],.144,zinc,4);
+    }
+    for(const sign of [-1,1]){
+      const u=x+sign*11.63;
+      s.box(u,20.84,z-1.32,1.75,3.27,1.81,granite);
+      s.box(u,22.49,z-1.32,2.02,.43,2.02,light);
+      s.beam([u,22.69,z-1.32],[u,25.84,z-1.32],1.28,slate,4,.03);
+    }
+  }
+  function middle(){
+    const z=-214;
+    masonryBand(0,30.8,z);
+    for(let j=-3;j<=3;j++){
+      const x=j*3.92;
+      if(Math.abs(j)>=2)pane(x,2.19,z,1.87,3.24,true);
+      pane(x,7.8,z,2.23,3.49,true);
+      if(Math.abs(j)>1)pane(x,13.08,z,2.06,3.59,true);
+    }
+    entrance(0,z,11.95);
+    hip(0,19.53,z-8.72,31.8,19.62,5.17,21.47);
+    for(const sign of [-1,1]){
+      const x=sign*6.27;
+      s.box(x,13.5,z+.19,.91,12.69,.68,granite);
+      s.box(x,14.1,z+.49,.53,10.29,.34,light);
+      s.box(x,19.72,z+.36,1.52,.59,1.1,granite);
+      s.box(sign*12.76,20.48,z-3.67,1.91,3.44,2.14,red);
+      s.box(sign*12.76,22.17,z-3.67,2.34,.45,2.27,granite);
+    }
+    wall.box(0,16.5,z+.53,11.86,6.65,.36,red);
+    for(let k=-1;k<=1;k++)pane(k*3.12,13.19,z+.72,2.17,3.41,true);
+    s.box(0,19.4,z+.68,13.39,.48,1.47,granite);
+    s.tri([-6.57,19.56,z+1.13],[6.57,19.56,z+1.13],[0,22.99,z+1.13],red);
+    for(const sign of [-1,1]){
+      s.beam([0,23.14,z+1.22],[sign*6.89,19.58,z+1.22],.285,light,6);
+      s.beam([0,23.39,z+1.18],[sign*7.06,19.87,z+1.18],.186,slate,6);
+    }
+    roundel(0,20.83,z+1.22,1.01);
+    s.box(0,6.38,z+2.64,7.72,1.51,.16,zinc);
+    s.box(0,6.38,z+2.74,7.58,1.37,.08,granite);
+    const name=texture(768,128,(g,W,H)=>{
+      g.fillStyle='#182930';g.fillRect(0,0,W,H);
+      g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffe3ae';
+      g.font='bold 66px "Yu Mincho", "Noto Serif CJK JP", serif';g.fillText('東　京　駅',W/2,46);
+      g.font='bold 26px Georgia, serif';g.fillText('T O K Y O   S T A T I O N',W/2,100);
+      g.strokeStyle='#c69958';g.lineWidth=4;g.strokeRect(5,5,W-10,H-10);
+    });
+    const plaque=new T.Mesh(new T.PlaneGeometry(7.48,1.275),new T.MeshBasicMaterial({map:name}));
+    plaque.name='Tokyo Station nameplate';plaque.position.set(0,6.38,z+2.8);scene.add(plaque);
+    s.beam([0,24.38,z-8.69],[0,33.52,z-8.69],.093,0xd3e1dd,6,.063);
+    const flag=texture(384,256,(g,W,H)=>{
+      g.fillStyle='#fffeef';g.fillRect(0,0,W,H);g.fillStyle='#bc173e';g.beginPath();g.arc(W*.5,H*.5,76,0,tau);g.fill();
+    });
+    const geometry=new T.PlaneGeometry(4.22,2.81,14,4);
+    const pos=geometry.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const t=geometry.attributes.uv.getX(i);
+      pos.setXYZ(i,pos.getX(i),pos.getY(i)-.23*t+.07*sin(7*t),sin(8*t)*.52*t);
+    }
+    const banner=new T.Mesh(geometry,new T.MeshBasicMaterial({map:flag,side:T.DoubleSide}));
+    banner.name='Station flag';banner.position.set(2.11,31.75,z-8.69);scene.add(banner);
+  }
+  wall.box(0,8.96,front-8,33,17.8,15,red);
+  for(const sign of [-1,1]){
+    wing(48*sign,65.5,14,front);wing(sign*119.1,27.5,6,front+.5);
+    dome(sign*93);
+    for(const p of [32.3,64.9,122.24]){
+      const x=p*sign,z=front+1.08;
+      wall.box(x,9.74,z-1.58,5.48,19.23,3.16,red);
+      block(x,z-1.58,5.48,3.16);
+      for(const f of [4.69,9.67,14.78])pane(x,f-1.79,z,2.59,3.26,true);
+      for(const f of [2.03,7.08,12.28,18.88])s.box(x,f,z-.66,5.77,.42,1.72,granite);
+      s.box(x,19.71,z-1.67,5.98,.43,4.87,zinc);
+      hip(x,19.87,z-1.67,6.44,5.13,2.87,2);
+    }
+  }
+  middle();
+  for(let j=0;j<4;j++){
+    const z=-246-j*8.77;
+    s.box(0,12.62,z,323,1.57,7.81,0x8b9999);
+    hip(0,13.4,z,324,8.01,1.71,321,0x667680);
+    for(let k=-12;k<=12;k++)s.box(k*13,6.52,z,.6,13,.6,0x718187);
+  }
+  masonry.mesh('Tokyo Station • red brick',brick);
+  station.mesh('Tokyo Station • masonry and zinc');
+  windows.mesh('Tokyo Station • glass',null,true);
+
+  // Imperial Palace. The western horizon is kept open over the water.
+  scene=new T.Group();scene.rotation.y=Math.PI;scene.position.set(real?-52:0,0,real?294:180);
+  scene.scale.z=real?2.085:1.82;world.add(scene);
+  // Project the masonry along the horizontal axis of *each* face. The
+  // thickness of a battered wall must not shear the joints on the face.
+  class Rampart extends Batch {
+    quad(a,b,c,d,tint){
+      const end=this.uv.length;
+      super.quad(a,b,c,d,tint);
+      const longZ=Math.abs(a[2]-b[2])>Math.abs(a[0]-b[0]);
+      const roof=a[1]===c[1];
+      let i=end;
+      for(const p of [a,b,c,a,c,d]){
+        const z=p[2]*scene.scale.z;
+        this.uv[i++]=(longZ?z:p[0])/this.tile;
+        this.uv[i++]=(roof?(longZ?p[0]:z):p[1])/this.tile
+      }
+    }
+  }
+  const Yw=-1.12, rail=new Batch(), garden=new Batch(), stone=new Rampart(8.4);
+  const guard=0x41483e;
+  rail.box(196.18,-.62,0,.44,1.62,451,0x726f62);
+  rail.box(196.05,.195,0,.68,.29,451,0xb0ada0);
+  for(let j=-55;j<=55;j++){
+    const z=j*4;
+    rail.box(196.09,.84,z,.33,1.12,.33,0x8d8e82);
+    rail.box(196.09,1.42,z,.4,.11,.41,0xb2b4a5);
+  }
+  for(let i=0;i<3;i++)rail.beam([196.1,.552+i*.338,-225],[196.1,.552+i*.338,225],i===2?.055:.034,guard,6);
+  rail.mesh('Moat railing');
+  const stoneTex=texture(512,512,(g,W,H)=>{
+    g.fillStyle='#3f4746';g.fillRect(0,0,W,H);
+    for(let j=0;j<10;j++){
+      let x=-70;
+      while(x<512){
+        const d=53+rand()*57, y=j*51.2, a=rand()*11;
+        const q=135+Math.floor(rand()*80);
+        g.fillStyle='rgb('+q+','+(q-3)+','+(q-12)+')';
+        g.beginPath();g.moveTo(x+1,y+6);g.lineTo(x+4+a,y+.8);
+        g.lineTo(x+d-8,y+1);g.lineTo(x+d-1,y+9);
+        g.lineTo(x+d-2,y+43);g.lineTo(x+d-5-a,y+50);
+        g.lineTo(x+4,y+50);g.lineTo(x+2,y+42);g.closePath();g.fill();
+        g.fillStyle='rgba(255,255,229,.15)';g.fillRect(x+a+4,y+1,d-a-12,2.2);
+        x+=d;
+      }
+    }
+    for(let i=0;i<12000;i++){
+      g.fillStyle=rand()<.5?'rgba(255,255,242,.14)':'rgba(15,27,28,.19)';
+      g.fillRect(rand()*W,rand()*H,rand()*4,.6+rand()*1.5);
+    }
+  },true);
+  stone.quad([231,Yw,-235],[231,Yw,235],[234,4.63,235],[234,4.63,-235],0xa9b2a4);
+  garden.box(262,4.42,0,56,.46,470,0x598248);
+  garden.box(234.35,4.76,0,1.06,.28,470,0x728d3e);
+  // Babasaki moat faces the garden across the water, without a corner turret.
+  const poly=new T.IcosahedronGeometry(1,0), unit=poly.getAttribute('position');
+  const greens=[0x365f3d,0x446e3a,0x557e35,0x457449,0x356043,0x295641];
+  function tuft(x,y,z,a,b,d,color){
+    const pt=i=>[x+unit.getX(i)*a,y+unit.getY(i)*b,z+unit.getZ(i)*d];
+    for(let i=0;i<unit.count;i+=3) {
+      const hi=(unit.getY(i)+unit.getY(i+1)+unit.getY(i+2))/3;
+      garden.tri(pt(i),pt(i+1),pt(i+2),hue(color,.71+rand()*.32+hi*.32));
+    }
+  }
+  function pine(x,z,h){
+    const y=4.58;
+    const skew=rand()*1.24-.62;
+    const trunk=0x554f40;
+    garden.beam([x,y,z],[x+skew,y+h,z+.63],.31,trunk,6,.085);
+    for(let i=0;i<5;i++){
+      const ang=i*2.4,side=i===4?.15:(.22+rand()*.18)*h;
+      const xx=x+cos(ang)*side+skew,zz=z+sin(ang)*side+.44,yy=y+h*(.49+i*.128);
+      garden.beam([x+skew*.5,yy-h*.17,z+.25],[xx,yy,zz],.125,trunk,4,.05);
+      const green=greens[Math.floor(rand()*greens.length)];
+      tuft(xx,yy,zz,h*.32,h*.167,h*.31,green);
+      tuft(xx-.78,yy+.37,zz-.85,h*.21,h*.128,h*.25,hue(green,1.12));
+    }
+  }
+  for(let j=-228;j<=228;j+=7.95){
+    pine(237.6+rand()*4,j+rand()*1.74,4.31+rand()*5.33);
+    for(let k=0;k<2;k++){
+      const h=5.8+rand()*6.13;
+      tuft(255+rand()*7,4.67+h*.5,j+rand()*6,10.2,h,9.8,greens[Math.floor(rand()*6)]);
+    }
+    for(let i=0;i<4;i++)tuft(234.4+rand()*.5,4.83,j+i*2.17,1.21,.62+rand()*.61,1.82,0x658939);
+  }
+  poly.dispose();
+  const fort=stone.mesh('Imperial ramparts',stoneTex),trees=garden.mesh('Babasaki moat trees');
+  // Draw only the opposite bank mirrored through the water level under a
+  // translucent, slowly scrolling field of blue-green ripple highlights.
+  const ripple=texture(512,512,(g,W,H)=>{
+    g.fillStyle='#40838a';g.fillRect(0,0,W,H);
+    for(let i=0;i<2700;i++){
+      g.fillStyle=rand()>.78?'rgba(176,224,216,.41)':'rgba(34,81,90,.31)';
+      const x=rand()*W, y=rand()*H, d=rand()*22+.4;
+      g.fillRect(x,y,rand()*1.6+1,d);
+      if(y+d>H)g.fillRect(x,y-H,1,d);
+    }
+  },true);
+  ripple.repeat.set(3.9,14.8);
+  const water=new T.Mesh(new T.PlaneGeometry(44,462),new T.MeshBasicMaterial({
+    map:ripple,transparent:true,opacity:.68,depthWrite:true,color:0xf0ffff
+  }));
+  water.name='Imperial moat';water.rotation.x=-Math.PI/2;water.position.set(217,Yw,0);
+  water.onBeforeRender=()=>{ripple.offset.x=(performance.now()*.000018)%1;};
+  scene.add(water);
+  for(const m of [fort,trees]){
+    const reflection=new T.Mesh(m.geometry,new T.MeshBasicMaterial({
+      color:0x829ca5,vertexColors:true,side:T.DoubleSide
+    }));
+    reflection.name=m.name+' • reflection';
+    reflection.scale.y=-1;reflection.position.y=2*Yw;
+    scene.add(reflection);
+  }
+}

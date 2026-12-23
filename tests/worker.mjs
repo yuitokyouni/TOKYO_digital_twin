@@ -1,0 +1,120 @@
+// Run with node --experimental-sqlite tests/worker.mjs. No hosted records are touched.
+import assert from 'node:assert/strict';
+import worker from '../worker/index.js';
+
+import {DB,db,source} from '../scripts/local-db.mjs';
+let path = 'https://game.example/api/save';
+const guest = { 'X-Game-Key': 'aa'.repeat(32) };
+const other = { 'X-Game-Key': 'ab'.repeat(32) };
+const account = { 'oai-authenticated-user-id': guest['X-Game-Key'] };
+const fetchSave = (headers, input, env = { DB }) => worker.fetch(new Request(path, {
+  method: input === undefined ? 'GET' : 'PUT', headers: { 'Content-Type': 'application/json', ...headers },
+  body: typeof input === 'string' ? input : JSON.stringify(input)
+}), env);
+async function call(status, headers, input, env) {
+  const response = await fetchSave(headers, input, env);
+  const data = await response.json();
+  assert.equal(response.status, status, JSON.stringify(data));
+  assert.match(response.headers.get('cache-control'), /no-store/);
+  return data;
+}
+
+const empty = { signedIn: false, save: null, best: 0, revision: 0 };
+const save = { car: { x: -196, z: 550, yaw: .54 }, walk: { x: 190, z: -190, yaw: -.1 },
+  driving: true, room: null, visited: [], stage: 0, timer: 53.4, dest: null };
+const inside = { ...save, walk: { x: -14, z: 12, yaw: 0 }, driving: false,
+  room: 'kitte', visited: ['kitte', 'palace'], stage: 5, dest: { x: 4.3, z: 155 } };
+const first = { save, revision: 0, best: 99.4 };
+await call(401, {});
+await call(401, { 'X-Game-Key': 'f'.repeat(63) }, first);
+await call(403, { ...guest, 'Sec-Fetch-Site': 'cross-site' }, first);
+await call(503, guest, undefined, {});
+await call(415, { ...guest, 'Content-Type': 'text/plain' }, first);
+await call(413, guest, 'x'.repeat(4097));
+await call(400, guest, '{');
+assert.equal((await worker.fetch(new Request(path, {method: 'POST'}), {DB})).status, 405);
+assert.deepEqual(await call(200, guest), empty);
+assert.deepEqual(await call(200, guest, { best: 0 }), empty);
+assert.deepEqual(await call(409, guest, { ...first, revision: 7 }), empty);
+assert.equal(db.prepare('SELECT count(*) AS n FROM progress').get().n, 0);
+const saved = { ...empty, save, revision: 1, best: 99.4 };
+assert.deepEqual(await call(200, guest, first), saved);
+assert.deepEqual(await call(200, guest), saved);
+assert.deepEqual(await call(409, guest, { ...first, best: 5 }), saved);
+assert.deepEqual(await call(200, other), empty);
+assert.deepEqual(await call(200, account), { ...empty, signedIn: true });
+assert.deepEqual(await call(200, { ...other, ...account }, { best: 61.2 }), { ...empty, signedIn: true, best: 61.2 });
+assert.deepEqual(await call(200, account, first), { ...saved, signedIn: true, best: 61.2 });
+assert.deepEqual(await call(200, { ...guest, ...account }), { ...saved, signedIn: true, best: 61.2 });
+assert.deepEqual(await call(200, other), empty);
+const current = { ...saved, save: inside, revision: 2 };
+assert.deepEqual(await call(200, guest, { save: inside, revision: 1, best: 0 }), current);
+assert.deepEqual(await call(409, guest, { ...first, revision: 1 }), current);
+assert.deepEqual(await call(200, guest, { best: 101 }), current);
+assert.deepEqual(await call(200, guest, { best: 92.63 }), { ...current, best: 92.63 });
+const attempts = await Promise.all([78, 81].map(best => fetchSave(guest, { save, revision: 2, best })));
+assert.deepEqual(attempts.map(r => r.status).sort(), [200, 409]);
+const winner = await attempts.find(r => r.status === 200).json();
+assert.deepEqual(await attempts.find(r => r.status === 409).json(), winner);
+assert.deepEqual(await call(200, guest), winner);
+assert.equal(winner.revision, 3);
+
+for (const delta of [
+  {owner: 'x'}, {stage: 6}, {stage: 1.1}, {driving: 1}, {timer: 86401}, {timer: -1},
+  {timer: '17'}, {room: 'other'}, {room: 'maru', driving: false}, {room: 'kitte'},
+  {visited: ['maru', 'maru']}, {visited: ['tokyo']}, {visited: {}},
+  {car: {...save.car, x: -197}}, {walk: {...save.walk, yaw: null}}, {car: {...save.car, name: 'x'}},
+  {stage: 5, dest: {x: 0, z: -191}}, {stage: 5, dest: {x: 0, z: 1, more: 1}}
+]) await call(400, guest, { save: {...save, ...delta}, revision: 3, best: 0 });
+for (const bad of [null, [], 'null', {best: -1}, {best: '42'}, {best: 1, extra: 0}, {...first, revision: 1.5},
+  {...first, revision: -1}, {...first, save: null}, {...first, user: 'someone'}]) await call(400, guest, bad);
+assert.deepEqual(await call(200, guest), winner);
+for (const {owner, checkpoint} of db.prepare('SELECT owner, checkpoint FROM progress').all()) {
+  assert.match(owner, /^[a-f0-9]{64}$/);
+  assert.notEqual(owner, guest['X-Game-Key']);
+  assert.deepEqual(JSON.parse(checkpoint), save);
+}
+// Same device, two independent maps and best times.
+path = 'https://game.example/api/plateau';
+assert.deepEqual(await call(200, guest), empty);
+const district = {...save, car:{x:-108.4,z:-657.2,yaw:-1.4}, walk:{x:-110.1,z:-689,yaw:0},driving:false};
+const next = {...first,save:district};
+assert.deepEqual(await call(200, guest,next),{...saved,save:district});
+assert.deepEqual(await call(200, other),empty);
+await call(400, guest, {...next,save:{...district,walk:{x:0,z:-1001,yaw:0}}});
+const walk={version:2,walk:{x:-29.6,z:-172.45,yaw:.016},room:null,elevation:.365};
+const update={revision:1,save:walk};
+assert.deepEqual((await call(200,guest,update)).save,walk);
+assert.deepEqual((await call(409,guest,update)).save,walk);
+await call(400,guest,{revision:2,save:{...walk,elevation:80}});
+await call(400,guest,{revision:2,save:{...walk,room:'club'}});
+const passage={...walk,room:'niju3',walk:{x:1.2,z:-47.5,yaw:Math.PI}};
+await call(400,guest,{revision:2,save:{...passage,walk:{x:5,z:10,yaw:0}}});
+await call(400,guest,{revision:2,save:{...passage,walk:{x:1,z:51,yaw:0}}});
+assert.deepEqual((await call(200,guest,{revision:2,save:passage})).save,passage);
+assert.deepEqual((await call(200,guest)).save,passage);
+assert.deepEqual(await call(200,other),empty);
+path = 'https://game.example/api/save';
+assert.deepEqual(await call(200, guest),winner);
+db.close();
+
+// Insert three text fixtures in memory, without touching the build output.
+const fixtures = {'/index.html':'<main>東京</main>', '/game.js':'export {}', '/ui.css':'body{}'};
+const code = source('worker/index.js').replace('/*__ASSETS__*/{}', () => JSON.stringify(fixtures));
+const { default: site } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+async function get(path, method = 'GET') {
+  return site.fetch(new Request('https://game.example' + path, {method}), {});
+}
+for (const [url, file, mime] of [['/', '/index.html', 'text/html'], ['/game.js?rev=4', '/game.js', 'text/javascript'], ['/ui.css', '/ui.css', 'text/css']]) {
+  const response = await get(url);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), mime + '; charset=utf-8');
+  assert.equal(response.headers.get('cache-control'), 'no-cache');
+  assert.equal(await response.text(), fixtures[file]);
+  const head = await get(url, 'HEAD');
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+}
+assert.equal((await get('/worker/index.js')).status, 404);
+assert.equal((await get('/index.html', 'POST')).status, 405);
+console.log('Worker tests passed: static content, validation, isolated saves, revision conflicts and best times.');

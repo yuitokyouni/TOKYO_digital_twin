@@ -1,0 +1,11 @@
+{
+  "name": "otemachi-drive",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bash scripts/build.sh",
+    "validate": "node scripts/validate-artifact.mjs",
+    "test": "node tests/layout.mjs && node tests/plateau.mjs && node tests/view.mjs && node scripts/audit/scan.mjs --check && node --experimental-sqlite tests/worker.mjs",
+    "dev": "node --experimental-sqlite scripts/dev.mjs"
+  }
+}

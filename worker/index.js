@@ -1,0 +1,147 @@
+// The bundle embeds only client files. D1 access and authorization stay on the Worker.
+const assets = /*__ASSETS__*/{};
+const prefix=/*__PREFIX__*/"";
+const mime = {
+  html: 'text/html', css: 'text/css', js: 'text/javascript', mjs: 'text/javascript',
+  json: 'application/json', svg: 'image/svg+xml', txt: 'text/plain', webmanifest: 'application/manifest+json'
+};
+const corridors = ['niju1', 'niju3'];
+const rooms = ['kitte', 'maru', 'palace', 'hoshinoya'];
+const maxBytes = 4096;
+const reply = (data, status = 200, extra = {}) => Response.json(data, {
+  status, headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', ...extra }
+});
+
+function serveAsset(request, path) {
+  if (!['GET', 'HEAD'].includes(request.method)) {
+    return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
+  }
+  const versioned=prefix && path.startsWith(prefix+'/');
+  const filename = path === '/' ? '/index.html' : versioned ? path.slice(prefix.length) : path;
+  // A cached pre-migration document has neither the new HUD nor the
+  // correct directory layout. Take it to a fresh document once.
+  if(prefix && filename==='/game.js' && !versioned && /^[123]$/.test(new URL(request.url).searchParams.get('rev')||'')){
+    return new Response('location.replace("/?release='+prefix.slice(8)+'"+location.hash)', {
+      headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}
+    });
+  }
+  if (!Object.hasOwn(assets, filename)) return new Response(null, { status: 404 });
+  const type = mime[filename.slice(filename.lastIndexOf('.') + 1)] || 'text/plain';
+  return new Response(request.method === 'HEAD' ? null : assets[filename], { headers: {
+    'Content-Type': type + '; charset=utf-8',
+    'Cache-Control': versioned ? 'public, max-age=31536000, immutable' : 'no-cache',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'same-origin'
+  }});
+}
+
+async function identity(headers, real) {
+  // Platform identity always takes precedence. A guest token grants access only
+  // to its own guest slot, even if identical to a platform user ID.
+  const id = headers.get('oai-authenticated-user-id');
+  const key = headers.get('X-Game-Key');
+  if (!id && !/^[a-f0-9]{64}$/i.test(key || '')) return null;
+  const bytes = new TextEncoder().encode((real ? 'plateau:' : '') + (id ? 'account:' + id : 'guest:' + key.toLowerCase()));
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return { signedIn: !!id, owner: Array.from(digest, n => n.toString(16).padStart(2, '0')).join('') };
+}
+
+const exact = (v, ...keys) => v !== null && typeof v === 'object' && !Array.isArray(v)
+  && Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
+const bounded = (n, min, max) => Number.isFinite(n) && n >= min && n <= max;
+const outdoors = (p, real) => real ? bounded(p.x, -575, 190) && bounded(p.z, -1000, 760) : bounded(p.x, -196, 190) && bounded(p.z, -190, 550);
+function pose(p, room, real) {
+  return exact(p, 'x', 'z', 'yaw') && Number.isFinite(p.yaw)
+    && (corridors.includes(room) ? bounded(p.z,-50,50) && bounded(p.x,-3.25,Math.abs(p.z)<45.8?3.25:8) : room ? bounded(p.x, -14, 14) && bounded(p.z, -12, 12) : outdoors(p, real));
+}
+function validSave(s, real) {
+  return exact(s, 'car', 'walk', 'driving', 'room', 'visited', 'stage', 'timer', 'dest')
+    && typeof s.driving === 'boolean' && (s.room === null || (!s.driving && rooms.includes(s.room)))
+    && pose(s.car, null, real) && pose(s.walk, s.room, real)
+    && Array.isArray(s.visited) && s.visited.length <= rooms.length
+    && s.visited.every(v => rooms.includes(v)) && new Set(s.visited).size === s.visited.length
+    && Number.isInteger(s.stage) && bounded(s.stage, 0, 5) && bounded(s.timer, 0, 86400)
+    && (s.dest === null || (s.stage === 5 && exact(s.dest, 'x', 'z') && outdoors(s.dest, real)));
+}
+function validWrite(input, real) {
+  if(real && exact(input,'save','revision')){
+    const {save:s,revision}=input;
+    return Number.isSafeInteger(revision) && revision>=0 && exact(s,'version','room','walk','elevation')
+      && s.version===2 && (s.room===null||rooms.includes(s.room)||corridors.includes(s.room)) && pose(s.walk,s.room,true)
+      && bounded(s.elevation,-1.3,1.3);
+  }
+  // Keep older clients and stored checkpoints readable.
+  const score = exact(input, 'best');
+  return (score || (exact(input, 'save', 'revision', 'best') && Number.isSafeInteger(input.revision)
+    && input.revision >= 0 && validSave(input.save, real))) && bounded(input.best, 0, 86400);
+}
+
+async function readInput(request, real) {
+  if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type') || '')) return reply({ error: 'json_required' }, 415);
+  if (Number(request.headers.get('Content-Length')) > maxBytes) return reply({ error: 'too_large' }, 413);
+  if (!request.body) return reply({ error: 'invalid_save' }, 400);
+  const reader = request.body.getReader();
+  const data = new Uint8Array(maxBytes);
+  let used = 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    if (used + value.length > maxBytes) {
+      await reader.cancel();
+      return reply({ error: 'too_large' }, 413);
+    }
+    data.set(value, used);
+    used += value.length;
+  }
+  try {
+    const input = JSON.parse(new TextDecoder().decode(data.subarray(0, used)));
+    if (validWrite(input, real)) return input;
+  } catch {}
+  return reply({ error: 'invalid_save' }, 400);
+}
+
+const select = 'SELECT checkpoint, revision, best FROM progress WHERE owner = ?';
+const faster = 'CASE WHEN ?3 > 0 AND (best = 0 OR ?3 < best) THEN ?3 ELSE best END';
+const firstSave = `INSERT INTO progress (owner, checkpoint, best, revision) VALUES (?1, ?2, ?3, 1)
+  ON CONFLICT(owner) DO UPDATE SET checkpoint = excluded.checkpoint, revision = 1,
+    best = ${faster} WHERE progress.revision = 0`;
+const nextSave = `UPDATE progress SET checkpoint = ?2, revision = revision + 1,
+  best = ${faster} WHERE owner = ?1 AND revision = ?4`;
+const scoreOnly = `INSERT INTO progress (owner, best) VALUES (?1, ?2)
+  ON CONFLICT(owner) DO UPDATE SET best = excluded.best
+  WHERE progress.best = 0 OR excluded.best < progress.best`;
+
+function state(signedIn, row) {
+  return { signedIn, save: row?.checkpoint ? JSON.parse(row.checkpoint) : null,
+    best: row?.best ?? 0, revision: row?.revision ?? 0 };
+}
+async function progress(request, db, real) {
+  if (!['GET', 'PUT'].includes(request.method)) return reply({ error: 'method' }, 405, { Allow: 'GET, PUT' });
+  if (request.headers.get('Sec-Fetch-Site') === 'cross-site') return reply({ error: 'forbidden' }, 403);
+  const player = await identity(request.headers, real);
+  if (!player) return reply({ error: 'missing_key' }, 401);
+  const { owner, signedIn } = player;
+  const read = db.prepare(select).bind(owner);
+  if (request.method === 'GET') return reply(state(signedIn, await read.first()));
+  const input = await readInput(request, real);
+  if (input instanceof Response) return input;
+  const { save, revision, best=0 } = input;
+  if (!save && best === 0) return reply(state(signedIn, await read.first()));
+  const change = !save ? db.prepare(scoreOnly).bind(owner, best)
+    : revision === 0 ? db.prepare(firstSave).bind(owner, JSON.stringify(save), best)
+    : db.prepare(nextSave).bind(owner, JSON.stringify(save), best, revision);
+  // Batch is transactional. A stale checkpoint changes neither position nor time.
+  // A score-only update never invalidates the open game's checkpoint revision.
+  const [write, latest] = await db.batch([change, read]);
+  const conflict = save && write.meta.changes === 0;
+  return reply(state(signedIn, latest.results[0]), conflict ? 409 : 200);
+}
+
+export default {
+  async fetch(request, env) {
+    const path = new URL(request.url).pathname;
+    if (path !== '/api/save' && path !== '/api/plateau') return serveAsset(request, path);
+    try { return await progress(request, env.DB, path === '/api/plateau'); }
+    catch { return reply({ error: 'save_unavailable' }, 503); }
+  }
+};

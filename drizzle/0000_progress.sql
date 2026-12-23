@@ -1,0 +1,6 @@
+CREATE TABLE progress (
+  owner TEXT PRIMARY KEY NOT NULL,
+  checkpoint TEXT,
+  revision INTEGER NOT NULL DEFAULT 0 CHECK (revision >= 0),
+  best REAL NOT NULL DEFAULT 0 CHECK (best BETWEEN 0 AND 86400)
+);

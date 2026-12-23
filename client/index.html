@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#163c37">
+<title>Digital Twin Tokyo ｜ 大手町・丸の内を歩く</title>
+<meta name="description" content="東京駅、丸の内、大手町。PLATEAUの街区をもとに、歩行者の目線で街をたどる3D散歩。">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23163c37' rx='9'/%3E%3Cpath fill='%239df6cf' d='M8 25 19 5l4 23-7-7Z'/%3E%3C/svg%3E">
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol viewBox="0 0 24 24" id="speaker"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path d="M16 8a5 5 0 0 1 0 8m3-11a9 9 0 0 1 0 14"/></symbol>
+<symbol viewBox="0 0 24 24" id="mute"><path d="M3 9h4l6-5v16l-6-5H3Zm14 1 5 5m0-5-5 5"/></symbol>
+<symbol viewBox="0 0 24 24" id="fold"><path d="m2.5 5 6.4-2.2 6.2 2.4 6.4-2.1V19l-6.4 2.2-6.2-2.4L2.5 21ZM9 3v15.8m6-13.6V21"/></symbol>
+<symbol viewBox="0 0 24 24" id="cam"><path d="M3 6h5l2-3h4l2 3h5v14H3Z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol viewBox="0 0 24 24" id="dots"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol viewBox="0 0 24 24" id="close"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol viewBox="0 0 24 24" id="outside"><path d="M14 4h6v6m0-6L10 14M10 5H4v15h15v-6"/></symbol>
+<symbol viewBox="0 0 24 24" id="eye"><path d="M1.5 12Q12-4 22.5 12Q12 28 1.5 12Z"/><circle cx="12" cy="12" r="3.4"/></symbol>
+</svg>
+<main>
+<canvas id="screen" aria-label="東京の街を散歩する3Dビュー"></canvas>
+<div id="loading"><div class="brand"><i></i>Digital Twin Tokyo</div><div id="loadtext">街を読み込み中</div><div class="loadbar"></div><button id="retryload" hidden>再読み込み</button></div>
+<div id="hud">
+<button id="area" title="地図と散歩の起点を開く (Tab)"><svg><use href="#fold"/></svg><span>丸の内一丁目</span></button>
+<div id="tools">
+<button aria-label="環境音" aria-pressed="false" title="環境音 (M)" id="sound"><svg><use id="sndico" href="#mute"/></svg></button>
+<button aria-label="視点を切り替える" title="視点切替 (C)" id="camera"><svg><use href="#cam"/></svg></button>
+<button aria-label="地図と設定" title="地図と設定 (Esc)" id="menu"><svg><use href="#dots"/></svg></button>
+</div>
+<div id="notice" role="status"></div>
+<button id="doorAction" hidden>入る</button>
+<div id="steer" aria-label="歩行用スティック"><div id="thumb"></div></div>
+</div>
+</main>
+<dialog id="overlay" aria-label="東京の散歩地図">
+<header><div class="brand"><i></i>Digital Twin Tokyo</div><button id="closemenu" aria-label="閉じる"><svg><use href="#close"/></svg></button></header>
+<div id="body">
+<div id="mapcol"><canvas width="1500" height="1900" id="bigmap" aria-label="地名か地図上の地点を選んで移動"></canvas>
+<p>地名か地図をタップすると、その周辺の歩道に移動します。</p></div>
+<div id="places">
+<h1 id="place">丸の内一丁目</h1>
+<p id="position"></p>
+<div class="actions" id="compare"><a id="street" target="_blank" rel="noopener noreferrer">ストリートビューで開く <svg><use href="#outside"/></svg></a><button id="copy">視点をコピー</button></div>
+<input id="copyurl" aria-label="この視点へのリンク" readonly hidden>
+<p id="feedback" role="status" hidden></p>
+<h2>散歩の起点</h2><div class="grid" id="spots"></div>
+<h2>建物の1階</h2>
+<div class="grid" id="interiors"><button id="kitte">KITTE 丸の内</button><button id="maru">丸ビル</button><button id="palace">パレスホテル東京</button><button id="hoshinoya">星のや東京</button></div>
+<h2>現在地を記録</h2>
+<div class="grid"><button id="savestate">この場所を保存</button><button id="continue" disabled>続きから歩く</button></div>
+<p><span aria-live="polite" id="syncstatus"></span> <a id="signin" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>ログイン</a><button id="localcopy" hidden>端末の記録</button></p>
+<label>上下方向の操作<select id="pitchmode" aria-label="上下方向の操作">
+<option value="0">固定（横回転のみ）</option>
+<option value="-1">上スワイプで下を向く</option>
+<option value="1">上スワイプで上を向く</option>
+</select></label>
+<details><summary>歩き方と地図について</summary>
+<p>スマートフォンは左下のスティックで移動、横スワイプで周囲を見渡せます。パソコンは WASD または矢印で移動、Q・E または横ドラッグで向きを変えます。Shift を押すと早歩きになります。</p>
+<p>カメラボタンまたは C で目線・後方・遠景を切り替えます。後方と遠景では進む方向にカメラが追従します。建物の入口では画面のボタンか F で1階に入れます。丸ビルは東京駅側正面の扉まで歩いても入れます。</p>
+<p>二重橋前駅の1番・3番出口は階段で地下通路に切り替わります。黄色い案内に沿って歩き、端で曲がると別の出口から地上へ戻れます。通路は散歩用に一部を再現したものです。</p>
+<p>保存は1か所です。ゲストはこのブラウザ、ログイン中は同じアカウントから再開できます。</p>
+<p>出典　<a href="https://www.mlit.go.jp/plateau/" rel="noopener noreferrer" target="_blank">国土交通省 Project PLATEAU</a> 3D都市モデル 千代田区（2025年度）の建築物と道路を加工。外観・内装は一部を推定して再現しています。車両や人の動きはシミュレーションです。</p>
+<p>ストリートビューは推定座標に近い撮影位置で別画面に開きます。撮影時期や視点は異なる場合があります。</p></details>
+<button id="resume">散歩に戻る</button>
+</div></div></dialog>
+<script type="module" src="boot.js"></script>
+</body></html>

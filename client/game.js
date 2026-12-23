@@ -1,0 +1,434 @@
+import {CPU} from './render/cpu.js';
+import * as T from './lib/three.js';
+import {makePerson,gait} from './world/models.js';
+import {traffic} from './sim/realTraffic.js';
+import {avenue} from './world/avenue.js';
+import {landmarks} from './world/landmark.js';
+import * as town from './world/realLayout.js';
+import {views,viewOrder,streetView,geographic,viewHash,parseView,sidewalkNear} from './world/walkViews.js';
+import {realCity} from './world/realCity.js';
+import {villageMotion} from './world/villageEntry.js';
+import {realStreets} from './world/realStreets.js';
+import {interior} from './world/interiors.js';
+import {metroExits} from './world/nijubashi.js';
+import {concourse,disposeHall} from './world/underground.js';
+import {roomStart,roomLimit,crossing,endId,halfLength,halfWidth,exitX,turnAt} from './sim/access.js';
+import {saves} from './data/progress.js';
+import {drawMap,pickPoint} from './ui/realnav.js';
+import {soundscape} from './audio.js';
+import {walkCamera,lookDrag,stickVector} from './sim/walkCamera.js';
+
+const $=id=>document.getElementById(id);
+const {doors,onRoad}=town;
+const {sin,cos,abs,min,max,round,hypot,atan2,PI}=Math;
+const clamp=(x,a,b)=>max(a,min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
+const distance=(p,q)=>hypot(q.x-p.x,q.z-p.z);
+const angleDiff=(a,b)=>atan2(sin(b-a),cos(b-a));
+const damp=(x,t,r,dt)=>lerp(x,t,1-Math.exp(-r*dt));
+const dampA=(x,t,r,dt)=>x+angleDiff(x,t)*(1-Math.exp(-r*dt));
+const touch=matchMedia('(pointer:coarse)').matches;
+const canvas=$('screen'),sound=soundscape();
+let renderer,scene,camera,sun,streets,life,person,villageDoor;
+let low=false,detail=1;
+const buildings=[],obstacles=[];
+const block=(x,z,w,d)=>{const b={x,z,w:w/2,d:d/2};obstacles.push(b);if(w>4&&d>3)buildings.push(b)};
+const human={x:0,z:0,yaw:0,v:0,walk:0},actor=human;
+let mode=2,camYaw=0,camPitch=0,camDist=0,openingTilt=0,easeView=false,inspect=false;
+const chase=walkCamera(),tiltPref='otemachi.look.vertical';
+let vertical=0;
+try{
+ const setting=Number(localStorage.getItem(tiltPref));
+ if(setting===1||setting===-1)vertical=setting
+}catch{}
+let clock=0,last=0,paused=false,muted=true,noticeUntil=0;
+const key=new Set(),joy={x:0,y:0,id:null},finger={id:null};
+let outdoor=null,room=null,roomBlocks=[];
+const places=Object.values(doors);
+const entrances={...doors,...Object.fromEntries(metroExits.map(p=>[p.id,{...p,metro:true}]))};
+const allDoors=Object.values(entrances);
+const nearbyDoor=()=>!room&&allDoors.find(p=>distance(actor,p)<(p.metro?3.65:p.id==='maru'?5.1:4.4));
+const atLanding=()=>!room?.metro||Math.abs(actor.z)>turnAt-2.2;
+const outdoorsAt=()=>room?.metro?entrances[endId(actor.z)]:room;
+function setLink(id){
+ const url=new URL(location.href);url.hash=id;history.replaceState(null,'',url)
+}
+function portal(id){
+ if(room){
+  if(!atLanding())return;
+  const target=outdoorsAt();leave();setLink(target.id)
+ }else{
+  const door=id?entrances[id]:nearbyDoor();
+  if(door){enter(door);setLink(door.id+'-lobby')}
+ }
+}
+const view=()=>({x:actor.x,z:actor.z,yaw:atan2(sin(camYaw),cos(camYaw)),elevation:camera.rotation.x});
+const snapshot=()=>({version:2,room:room?.id||null,walk:{x:human.x,z:human.z,yaw:view().yaw},elevation:clamp(view().elevation,-1.3,1.3)});
+function restore(s){
+ if(!s||!s.walk||s.room&&!Object.hasOwn(entrances,s.room))throw Error();
+ if(s.room){enter(entrances[s.room],s.walk);if(s.version===2)camPitch=-s.elevation;updateCamera(0,true);return}
+ // Earlier versions stored a car and a separate pedestrian position. Restore
+ // the nearest walkable point for old driving snapshots without deleting them.
+ const p=s.driving?sidewalkNear(s.car,streetBlocked):s.walk;
+ if(!p||![p.x,p.z,p.yaw].every(Number.isFinite))throw Error();
+ visit({...p,elevation:s.elevation||0});
+ cue('保存した場所から再開')
+}
+function enter(place,position=null){
+ if(room)leave();
+ const hall=new T.Scene();roomBlocks=[];
+ hall.add(new T.HemisphereLight(0xfff9f0,0xe6d4c1,2.08));
+ const keyLight=new T.DirectionalLight(0xffefd5,1.68);keyLight.position.set(3,12,6);hall.add(keyLight);
+ const record=(x,z,w,d)=>roomBlocks.push({x,z,w:w/2,d:d/2});
+ if(place.metro)concourse(hall,record);else interior(hall,record,place.id);
+ outdoor={scene,renderer};scene=hall;room=place;
+ if(renderer instanceof CPU){renderer=new CPU(canvas);renderer.capture(scene);onResize()}
+ scene.add(person);
+ const start=roomStart(place);
+ Object.assign(human,{v:0},start,position||{});
+ if(isBlocked(human.x,human.z,.26))Object.assign(human,start);
+ openingTilt=0;inspect=false;camYaw=human.yaw;camPitch=place.metro ? .02 : vertical?(place.id==='kitte'?-.26:-.12):-.052;mode=2;
+ clearUI();updateCamera(0,true);updateUI()
+}
+function leave(){
+ if(!room)return;
+ outdoor.scene.add(person);
+ disposeHall(scene);
+ scene=outdoor.scene;renderer=outdoor.renderer;outdoor=null;
+ const p=outdoorsAt();room=null;roomBlocks=[];
+ life.clear(p.x,p.z);
+ Object.assign(human,{x:p.x,z:p.z,yaw:p.yaw+PI,v:0});
+ mode=2;camYaw=human.yaw;camPitch=0;openingTilt=0;inspect=false;
+ clearUI();onResize();updateCamera(0,true);updateUI()
+}
+
+function cue(text,duration=2.3){
+ $('notice').textContent=text;$('notice').classList.add('show');noticeUntil=clock+duration;
+}
+function icon(id,name){$(id).setAttribute('href','#'+name)}
+async function loading(message){
+ $('loadtext').textContent=message;
+ await new Promise(resolve=>setTimeout(resolve,20))
+}
+async function init(){
+ await loading('大手町・丸の内の街区を準備中');
+ const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
+
+ const ext=gl?.getExtension('WEBGL_debug_renderer_info');
+ low=!gl||!!(ext&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)));
+ renderer=!gl?new CPU(canvas):new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:false,powerPreference:'high-performance'});
+ renderer.setClearColor(0xc9e7f7);
+ renderer.shadowMap.enabled=!low;renderer.shadowMap.type=T.PCFShadowMap;
+ scene=new T.Scene();scene.fog=new T.FogExp2(0xc3d9e6,.00255);
+ camera=new T.PerspectiveCamera(57,1,.11,660);
+ scene.add(new T.HemisphereLight(0xe2f1ff,0xe6d8c5,1.86));
+ sun=new T.DirectionalLight(0xfff1d4,2.16);
+ sun.castShadow=true;
+ sun.shadow.mapSize.set(touch?1024:2048,touch?1024:2048);sun.shadow.bias=-.00018;sun.shadow.normalBias=.037;
+ Object.assign(sun.shadow.camera,{left:-36,right:36,bottom:-36,top:36,near:1,far:194});sun.shadow.camera.updateProjectionMatrix();
+ scene.add(sun,sun.target);
+ const root=new T.Group();realCity(root,block,low);root.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transparent;o.receiveShadow=true}});scene.add(root);
+ await loading('東京駅と皇居のお濠を描画中');
+ landmarks(scene,block,true);
+ streets=avenue(scene,block,low,realStreets);
+ if(!gl){await loading('端末用の描画データを準備中');renderer.capture(scene)}
+ villageDoor=villageMotion(scene);
+ await loading('車と歩行者を配置中');
+ person=makePerson(0);scene.add(person);
+ life=traffic(scene,obstacles);
+ onResize();controls();saves($,snapshot,restore);
+ viewFromLink();
+ life.update(0,0,actor);
+ updateCamera(.01,true);updateUI();renderer.render(scene,camera);
+ $('loading').hidden=true;
+ requestAnimationFrame(frame)
+}
+function onResize(){
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ renderer.setPixelRatio(min(devicePixelRatio,low?1.02:touch?1.7:1.6,Math.sqrt((low?1320000:2130000)/(w*h)))*detail);
+ renderer.setSize(w,h,false);
+ camera.aspect=w/h;camera.updateProjectionMatrix()
+}
+function setSound(on){
+ muted=!on;sound.set(on);icon('sndico',on?'speaker':'mute');$('sound').classList.toggle('on',on);
+ $('sound').setAttribute('aria-pressed',String(on))
+}
+
+function resetControls(){
+ chase.reset();key.clear();joy.id=finger.id=null;joy.x=joy.y=0;human.v=0;
+ $('thumb').style.transform=''
+}
+function clearUI(){
+ paused=false;
+ if($('overlay').open)$('overlay').close();
+ sound.pause(false);last=performance.now();resetControls();
+ if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
+}
+const currentView=()=>Object.values(views).filter(v=>distance(actor,v)<(v.id==='club'?12:6.8)).sort((a,b)=>distance(actor,a)-distance(actor,b))[0];
+function locationName(){return room?.metro?'二重橋前駅　B1 地下通路':room?room.label+' 1F':currentView()?.label||town.district(actor)}
+function showMenu(){
+ paused=true;resetControls();sound.pause(true);
+ const dlg=$('overlay');if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
+ $('place').textContent=locationName();
+ $('copyurl').hidden=$('feedback').hidden=true;
+ const p=room?.metro?{x:-228+actor.x-actor.z*.031,z:322+actor.z,yaw:camYaw}:room||view(),{lat,lon}=geographic(p.x,p.z);
+ $('position').textContent=room?.metro?'1番出口 ⇄ 3番出口　改札外・概略再現':lat.toFixed(5)+'° N　'+lon.toFixed(5)+'° E';
+ $('compare').hidden=!!room;
+ if(!room){
+  const fov=360/PI*Math.atan(camera.aspect*Math.tan(PI*camera.fov/360));
+  $('street').href=streetView(p,fov)
+ }
+ const selected=outdoorsAt()?.id||currentView()?.id;
+ for(const b of document.querySelectorAll('.grid button'))b.setAttribute('aria-current',String(b.id===selected));
+ drawMap($('bigmap'),p,p.yaw)
+}
+function visit(p){
+ if(room)leave();
+ villageDoor.update(p,null,0,true);
+ if(streetBlocked(p.x,p.z,.278)){
+  const near=sidewalkNear(p,streetBlocked);
+  p=near?{...near,yaw:p.yaw}:views.club
+ }
+ Object.assign(actor,{x:p.x,z:p.z,yaw:p.yaw,v:0,walk:0});
+ life.clear(p.x,p.z);gait(person,0,0,0,0);clearUI();
+ mode=2;camYaw=p.yaw;camPitch=0;openingTilt=p.elevation||0;easeView=false;
+ inspect=p.id==='person';if(inspect){mode=0;camYaw+=PI+.205}
+ updateCamera(0,true);updateUI()
+}
+function go(id,lobby=false){
+ if(lobby&&Object.hasOwn(entrances,id))enter(entrances[id]);
+ else visit(Object.hasOwn(views,id)?views[id]:views.club);
+ setLink(id+(lobby?'-lobby':''))
+}
+function viewFromLink(){
+ const [id,part]=location.hash.slice(1).split('-');
+ const p=parseView(location.hash);
+ if(p)visit(p);
+ else if(Object.hasOwn(entrances,id)&&part==='lobby')enter(entrances[id]);
+ else visit(Object.hasOwn(views,id)?views[id]:views.club);
+ if(id==='map')showMenu()
+}
+function controls(){
+ const tilt=$('pitchmode');tilt.value=String(vertical);
+ tilt.onchange=()=>{
+  vertical=Number(tilt.value);camPitch=0;
+  try{localStorage.setItem(tiltPref,tilt.value)}catch{}
+ };
+ for(const id of viewOrder){
+  const b=document.createElement('button');b.id=id;b.textContent=views[id].label;b.onclick=()=>go(id);
+  $('spots').append(b)
+ }
+ for(const {id} of places)$(id).onclick=()=>go(id,true);
+ $('copy').onclick=async()=>{
+  const url=new URL(location.pathname,location.origin);url.hash=viewHash(view());
+  try{
+   await navigator.clipboard.writeText(url.href);
+   $('feedback').textContent='この場所と向きのリンクをコピーしました';$('feedback').hidden=false
+  }catch{$('copyurl').hidden=false;$('copyurl').value=url.href;$('copyurl').select()}
+ };
+ addEventListener('hashchange',viewFromLink);
+ addEventListener('resize',onResize);
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('loading').hidden=false;$('loadtext').textContent='描画を復旧中…'});
+ canvas.addEventListener('webglcontextrestored',()=>location.reload());
+ addEventListener('blur',resetControls);
+
+ document.addEventListener('visibilitychange',()=>{resetControls();last=0;sound.pause(document.hidden||paused)});
+ const changeView=()=>{
+  chase.reset();inspect=false;openingTilt=0;mode=(mode+1)%3;camPitch=0;
+  if(mode!==2)human.yaw=camYaw;
+  cue(['後方からの視点','遠景','歩行者の目線'][mode],1.18)
+ };
+ addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||paused)return;
+  if(e.target.tagName==='BUTTON'&&['Space','Enter'].includes(e.code))return;
+  if(['Escape','KeyP','Tab'].includes(e.code)){e.preventDefault();if(!e.repeat)showMenu();return}
+  if(!e.repeat){
+   if(e.code==='KeyF'||e.code==='Enter')portal();
+   if(e.code==='KeyM')setSound(muted);
+   if(e.code==='KeyC')changeView()
+  }
+  key.add(e.code)
+ });
+ addEventListener('keyup',e=>key.delete(e.code));
+ $('menu').onclick=$('area').onclick=showMenu;
+ $('sound').onclick=()=>setSound(muted);
+ $('camera').onclick=changeView;
+ $('doorAction').onclick=()=>portal();
+ $('closemenu').onclick=$('resume').onclick=clearUI;
+ $('overlay').oncancel=e=>{e.preventDefault();clearUI()};
+ $('bigmap').onclick=e=>{
+  const r=$('bigmap').getBoundingClientRect(),p=pickPoint((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
+  const id=Object.keys(views).find(id=>views[id].label===p.label)
+   ||({'東京會舘':'kaikan','東京駅':'station','丸仲 WALK':'walk','明治安田ヴィレッジ':'meiji','三菱一号館美術館':'garden'})[p.label];
+  if(id){go(id);return}
+  const q=sidewalkNear(p,streetBlocked);
+  if(!q){$('feedback').textContent='近くに歩道が見つかりませんでした';$('feedback').hidden=false;return}
+  visit(q);history.replaceState(null,'',viewHash(view()))
+ };
+ const st=$('steer');
+ function moveJoy(e){
+  if(joy.id!==e.pointerId)return;
+  const r=st.getBoundingClientRect(),v=stickVector(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2,r.width*.35);
+  joy.x=v.x;joy.y=v.y;
+  $('thumb').style.transform='translate('+joy.x*r.width*.267+'px,'+(joy.y*r.height*.267)+'px)';
+ }
+ st.onpointerdown=e=>{if(joy.id!==null)return;e.preventDefault();st.setPointerCapture(e.pointerId);joy.id=e.pointerId;moveJoy(e)};
+ st.onpointermove=moveJoy;st.onlostpointercapture=st.onpointerup=st.onpointercancel=e=>{if(joy.id===e.pointerId){joy.x=joy.y=0;joy.id=null;$('thumb').style.transform=''}};
+ canvas.onpointerdown=e=>{if(finger.id!==null)return;canvas.setPointerCapture(e.pointerId);finger.id=e.pointerId;finger.x=e.clientX;finger.y=e.clientY};
+ canvas.onpointermove=e=>{
+  if(finger.id!==e.pointerId)return;
+  const move=lookDrag(e.clientX-finger.x,e.clientY-finger.y,vertical);
+  finger.x=e.clientX;finger.y=e.clientY;
+  if(!move)return;
+  if(move.pitch&&openingTilt){camPitch-=openingTilt;openingTilt=0}
+  chase.orbit();
+  camYaw+=move.yaw;camPitch=clamp(camPitch+move.pitch,-1.04,.86);
+ };
+ canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{if(finger.id===e.pointerId)finger.id=null};
+}
+function nearCar(x,z,c,r){
+ let dx=x-c.x,dz=z-c.z;
+ return abs(dx*cos(c.yaw)+dz*sin(c.yaw))<1+r&&abs(dx*sin(c.yaw)-dz*cos(c.yaw))<2.24+r
+}
+function isBlocked(x,z,r){
+ if(!room)return streetBlocked(x,z,r);
+ return roomLimit(room.metro,x,z,r)||roomBlocks.some(b=>abs(x-b.x)<b.w+r&&abs(z-b.z)<b.d+r)
+}
+function streetBlocked(x,z,r){
+  if(villageDoor?.blocked(x,z,r)||town.outside(x,z,r)||town.inside(x,z,r))return true;
+
+ for(const b of obstacles)if(abs(x-b.x)<b.w+r&&abs(z-b.z)<b.d+r)return true;
+ return false
+}
+function walk(dt){
+ const k={up:key.has('KeyW')||key.has('ArrowUp'),down:key.has('KeyS')||key.has('ArrowDown'),left:key.has('KeyA')||key.has('ArrowLeft'),right:key.has('KeyD')||key.has('ArrowRight')};
+ const turn=(+key.has("KeyE")-Number(key.has("KeyQ")))*dt*1.88;
+ if(turn){camYaw+=turn;chase.turn(turn)}
+ let rx=+k.right-Number(k.left)+joy.x,f=+k.up-Number(k.down)-joy.y;
+ const yaw=chase.intent(dt,rx,f,camYaw,mode===2,finger.id!==null);
+ const power=yaw===null?0:hypot(rx,f);
+ const maxSpeed=key.has('ShiftLeft')||key.has('ShiftRight')?3.52:2.24;
+ human.v=damp(human.v,min(1,power)*maxSpeed,15,dt);
+ if(yaw!==null){
+  inspect=false;
+  easeView=true;
+  human.yaw=dampA(human.yaw,yaw,17,dt);
+  let nx=human.x+sin(yaw)*human.v*dt,nz=human.z-cos(yaw)*human.v*dt;
+  const door=crossing(room,human,nx,nz);
+  if(door){portal(door);return}
+  const hit=(x,z)=>isBlocked(x,z,.278)||(!room&&(life.cars.some(c=>nearCar(x,z,c,.34))));
+  if(!hit(nx,human.z))human.x=nx;
+  if(!hit(human.x,nz))human.z=nz;
+ }
+ human.walk+=dt*min(14,human.v*3.3);
+ gait(person,human.walk,min(1,human.v*.5),0,human.v);sound.update(human.v,!!room)
+}
+function footY(x,z){
+ if(room)return 0;
+ if(onRoad(x,z,9.58))return .014;
+ if(z>253.36&&z<371.2&&((x>-166.55&&x< -157.04)||(x>-206.26&&x< -122.4&&z>=275.45&&z<297.8)||(x>-178.1&&x<-166.4&&z>266.69&&z<275.46)))return .207;
+ if(x>=-101&&x<=-65&&z>=340&&z<=376)return .144;
+ if(town.onPaving(x,z))return .152;
+ if(x>-209&&x<-116&&((z>129&&z<235)||(z>252&&z<374)))return .189;
+ if(z< -410&&z> -500&&abs(x+73)>2&&abs(x+73)<20)return .12;
+ return .005
+}
+function updateCamera(dt,snap=false){
+
+ person.position.set(human.x,footY(human.x,human.z),human.z);person.rotation.y=-human.yaw;
+ person.visible=mode!==2;
+ if(easeView&&openingTilt)openingTilt=damp(openingTilt,0,4,dt);
+ if(!inspect&&mode!==2&&finger.id===null)camYaw=chase.follow(camYaw,human.yaw,dt,mode===1);
+ const h=footY(actor.x,actor.z),portrait=camera.aspect<1;
+ let length=[4.72,7.75,0][mode]*(portrait?1.25:1);
+ let high=[2.34,4.73,1.65][mode]*(portrait&&mode!==2?1.13:1)+h;
+ const sn=sin(camYaw),cs=cos(camYaw);
+ if(inspect){length=portrait?2.2:2.52;high=1.19+h}
+ let desired=length;
+ if(!room)for(let d=.25;d<length+.28;d+=.25){
+  if(town.inside(actor.x-sn*d,actor.z+cs*d,.16)){desired=max(.24,d-.28);break}
+ }
+ if(length>0){
+  if(room){
+    const edge=room.metro?[[actor.x,-sn,(-sn>0?exitX:halfWidth)-.13],[actor.z,cs,halfLength-.13]]:[[actor.x,-sn,13.67],[actor.z,cs,11.67]];
+    if(room.metro)for(let t=.1;t<desired;t+=.1){
+     if(roomLimit(true,actor.x-sn*t,actor.z+cs*t,.14)){desired=max(0,t-.13);break}
+    }
+    for(let [u,v,b] of edge)if(abs(v)>.0001)desired=min(desired,max(0,(Math.sign(v)*b-u)/v));
+    high=mode===1?(room.metro?2.41:3.3):2.01
+  }
+  for(let o of room?roomBlocks:buildings){
+    if(abs(o.x-actor.x)>o.w+length||abs(o.z-actor.z)>o.d+length)continue;
+    let t1=(o.x-o.w-actor.x)/(-sn||.000001),t2=(o.x+o.w-actor.x)/(-sn||.000001),t3=(o.z-o.d-actor.z)/(cs||.000001),t4=(o.z+o.d-actor.z)/(cs||.000001);
+    const lo=max(min(t1,t2),min(t3,t4)),hi=min(max(t1,t2),max(t3,t4));
+    if(lo<=hi&&lo>0)desired=min(desired,max(.34,lo-.32))
+  }
+ }
+ camDist=snap||camDist>desired?desired:damp(camDist,desired,9,dt);
+ if(camDist<.81)person.visible=false;
+ const delta=camDist;
+ if(mode!==2&&camDist<3.8)high=min(high,1.64+.16*camDist+h);
+ camera.position.set(actor.x-sn*delta,max(.77,high+camPitch*delta),actor.z+cs*delta);
+ const basePitch=inspect?.071:mode===2?0:(mode===1?.303:.136);
+ let pitch=basePitch+camPitch-openingTilt;
+ if(!room&&mode!==2&&abs(actor.x+161.8)<6&&actor.z>249&&actor.z<281){
+  // Avoid intersecting the lintel even when using the high follow camera.
+  const dist=abs(camera.position.z-255.62);
+  const cap=2.46+min(1,max(0,(dist-.65)/3.4))*(mode===1?1.64:.38);
+  const drop=max(0,camera.position.y-cap);
+  camera.position.y-=drop;
+  pitch-=Math.atan2(drop,max(3.7,camDist))*.83
+ }
+ if(!room&&mode!==2){
+  const {x,z}=camera.position;
+  const northLobby=z>253.6&&z<276.15&&x> -180&&x< -156.5;
+  const gallery=z>296&&z<371.7&&abs(x+161.8)<5.32;
+  if(northLobby||gallery){
+   const drop=max(0,camera.position.y-(northLobby?2.82:4.32));
+   camera.position.y-=drop;pitch-=atan2(drop,max(3.7,camDist))*.86
+  }
+ }
+ if(mode!==2&&!room)pitch+=min(.12,(length-camDist)*.081);
+ camera.rotation.order='YXZ';camera.rotation.set(-pitch,-camYaw,0,'YXZ');
+ camera.fov=(portrait?70:57)+min(5.6,abs(actor.v)*.16);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+ if(room)return;
+ villageDoor?.update(actor,camera.position,dt,snap);
+ const sx=round(actor.x/2)*2,sz=round(actor.z/2)*2;
+ sun.target.position.set(sx,0,sz);sun.position.set(sx+46,90,sz+63);
+ streets.update(clock,camera);
+}
+
+function updateUI(){
+ const entry=nearbyDoor();
+ $('doorAction').hidden=room?!atLanding():!entry;
+ const label=room?.metro?(actor.z<0?'3':'1')+'番出口から地上へ':room?'外に出る':entry?.metro?'地下通路へ':entry?.id==='maru'?'丸ビル 1F に入る':entry?.label+' に入る';
+ if((room||entry)&&$('doorAction').textContent!==label)$('doorAction').textContent=label;
+ const name=locationName();
+ if($('area').lastElementChild.textContent!==name)$('area').lastElementChild.textContent=name;
+ if(clock>=noticeUntil)$('notice').classList.remove('show')
+}
+let perfT=0,nFrames=0,stand=0;
+function frame(t){
+ requestAnimationFrame(frame);
+ if(paused)return;
+ let rawDt=last?max(0,(t-last)/1000):0,dt=min(.16,rawDt);last=t;
+ if(rawDt<.5&&rawDt>0) {perfT+=rawDt;nFrames++}
+ if(low){
+  if(abs(actor.v)<.15&&finger.id===null)stand+=dt;else stand=0;
+  if(stand>.45&&detail<1){detail=1;onResize()}
+  else if(stand===0&&detail>.84){detail=.72;onResize()}
+ }
+ if(perfT>2.6){
+  if(!low&&nFrames/perfT<29&&detail>.68){detail*=.82;onResize()}
+  perfT=0;nFrames=0;
+ }
+
+ const n=max(1,Math.ceil(dt/.0167));
+ for(let i=0;i<n;i++){clock+=dt/n;walk(dt/n)}
+ if(!room)life.update(dt,clock,actor);
+ updateCamera(dt);updateUI();renderer.render(scene,camera)
+}
+init().catch(e=>{
+ console.error(e);
+ $('loadtext').textContent=e.message==='no-webgl'?'3D表示には WebGL 2 が必要です。ブラウザで開いてください。':'読み込みが止まりました。再読み込みしてください。';
+ $('retryload').hidden=false;document.querySelector('.loadbar')?.remove()
+})

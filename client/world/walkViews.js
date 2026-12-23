@@ -1,0 +1,110 @@
+// Viewpoints are in the same metric frame as scripts/plateau/geo.py.
+// Angles in radians: yaw is clockwise from local north, elevation is positive up.
+import {metroExits} from './nijubashi.js';
+import {bearing,scenic,doors,inside,outside,onPaving,onRoad} from './realLayout.js';
+const {sin,cos,PI,round}=Math;
+export const views={};
+const add=(id,label,x,z,yaw,elevation=0)=>views[id]={id,label,x,z,yaw,elevation};
+add('club','日本工業倶楽部会館',-29.6,-172.45,.016,.365);
+add('clubdoor','日本工業倶楽部会館 正面玄関',-29.4,-191.9,.035,.184);
+add('fire','丸の内消防署',-437,-682,-.08,.21);
+add('taxi','行幸通り',-84.5,1.5,.60,-.02);
+add('station','東京駅 丸の内口',30,-5,PI*.5+.03,.09);
+for(const [id,{label,foot,tilt}] of Object.entries(scenic)){
+ if(!foot)continue;
+ const {x,z,yaw}=foot;
+ add(id,label,x,z,yaw,({meiji:.158,nakadori:.24,garage:.14,escalator:.155,startup:.087})[id]??(tilt||.04))
+}
+for(const p of Object.values(doors))add(p.id,p.label,p.x,p.z,p.yaw,.08);
+add('escalator','明治安田ヴィレッジ 1F',-160.5,270.365,-PI/2,-.03);
+add('otemachi','大手町ビル',-105,-494,-.027,.27);
+add('nakadori','丸の内仲通りビル',-145.15,249,.09,.21);
+add('atrium','明治安田ヴィレッジ アトリウム',-132,286,-1.58,.294);
+add('passage','北口からアトリウムへ',-161.8,278.3,-2.39,.28);
+add('office','北口 1F通路',-161.8,262,Math.PI,.04);
+add('express','仲通り側 3F直通エスカレーター',-126,285,-2.10,.23);
+add('forum','東京国際フォーラム',96,421,-2.27,.19);
+add('kaikan','東京會舘 正面玄関',-198,527,.045,.23);
+add('kaikanwest','東京會舘 西側',-247,481,1.57,.26);
+add('plaza','東京国際フォーラム 地上広場',111,423,-2.85,.21);
+add('lifts','エレベーター乗り場',-169.06,270.93,-2.48,-.043);
+add('liftreturn','エレベーターホール 西側',-177.15,272.38,1.761,-.048);
+add('westhall','日比谷通りからの眺め',-199.5,285.4,1.57,.41);
+add('escalatorside','X字エスカレーター',-172.75,274.24,-.27,.16);
+add('lifthall','エレベーターホール',-166.3,272.69,-1.49,-.034);
+add('sankei','東京サンケイビル',-1,-622,-1.521,0.217);
+add('sankeiNear','東京サンケイビル 広場',-16,-624,-1.505,0.19);
+add('sankeiHigh','東京サンケイビル 上層部',-1,-622,-1.52,0.93);
+add('yomiuri','読売新聞東京本社',-143,-566,-0.045,0.238);
+add('yomiuriNear','読売新聞東京本社 正面',-142,-583.8,-0.045,0.158);
+add('maru2','丸の内二丁目ビル',-114.39,183.64,1.58214,0.19);
+add('maru2near','丸の内二丁目ビル 入口',-100.51,183.51,1.582,0.095);
+add('maru2Happ','丸の内二丁目ビル 仲通り側',-101.29,176,1.584,0.055);
+add('maru2Le','丸の内二丁目ビル 路面店',-101.56,191.55,1.58,0.05);
+add('maru2Bac','丸の内二丁目ビル 南角',-102,222.6,1.58,0.04);
+add('policeWest','丸の内警察署',-224.9,750,1.5924,0.245);
+add('policeHibiya','丸の内警察署 日比谷通り側',-260,749.2,1.5924,0.29);
+add('brick','丸の内ブリックスクエア',-104.1,379.44,0.777,0.235);
+add('brickStreet','一号館広場 入口',-103.7,375.1,0.979,0.222);
+add('brickClose','時計の渡り廊下',-97.16,372.91,0.796,0.252);
+add('brickCourt','広場から仲通りへ',-70.24,345.71,-2.35,0.178);
+add('hanahiro','HANAHIRO CQ',-101.7,369.4,0.471,0.092);
+add('robuchon','ラ ブティック ドゥ ジョエル・ロブション',-95.41,377.15,1.136,0.1);
+add('glassPlaza','東京国際フォーラム ガラス棟',80,505,1.192,0.69);
+add('hallEntrance','ホールA 入口',101,437.5,-1.57,0.19);
+add('babasakiEast','馬場先通りからフォーラムへ',136,380,-2.67,0.33);
+add('notice','明治安田ヴィレッジ 北口の掲示',-159.42,253.24,3.14,-0.28);
+add('maruNear','丸ビル 東京駅側玄関',-5.01,56,-1.57,0.12);
+add('cross3b','日比谷通り・丸の内3rd',-208.3,251.75,-1.046,0.075);
+add('garb','GARB Tokyo',-113.62,143.896,-1.570796,0.192);
+add('beams','BEAMS PLUS',-113.62,160.76,-1.570796,0.192);
+add('caban','CABaN',-113.62,169.192,-1.570796,0.192);
+add('tumi','TUMI',-113.62,186.056,-1.570796,0.192);
+add('kaneko','金子眼鏡店',-113.62,202.92,-1.570796,0.192);
+add('pagliaccio','パリアッチョ',-113.62,219.784,-1.570796,0.192);
+for(const p of metroExits)add(p.id,p.label,p.x,p.z,p.yaw,.04);
+add('moatFront','皇居外苑・石垣',-244.4,298.65,-1.53,0.103);
+add('villageWest','明治安田ヴィレッジ 日比谷通り側',-244.8,263.25,1.958,0.5);
+add('villageTower','明治安田生命ビル',-244.4,263.13,1.898,0.57);
+add('lowGlass','明治安田ヴィレッジ 低層棟',-243.62,262.34,1.79,0.368);
+add('seimeikan','明治生命館',-246,326,1.565,0.296);
+add('atriumReverse','アトリウム 皇居側',-167.3,282.35,-1.61,0.31);
+export const viewOrder=[
+ 'club','station','maruNear','brick','hanahiro','robuchon','garden','maru2','kaneko','tumi','walk','nakadori',
+ 'meiji','garage','startup','escalator','lifthall','escalatorside','atrium','passage','express',
+ 'niju3','niju1','cross3b','moatFront','villageWest','atriumReverse','forum','glassPlaza','hallEntrance','babasakiEast','kaikan','policeWest',
+ 'otemachi','sankei','yomiuri','forest','fire','taxi','clubdoor'
+];
+export function geographic(x,z){
+ const c=cos(bearing),s=sin(bearing);
+ return {lat:35.68145+(-s*x-c*z)/110950,lon:139.7645+(c*x-s*z)/90520}
+}
+export function streetView({x,z,yaw,elevation=0},fov=80){
+ const {lat,lon}=geographic(x,z);
+ const heading=(360+(yaw+bearing)*180/PI%360)%360;
+ const params=new URLSearchParams({api:'1',map_action:'pano',viewpoint:lat.toFixed(6)+','+lon.toFixed(6),heading:heading.toFixed(1),pitch:(elevation*180/PI).toFixed(1),fov:round(Math.min(100,Math.max(10,fov)))});
+ return 'https://www.google.com/maps/@?'+params
+}
+export function viewHash({x,z,yaw,elevation=0}){
+ return '#at/'+[x,z,yaw,elevation].map((n,i)=>n.toFixed(i<2?2:4)).join('/')
+}
+export function parseView(hash){
+ if(!hash.startsWith('#at/'))return null;
+ const values=hash.slice(4).split('/');
+ if(values.length!==4||values.some(s=>!s.trim()||!Number.isFinite(+s)))return null;
+ const [x,z,yaw,elevation]=values.map(Number);
+ if(outside(x,z,.28)||inside(x,z,.28)||Math.abs(yaw)>1e5||Math.abs(elevation)>1.4)return null;
+ return {x,z,yaw,elevation}
+}
+// Only relocate to walkable ground. A map tap on a building or road uses a
+// nearby footway. Custom interiors are accessible through dedicated links.
+export function sidewalkNear(p,blocked=()=>false){
+ for(let r=0;r<=112;r+=r<10?1:2){
+  const steps=Math.max(1,Math.ceil(r*3.6));
+  for(let j=0;j<steps;j++){
+   const a=j*2*PI/steps,x=p.x+sin(a)*r,z=p.z+cos(a)*r;
+   if(onPaving(x,z)&&!onRoad(x,z)&&!outside(x,z,.32)&&!inside(x,z,.36)&&!blocked(x,z,.33))return {x,z,yaw:r?-a:0}
+  }
+ }
+ return null
+}
