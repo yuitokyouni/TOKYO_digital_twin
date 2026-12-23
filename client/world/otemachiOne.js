@@ -10,6 +10,7 @@
 // Window bays, materials, planting and furniture are visual estimates.
 // Doors and courtyards are modelled from outside. No additional walk interiors.
 import {facadeTools,surface} from './marunouchi.js';
+import {hotoria} from './hotoria.js';
 import {frontage} from './frontage.js';
 import {leaves,shadows} from './museumGarden.js';
 const {PI,sin,cos,abs,round,min,max}=Math,half=PI*.5;
@@ -255,7 +256,8 @@ function site(scene,block,b,park){
 
 // Only the portion below the shared LOD2 cut is replaced here.
 export function parkBuilding(scene,block,b){
- const {side,ring,stone,opal,box,slab,lathe,island,finish}=site(scene,block,b,true);
+ const kit=site(scene,block,b,true);
+ const {side,ring,stone,opal,box,slab,lathe,finish}=kit;
  const h=b.cutAt??19.5;
  function ribbon(f,w){
   f.print(0,h*.5,-.104,w,h,white,cladding('clerestory'),max(1,round(w/13)),1.5);
@@ -362,9 +364,7 @@ export function parkBuilding(scene,block,b){
  }
  west.label(unit*1.5,4.13,3.065,6.995,.732,2);
  west.door(-unit*.5,5.75);west.label(-unit*.5,4.037,.165,6.615,.681,1);
- // Keep the middle path open to the west lobby from Uchibori-dori.
- for(const [x,z,w,d,n] of [[-65,-15.7,7.8,14,3],[-77,-16.41,5.8,13.7,3],[-65,12.74,5.45,12.4,3],[-77,14.93,6.03,14.8,3]])island(x,z,w,d,n);
- slab(-70.72,.009,-.08,2.276,.09,43.85,.19,0xa79d88);
+ hotoria(kit,surface);
  finish()
 }
 

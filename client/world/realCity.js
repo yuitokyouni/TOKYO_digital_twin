@@ -13,6 +13,8 @@ import {maru2} from './maru2.js';
 import {brickSquare} from './brickSquare.js';
 import {brickId} from './brickLayout.js';
 import {parkBuilding,otemachiOne} from './otemachiOne.js';
+import {jaKeidanren} from './jaKeidanren.js';
+import {otemon} from './otemon.js';
 import {parkEast} from './parkEast.js';
 import {tokiaFins,worksite} from './daimyo.js';
 import {mitsubishi,yusen} from './hibiyaEast.js';
@@ -27,6 +29,7 @@ import {buildings,forumBridgeIds} from './realLayout.js';
 export function realCity(scene,block,low){
  const exteriors=new Map([
   [brickId,brickSquare],
+  ['bldg_29ca007f-3bd3-47e3-b095-01327f59a843',jaKeidanren],
   ['bldg_1e9efa0d-2c7c-482b-875c-9f78eb9b52d9',parkEast],
   ['bldg_2990b54b-2ad4-4cd5-b928-5527bc049def',worksite],
   ['bldg_ec99485a-a1f8-4ab5-b48f-1019c2e10719',worksite],
@@ -54,9 +57,11 @@ export function realCity(scene,block,low){
  const base=buildings.filter(b=>!b.custom&&!exteriors.has(b.id)&&!forumBridgeIds.has(b.id)&&b.id!=='bldg_8549e3e7-9619-49c2-9d3c-88d63fab4629').map(streetBase);
  const park=base.find(b=>b.id==='bldg_884a45d1-dbd4-405f-9cdf-b7e04ad964f5');
  if(park)parkBuilding(scene,block,park);
+ const gate=base.find(b=>b.id==='bldg_768ebcc0-2ca0-4148-a614-00d29b3449db');
+ if(gate)otemon(scene,block,gate);
  const two=base.find(b=>b.id==='bldg_40c858e0-1b52-460b-87e7-30595af73a6b');
  if(two)maru2(scene,block,two);
- const materials=plateauTowers(scene,base.filter(b=>b!==two&&b!==park).map(b=>b.id===clubId?rearPodium(b):b),low);
+ const materials=plateauTowers(scene,base.filter(b=>b!==two&&b!==park&&b!==gate).map(b=>b.id===clubId?rearPodium(b):b),low);
  industrialClub(scene,block);
  skyline(scene,base,materials);
  tokiaFins(scene,block);

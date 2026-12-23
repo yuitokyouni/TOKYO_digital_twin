@@ -14,7 +14,7 @@ mkdir "$work/source"
 git archive HEAD client | tar -x -C "$work/source"
 node scripts/audit/scan.mjs "$work"
 # 表示されたIDを指定。候補は案件表の次にPLATEAUの未照合建物から抽出する
-node scripts/audit/render.mjs --source "$work/source" --views "$work/candidates.json" --out "$work/before" b29ca007f b768ebcc0
+node scripts/audit/render.mjs --source "$work/source" --views "$work/candidates.json" --out "$work/before" bd07a05ac b0cb73b02
 ```
 
 candidates.json は外壁の法線の両側から歩道上をサンプリングし、ほかの建物で遮られにくい視点を選ぶ。街路樹や独自形状の遮り、歩道判定は出力画像と blocked で再確認する。unplaced.json も調べる。候補抽出だけでは現地との不一致を意味しない。公式の案内・設計資料・外観写真や利用可能な現地資料と、実際の描画を画像で比較する。写真の左右・方角と階数、撮影時期を確認し、根拠URL、具体的な違い、確認基準、PLATEAUのfeature、再現視点poseを案件表に記録する。Google Maps のリンクはユーザーが別画面で見るためのもの。画像の自動取得・複製・学習は行わない。資料が足りなければ保留理由を checked に残し、別の地点を進める。
@@ -26,7 +26,7 @@ candidates.json は外壁の法線の両側から歩道上をサンプリング�
 ## 3. 再検査と引き継ぎ
 
 ```sh
-node scripts/audit/render.mjs --routes --views "$work/candidates.json" --out "$work/after" b29ca007f b768ebcc0
+node scripts/audit/render.mjs --routes --views "$work/candidates.json" --out "$work/after" bd07a05ac b0cb73b02
 node scripts/audit/compare.mjs "$work/before" "$work/after"
 node scripts/audit/walk.mjs "$work/after/blocks.json"
 node scripts/audit/interiors.mjs "$work/halls"
@@ -38,8 +38,12 @@ npm test && npm run build && npm run validate && git diff --check
 
 対象の公開版が開始時と同じか確認してから、検査済みの更新だけを同じ公開先・同じ公開範囲に反映する。競合時には上書きしない。公開後に実際の起動と変更箇所を確認。結果には公開先、修正点、残った推定部分、次の候補を明記する。
 
+## 大手町北西の再検査
+
+JAビルと経団連会館は一つの地物。南側から jaPair、jaSouth、keidanrenSouth、北東から kdNE2 を比較する。大手門タワーは otemonDoor、lab、広場は stream、hotoria、hotoriaEast を使う。routes.mjs の jaSouth、stream、hotoria は街路樹・石・ベンチを含めて検査する。車両は kmFront と kmSide で前端の表示・後部レールの重なりを確認する。
+
 ## 大丸有と二重橋前駅の引き継ぎ
 
-次の候補は JAビル・経団連会館と大手門タワー・ENEOSビル。あわせて大手町パークビルの上層（[設計者写真](https://www.mjd.co.jp/projects/27825/)）、郵船ビルの北側玄関の間隔、東京ビルの低層別棟が未確認。/buildings.html の絞り込みと CSV を使って、施設名と PLATEAU の地物 ID を対応させる。地物数と棟数は一致しない。共通外観が残る棟を優先し、別棟・街区一括の地物を重ねて作らない。写真や現地画像をリポジトリに入れない。
+次の候補は日経ビル、大手町タワー、大手町プレイス西棟。日本交通の前面は同じGO仕様の資料を待つ。あわせて大手町パークビルの上層（[設計者写真](https://www.mjd.co.jp/projects/27825/)）、郵船ビルの北側玄関の間隔、東京ビルの低層別棟が未確認。/buildings.html の絞り込みと CSV を使って、施設名と PLATEAU の地物 ID を対応させる。地物数と棟数は一致しない。共通外観が残る棟を優先し、別棟・街区一括の地物を重ねて作らない。写真や現地画像をリポジトリに入れない。
 
 地下の固定視点は client/sim/access.js の undergroundViews を使う。街路用の render.mjs と分けて interiors.mjs で確認する。#niju5 から三菱商事ビルの #mcB1 を経由して #maruB1、丸ビル1階へ移動。#nijuGate と #nijuSouthGate から #nijuPlatform の両端へ移れる。walk.mjs は render.mjs --routes の blocks.json を使い、画面と通信を模擬して実際の歩行処理、出入り、再開を検査する。列車や料金収受は扱わない。

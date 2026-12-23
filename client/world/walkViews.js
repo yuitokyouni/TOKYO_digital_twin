@@ -89,6 +89,19 @@ add('parkNorth','丸の内パークビル 北東角',21,247,-2.39,0.413);
 add('parkEastDoor','丸の内パークビル 石造回廊',-5,282,-1.526,0.214);
 add('parkLamp','旧八重洲ビルのアーチ',-9.52,288.6,-0.86,0.21);
 add('parkSouthEast','丸の内パークビル 高層部',27,389,-0.758,0.646);
+add('kdNE2','経団連会館・北東',-219,-826,-2.41,.62);
+add('jaSE','JAビル・南東',-320,-699,-.42,1.02);
+add('jaSouth','JAビル',-334,-695,-0.07486,0.42);
+add('jaPair','JAビルと経団連会館',-315,-687,0.15935,0.99);
+add('keidanren','経団連会館・東面',-215,-743,-1.40565,0.45);
+add('keidanrenSouth','経団連会館',-264,-698,-0.1892,0.32);
+add('otemonDoor','大手門タワー・ENEOSビル',-387.47,-447.95,1.54883,0.19);
+add('otemonNorth','大手門タワー・北面',-346,-492,3.10935,0.16);
+add('hotoria','ホトリア広場・西',-382,-491,1.5708,0.075);
+add('hotoriaEast','ホトリア広場・東',-304,-493,-1.60851,0.035);
+add('hotoriaGarden','ホトリア広場・北',-383,-533,2.63999,-0.05);
+add('stream','ホトリア広場の小川',-377.8,-540,2.93,-0.14);
+add('lab','3×3 Lab Future',-364,-493,3.08,0.15);
 add('parkDoor','大手町パークビル',-208,-529.23,-1.5764,0.16);
 add('parkGarden','ホトリア広場',-405.37,-539.49,1.8705,0.19);
 add('parkStone','大手町パークビル 東側',-239.47,-531.73,-1.8242,0.15);
@@ -105,7 +118,7 @@ export const viewOrder=[
  'club','station','maruNear','mcHibiya','mc231a','nykEntry','park','parkSouthEast','tokiaTower','mufg','brick','hanahiro','robuchon','garden','maru2','kaneko','tumi','walk','nakadori',
  'meiji','garage','startup','escalator','lifthall','escalatorside','atrium','passage','express',
  'niju3','niju1','cross3b','moatFront','villageWest','atriumReverse','forum','glassPlaza','hallEntrance','babasakiEast','kaikan','policeWest',
- 'otemachi','parkDoor','parkGarden','oneDoor','oneForest','oneTwin','finAtrium','finSouth','finNorth','finLobby','finAvenue','sankei','yomiuri','forest','fire','taxi','clubdoor'
+ 'otemachi','parkDoor','parkGarden','stream','hotoria','otemonDoor','lab','jaSouth','jaPair','keidanrenSouth','kdNE2','oneDoor','oneForest','oneTwin','finAtrium','finSouth','finNorth','finLobby','finAvenue','sankei','yomiuri','forest','fire','taxi','clubdoor'
 ];
 export function geographic(x,z){
  const c=cos(bearing),s=sin(bearing);

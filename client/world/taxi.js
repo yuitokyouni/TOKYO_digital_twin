@@ -87,8 +87,8 @@ function lettering(km){
    const sky=g.createLinearGradient(0,0,0,256);
    ['#496882','#345069','#1c3043','#172631'].forEach((c,i)=>sky.addColorStop(i/3,c));
    rect(0,0,1024,256,sky);
-   for(let t=0;t<3;t++){
-    const x=87+369*t;
+   for(let t=0;t<(km&&j===0?2:3);t++){
+    const x=km&&j===0?115+533*t:87+369*t;
     rect(x,190,161,100,'#101b27');rect(x+24,113,124,93,'#243342');
     rect(x+24,113,124,8,'#51606a');
    }
@@ -163,7 +163,7 @@ export function taxiBody(Batch,style){
    body.strip(rim,inner,ink);body.strip(edge,rim,sun)
   }
   body.box(s*.822,.183,0,.03,.062,2.02,ink);
-  body.box(s*.842,.233,0,.014,.018,1.992,alloy);
+  if(!km)body.box(s*.842,.233,0,.014,.018,1.992,alloy);
   // Window sill, rising A pillar, satin roof rails, rear hatch frames.
   const profile=[[-1.157,.941,.798],[-.951,1.158,.761],[-.696,1.441,.725],[-.504,1.63,.691],[-.363,1.712,.68],[-.135,1.744,.682],[.98,1.75,.683],[1.77,1.729,.687],[1.966,1.698,.701],[2.025,1.584,.715],[2.082,1.065,.775],[2.124,.95,.786]];
   const cap=profile.map(([z,h,w])=>[[0,h,z],[s*w*.87,h-.013,z],[s*w,h-.042,z]]);
@@ -181,14 +181,17 @@ export function taxiBody(Batch,style){
    const at=(a,b)=>side(z-s*a*w/2,y+b*h/2,dx);
    decal(at(-1,-1),at(1,-1),at(1,1),at(-1,1),...t)
   };
-  const panels=[[-1.062,.025,-.46,.025],[.145,1.143,.145,1.143],[1.247,1.913,1.247,1.887]];
+  // The km fleet photo shows an undivided short quarter light, with
+  // the vent divider in the sliding window just forward of the C pillar.
+  const panels=km?[[-1.062,.025,-.46,.025],[.145,1.223,.145,1.223],[1.378,1.904,1.378,1.832]]:[[-1.062,.025,-.46,.025],[.145,1.143,.145,1.143],[1.247,1.913,1.247,1.887]];
   for(const [a,b,c,d] of panels){
    const v0=side(a,.979),v1=side(b,.979),v2=side(d,1.6),v3=side(c,1.6);
-   decal(v0,v1,v2,v3,a<0?0:419,512,a<0?768:596,256);
+   if(km)decal(v0,v1,v2,v3,a<0?0:a<1?510:839,512,a<1?500:184,256);
+   else decal(v0,v1,v2,v3,a<0?0:419,512,a<0?768:596,256);
    body.line(v3,v2,.013,alloy,5)
   }
-  for(const z of [-.59,1.565])body.line(side(z,.977,.005),side(z,z<0?1.49:1.6,.005),.012,ink,4);
-  body.line(side(-1.122,.959),side(1.963,.959),.014,alloy,5);
+  for(const z of [-.59,km?1.023:1.565])body.line(side(z,.977,.005),side(z,z<0?1.49:1.6,.005),.012,ink,4);
+  body.line(side(-1.122,.959),side(1.963,.959),.014,km?ink:alloy,5);
   body.line(side(-1.115,.943),side(1.97,.943),.02,ink,5);
   body.line(side(1.941,.934),side(1.933,1.633),.056,paint,6);
   // Door seams, handles and sliding door track on the passenger side.
@@ -197,17 +200,20 @@ export function taxiBody(Batch,style){
    body.box(s*.85,.84,z,.018,.06,.199,ink);
    body.box(s*.866,.845,z,.026,.033,.172,chrome)
   }
-  if(s<0)body.line(f(.849,.858,1.061),f(.842,.858,1.925),.017,ink);
+  if(s<0){
+   const track=km?.776:.858;
+   body.line(f(.849,track,1.061),f(.842,track,1.925),.017,ink)
+  }
   const print=(z,y,w,h,t,x=.851)=>{
    const a=(i,j)=>f(x,y+j*h/2,z-s*i*w/2);
    decal(a(-1,-1),a(1,-1),a(1,1),a(-1,1),...t)
   };
   if(km){
-   print(-.46,.835,.178,.091,[16,6,332,187]);
+   print(-.41,.835,.209,.105,[16,6,332,187]);
    print(-1.102,.671,.218,.109,[369,9,327,185]);
-   print(1.185,.763,.136,.136,baby,.856);
-   print(1.48,.738,.34,.068,[692,339,304,59]);
-   print(-1.934,.593,.148,.148,baby,.824);
+   print(1.297,.873,.145,.145,baby,.863);
+   print(1.425,.732,.35,.065,[692,339,304,59]);
+
    body.line(f(.853,.242,.136),f(.852,.242,1.018),.012,alloy,5)
   }else{
    print(.001,.518,1.962,.52,[0,0,1024,277]);
@@ -221,7 +227,17 @@ export function taxiBody(Batch,style){
   const shell=(scale,z)=>[[.069,.072],[.103,.046],[.103,-.048],[.073,-.074],[-.079,-.074],[-.103,-.046],[-.103,.044],[-.072,.072],[.069,.072]]
     .map(([u,v])=>f(.858+u*scale,1.087+v*scale,z+.18*u));
   const lip=shell(.83,-1.774),cowl=shell(1,-1.697),back=shell(1,-1.67);
-  body.plate(lip,mirror);body.strip(lip,cowl,mirror);body.strip(cowl,back,ink);
+  if(km){
+   const split=(p,i)=>[p[i][0],1.078,p[i][2]];
+   const top=p=>[split(p,6),p[6],p[7],p[0],p[1],split(p,1)];
+   const bottom=p=>[split(p,1),p[2],p[3],p[4],p[5],split(p,6)];
+   for(const [part,color] of [[top,mirror],[bottom,ink]]){
+    body.plate(part(lip),color);body.strip(part(lip),part(cowl),color)
+   }
+  }else{
+   body.plate(lip,mirror);body.strip(lip,cowl,mirror)
+  }
+  body.strip(cowl,back,ink);
   body.plate(back,ink);body.plate(shell(.87,-1.663),0x90abba);
   body.line(f(.559,.832,-2.112),f(.639,.944,-1.202),.011,sun,4)
  }
@@ -240,7 +256,7 @@ export function taxiBody(Batch,style){
  body.box(0,.52,-2.128,1.355,.603,.119,paint);
  body.box(0,.548,-2.19,.934,.473,.016,alloy);
  body.box(0,.55,-2.201,.902,.438,.011,ink);
- for(let i=0;i<7;i++)body.box(0,.392+i*.054,-2.21,.894,.014,.012,i%2?0x7d8588:0xafb8bc);
+ for(let i=km?3:0;i<7;i++)body.box(0,.392+i*.054,-2.21,.894,.014,.012,i%2?0x7d8588:0xafb8bc);
  body.box(0,.275,-2.177,1.35,.079,.051,ink);
  body.tube([0,.62,-2.209],[0,.62,-2.226],.066,.064,alloy,10);
  body.tube([0,.62,-2.225],[0,.62,-2.23],.049,.049,0x153d60,10);
@@ -254,6 +270,17 @@ export function taxiBody(Batch,style){
    if(b===hi)band(.56,.05,-.019,0xe49d37)
   }
   body.tube(lamp(.553,.638,-.019),lamp(.553,.638,-.027),.057,.054,0xf5fbff,10);
+  if(km){
+   // Front bumper badge and stroller icon follow the wrap around the corner.
+   const corner=(u,h,d=0)=>[s*u,h,-2.233+max(0,u-.61)*.72-d];
+   const shape=h=>[corner(.46,h),corner(.61,h),corner(.768,h),[s*.807,h,-1.979]];
+   body.strip(shape(.241),shape(.547),paint);
+   body.strip(shape(.239),shape(.28),ink);
+   front(s*.536,.451,-2.237,.136,.081,[16,6,332,187]);
+   const pt=(u,v)=>corner(.687-s*u*.064,.448+v*.074,.006);
+   decal(pt(-1,-1),pt(1,-1),pt(1,1),pt(-1,1),...baby);
+   continue
+  }
   body.box(s*.611,.386,-2.184,.221,.181,.033,ink,0,-s*.10);
   body.box(s*.606,.315,-2.203,.193,.022,.021,chrome,0,-s*.094);
   body.box(s*.611,.398,-2.204,.143,.038,.022,0xedf2ed,0,-s*.09);
