@@ -6,7 +6,19 @@ import {readFileSync} from 'node:fs'
 const cwd=process.cwd(),require=createRequire(cwd+'/scripts/audit/render.mjs')
 const {createCanvas}=require('@napi-rs/canvas')
 const elements={screen:Object.assign(createCanvas(320,180),{clientWidth:320,clientHeight:180})}
-globalThis.document={createElement:()=>createCanvas(1,1),getElementById:id=>(elements[id]??={classList:{add(){},remove(){}},style:{},lastElementChild:{}})}
+// Motion tests retain real meshes, obstacles, door geometry and controls.
+// Avoid hundreds of large native bitmap allocations in this non-pixel test.
+// levels.mjs and interiors.mjs render real textures in independent processes.
+function textureCanvas(){
+ const canvas={width:1,height:1};
+ const pixels=(w,h)=>({data:new Uint8ClampedArray(4*w*h),width:w,height:h});
+ const gradient=()=>({addColorStop(){}});
+ const ctx=new Proxy({canvas,createLinearGradient:gradient,createRadialGradient:gradient,
+  measureText:s=>({width:s.length*12}),getImageData:(x,y,w,h)=>pixels(w,h),createImageData:pixels},
+  {get:(g,k)=>k in g?g[k]:()=>{}});
+ canvas.getContext=()=>ctx;return canvas
+}
+globalThis.document={createElement:textureCanvas,getElementById:id=>(elements[id]??={classList:{add(){},remove(){}},style:{},lastElementChild:{}})}
 globalThis.HTMLElement=class{}
 globalThis.matchMedia=()=>({matches:false})
 globalThis.devicePixelRatio=1
@@ -58,7 +70,7 @@ for(const id of ['maruNear','maru']){
  assert.equal(location.hash,'#maru-lobby')
  push('W',()=>human.z< -5.8,1600)
  push('S',()=>!room,1600)
- assert.equal(location.hash,'#maru'); assert.equal(human.x,doors.maru.x)
+ assert.equal(location.hash,'#maru'); assert(abs(human.x-streetReturn('maruFront').x)<.02)
 }
 for(let id of ['niju1','niju3']){
  hash(id+'-lobby');assert.equal(room.id,id);portal();assert.equal(location.hash,'#'+id)
@@ -104,11 +116,11 @@ save()
 at('east',14);at('north',-230)
 at('east',22);save()
 at('east',142);save()
-at('east',167);assert(!$('doorAction').hidden)
-thru('east','maru')
-assert(abs(human.x+11.55)<.02)
+at('east',167);at('east',170);assert.equal(room.id,'niju3')
+at('west',141.5);thru('south','maru')
+assert(abs(human.x+12.10)<.02)
 assert.equal(location.hash,'#maru-lobby')
-thru('west','niju3')
+thru('west','niju3');at('north',-230)
 at('west',14);at('north',-235);at('west',1)
 assert.equal(footY(human.x,human.z),0)
 at('north',-245.125);at('west',-13)
@@ -127,6 +139,17 @@ at('east',-10.2);at('north',-213.85);at('west',-13);thru('north','niju3')
 at('north',-245.125);at('east',1.18);at('south',-47.9);thru('east',null);assert.equal(location.hash,'#niju3')
 // Each 'thru' runs the live movement and collision loop until a transition.
 // Re-enter and walk away again to catch one-way, wrong-side and stuck links.
+// Saved positions still use v2 room coordinates, including a former aisle
+// now occupied by a column. Never fall back to the station entrance.
+hash('in/niju3/154/-226.67/0/0')
+assert.equal(room.id,'niju3');assert.equal(human.x,154)
+assert(abs(human.z+226.67)<.8&&!isBlocked(human.x,human.z,.278))
+for(const v of ['in/maru/9/-3/3.14/0','in/maruF2/-8.2/6.6/1.57/0','in/maru3/4/6.24/-0.17/0','in/niju3/164/-232.5/3.14/0','in/maruB2/0/5.5/0/0']){
+ hash(v)
+ const before=registeredPose();assert(before)
+ const link=shareHash();save();hash(link.slice(1));const after=registeredPose()
+ assert(hypot(after.x-before.x,after.z-before.z)<.03&&abs(angleDiff(before.yaw,after.yaw))<.002)
+}
 hash('maruWest')
 for(const [x,z] of [[-89,70],[-74,103.2]])assert(isBlocked(x,z,.278),'walked through Marucube glass')
 for(const [x,z] of [[-89.96,70],[-74,104.3]])assert(!isBlocked(x,z,.278),'pavement obstructed')
@@ -134,7 +157,7 @@ thru('east','maru')
 assert(abs(human.x-7)<.03)
 thru('north',null);assert.equal(location.hash,'#maruWest')
 hash('maruSouth');thru('north','maru')
-at('east',-8.2);thru('south','maruF2');save()
+at('east',-8.2);thru('south','maruF2');at('south',6.6);look('east');save()
 assert(!manualLink(),'Return link must not point back down when facing 3F')
 look('north');assert.equal(manualLink()?.to,'maru')
 assert(footY(human.x,human.z)>3&&footY(human.x,human.z)<5)
@@ -145,12 +168,12 @@ hash('maru2');assert(!room);assert.equal(views.maru2.x,human.x)
 for(const [id,[,x,z]] of Object.entries(maruViews)){
  hash(id);assert.equal(room.id,'maru');assert.equal(human.x,x);assert.equal(human.z,z)
 }
-hash('maruSteps');push('W',()=>room.id==='maruB2',500);assert.equal(room.id,'maruB2')
+hash('maruSteps');push('W',()=>room.id==='maruB2',650);assert.equal(room.id,'maruB2')
 hash('maru-lobby');at('north',-3);at('east',9);at('south',5)
 assert(footY(human.x,human.z)<-1);assert(camera.position.y<.7)
 thru('south','niju3');thru('south','maruB2');at('south',3);save()
 thru('north','niju3');thru('north','maru');at('north',-2)
-hash('maru-lobby');at('north',19);at('east',4);thru('south','maruF2')
+hash('maru-lobby');at('north',19);at('east',4);thru('south','maruF2');at('south',32.2)
 at('west',2);at('north',19);at('west',.05);thru('south','maru3');save()
 thru('north','maruF2');at('north',19);at('east',2);at('south',32.2)
 at('east',4);thru('north','maru');at('north',19)
@@ -159,7 +182,9 @@ at('south',33.3);thru('east','niju3');thru('south','maru');at('west',0)
 hash('maru-lobby');at('north',36);thru('east','niju3');thru('south','maru');at('west',0)
 hash('maruStairs');thru('north','niju3')
 thru('south',null);assert.equal(location.hash,'#maruStairs')
-hash('maruDown');thru('north','niju3')
+hash('maruDown');thru('south','niju3')
+assert(human.z< -244&&Math.cos(human.yaw)<-.99)
+at('south',-240);save()
 at('south',-230);at('east',154);thru('north','tokyoB1');save()
 at('east',44);at('west',-8);at('north',-12);at('east',0)
 for(const side of ['north','south']){
@@ -169,7 +194,31 @@ for(const side of ['north','south']){
 }
 at('west',-8);at('south',0);at('west',-38)
 thru('west','niju3');at('south',-230);at('west',141)
+at('north',-240);save()
 thru('north',null);assert.equal(location.hash,'#maruDown')
+assert(human.z<67&&Math.cos(human.yaw)>.99)
+// Walk from the street to the recessed glass, check the closed boundary
+// at both speeds, then return via the neighbouring shop under the canopy.
+{
+ const previous=pace;
+ for(const id of ['nykRolex','nykRolexDoor','mcNaka','mcNakaDoor','mcPlaque','mc231a','nakaBuilding','maruNaka']){
+  hash(id);assert(!room&&abs(human.x-views[id].x)<.01&&abs(human.z-views[id].z)<.01,id)
+  assert(abs(angleDiff(camYaw,views[id].yaw))<.01,id+' bearing')
+ }
+ for(const speed of [2.24,5.6]){
+  pace=speed;
+  for(const z of [72.5,75.5,77.2,79,84.5,88,90.2,91.75,95,98]){
+   visit({id:'mcNaka',x:-113.75,z,yaw:-PI/2});key.add('KeyW');
+   for(let i=0;i<285;i++)walk(1/60);
+   key.clear();
+   assert(!room&&human.x< -119.75&&human.x> -121.65,'closed glazed front at '+z);
+   at('east',-113.75)
+  }
+  hash('mcPlaque');at('north',77.2);at('south',90);at('east',-113.75)
+ }
+ for(const z of [68,101])assert(isBlocked(-119,z,.278),'granite return');
+ pace=previous
+}
 hash('forumSteps');thru('north','forumB1')
 thru('north','brickWay');at('north',0);at('east',57)
 thru('east','keiyoB3');at('east',-4)
@@ -341,7 +390,7 @@ assert.equal(builds,0);assert.equal(room.id,'maru')
 hash('maru-lobby')
 look('south');push('W',()=>streetLoading,120)
 while(streetLoading)await new Promise(resolve=>setTimeout(resolve,10))
-assert.equal(room,null);assert.equal(builds,1);assert.equal(human.x,doors.maru.x)
+assert.equal(room,null);assert.equal(builds,1);assert(abs(human.x-streetReturn('maruFront').x)<.02)
 hash('niju7');hash('club');assert.equal(builds,1)
 assert.equal(human.x,views.club.x);assert.equal(person.parent,scene)
 buildCity=previousCity

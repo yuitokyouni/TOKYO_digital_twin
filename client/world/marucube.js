@@ -5,19 +5,11 @@
 import * as T from '../lib/three.js';
 import {facadeTools} from './marunouchi.js';
 import {mall,wing,basement} from './maruWing.js';
-const {PI,abs,cos,sin}=Math,H=PI/2,deck=7.55,step=deck/2,roof=17.4;
+import {step,beams,lower,runs,maruLinks} from '../sim/maruLinks.js';
+const {PI,abs,cos,sin}=Math,H=PI/2,deck=step*2,roof=17.4;
 const white=0xffffff,iron=0x37414a,chrome=0xc7cbca,cream=0xe9e3db;
 // Use one definition for the mesh, slope underfoot, side barriers and end
 // transitions. An X run is perpendicular to the Z run that precedes it.
-const rise={k:-9.05,a:-4.35,b:4.3,y:0};
-const turn={k:7.45,a:-5,b:2.25,y:step,across:true};
-const rear={k:4.85,a:21.5,b:29.5,y:0};
-const upper={...rear,k:-.8,y:step};
-const beams={k:9,a:0,b:7.2,y:0,down:true,fixed:true};
-const food={k:36.85,a:7,b:15,y:0,down:true,across:true};
-const sideSteps={...food,k:33.3,fixed:true};
-const lower={k:0,a:-5.45,b:1.75,y:step,down:true,fixed:true};
-const runs=[[rise,rear,beams,food,sideSteps],[turn,upper],[],[lower]];
 function height(level,x,z){
  for(const {k,a,b,y,across,down,fixed} of runs[level]){
   const u=across?x:z,v=across?z:x;
@@ -33,52 +25,27 @@ const room=(level,inside)=>({
  contains:(x,z,r=0)=>inside(x-r,z-r)&&inside(x+r,z-r)&&inside(x-r,z+r)&&inside(x+r,z+r),
  floor:(x,z)=>height(level,x,z),build:(scene,block)=>build(scene,block,level)
 });
-function gates({k,b,across},back,to,label,arrive){
- const yaw=across?(back?-H:H):(back?0:PI);
- return [-.85,.85].map(lane=>{
-  const u=b+.44,v=k+lane;
-  return {x:across?u:v,z:across?v:u,yaw,width:1.68,to,arrive:arrive(lane),label}
- })
-}
 export const maruRooms={
  maru:{
   ...room(0,(x,z)=>(abs(x)<=13.82&&z>=-11.82&&z<=12)||wing(0,x,z)),
   label:'丸ビル 1F マルキューブ',start:[0,47,0],
-  links:[
-   {x:0,z:49.5,yaw:PI,width:4.8,to:'maruFront',label:'東京駅側へ'},
-   {x:-12.14,z:-.3,yaw:-H,width:2.38,to:'maruB1',arrive:[167.7,-230,-H],label:'B1 丸チカへ'},
-   {x:7,z:-11.1,yaw:0,width:5,to:'maruWest',label:'丸の内仲通りへ'},
-   {x:-13.05,z:-8.45,yaw:-H,width:2.75,to:'maruSouth',label:'丸の内2ndへ'},
-   ...gates(rise,false,'maruF2','2F 乗り継ぎへ',lane=>[rise.k+lane,6.6,H]),
-   ...gates(rear,false,'maruF2','2F ショップへ',lane=>[rear.k+lane,32.2,PI]),
-   {x:9,z:7.65,yaw:PI,width:3.4,to:'maruB1',arrive:[164,-232.5,PI],label:'B1 丸チカ・B2 階段へ'},
-   ...gates(food,false,'maruB1','B1 丸チカへ',()=>[155,-227.5,0]),
-   {x:15.44,z:33.3,yaw:H,width:3.4,to:'maruB1',arrive:[153,-227.5,0],label:'B1 丸チカへ'}
-  ]
+  links:maruLinks('maru')
  },
  maruF2:{
   ...room(1,(x,z)=>(x>=-13.75&&x<=12.12&&z>=4.3&&z<=12)||wing(1,x,z)),
   label:'丸ビル 2F 乗り継ぎ・店舗',start:[-8.2,6.6,H],
-  links:[
-   ...gates(rise,true,'maru','1F マルキューブへ',lane=>[rise.k+lane,4.18,0]),
-   ...gates(turn,false,'maru3','3F 回廊へ',lane=>[4.96,turn.k+lane,H]),
-   ...gates(rear,true,'maru','1F 館内通路へ',lane=>[rear.k+lane,29.38,0]),
-   ...gates(upper,false,'maru3','3F ショップへ',lane=>[upper.k+lane,32.2,PI])
-  ]
+  links:maruLinks('maruF2')
  },
  maru3:{
   ...room(2,(x,z)=>(abs(x)<=13.82&&z>=-11.82&&z<=12&&(
    x<=-10.09||x>=10.45||z<=-8.75||z>=9.3||z>=5.6&&(x<=-5.2||x>=2.25)))||wing(2,x,z)),
   label:'丸ビル 3F 回廊',start:[4,6.24,-.17],
-  links:[
-   ...gates(turn,true,'maruF2','2F 乗り継ぎへ',lane=>[2.13,turn.k+lane,-H]),
-   ...gates(upper,true,'maruF2','2F ショップへ',lane=>[upper.k+lane,29.38,0])
-  ]
+  links:maruLinks('maru3')
  },
  maruB2:{
   ...room(3,(x,z)=>abs(x)<=(z<1.9?1.72:5.72)&&z>=-8.65&&z<=7.65),
   label:'丸ビル B2 階段ホール',start:[0,5.5,0],
-  links:[{x:0,z:-7.55,yaw:0,width:3.4,to:'maruB1',arrive:[164,-227.5,0],label:'B1 丸チカ・1F 階段へ'}]
+  links:maruLinks('maruB2')
  }
 };
 // Create textures per visit as the CPU renderer releases their source canvases.

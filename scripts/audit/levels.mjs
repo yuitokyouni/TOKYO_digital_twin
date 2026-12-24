@@ -44,6 +44,7 @@ const poses={
  tokyoB1:[['gyoko',-6.45,-18,-Hpi],['link',-8,-20,PI],['south',33.75,2,PI],['metro',-7,-12,Hpi]],
  maru:[['beams',0,-4.5,1.98,.035],['stair',9,-3,PI,-.3],['inside',0,13,2.95],['office',9,15.5,Hpi],['rear',4,19,PI,.17],['b1',5,36,Hpi,-.16],['south',-10.95,-8.45,Hpi],['west',7,-9,PI],['rise',-8.2,-10.47,PI,.38]],
  maruF2:[['landing',-8.2,6.6,Hpi,.16],['return',-8.2,6.6,0,-.26]],
+ maruB2:[['stairs',0,2,0,.12]],
  maru3:[['balcony',-8.2,8.1,.51,-.45]]
 };
 for(const [name,[key,...pose]] of Object.entries(routeViews))poses[key].push([name,...pose]);

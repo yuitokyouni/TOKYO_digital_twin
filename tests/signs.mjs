@@ -48,3 +48,45 @@ for(const [kind,x,z,sx,sz,turn,sy] of lots){
 }
 for(const [name,left] of Object.entries(expected))assert.equal(left,0,'Check panel count for '+name);
 console.log('Building signs passed',rays,'sight lines across 9 panels.');
+
+// The Nakadori office mark is set back into the portico. A face drawn
+// on the front plane would be visible but would misidentify the entrance.
+import {mitsubishi,yusen} from '../client/world/hibiyaEast.js';
+import {buildings} from '../client/world/realLayout.js';
+const targets=[
+ [mitsubishi,'bldg_e910fbe9-acc8-4f69-8366-bee646e919e4',{'mc-naka-company':[-121.55,3.66,90.19],'mc-231-lettering':[-121.43,4.15,77.13]}],
+ [yusen,'bldg_7a92e54b-cdea-47c4-9683-142a236630a9',{'nyk-rolex-sign':[-115.63,3.90,48.49]}]
+];
+let lines=0;
+for(const [make,id,marks] of targets){
+ const scene=new T.Scene(),found=new Set();
+ make(scene,noop,buildings.find(b=>b.id===id));
+ scene.updateMatrixWorld(true);
+ scene.traverse(plate=>{
+  const name=plate.material?.map?.name;
+  if(!Object.hasOwn(marks,name))return;
+  assert(!found.has(name),name);found.add(name);
+  const pos=plate.geometry.attributes.position;
+  assert.equal(pos.count,4,name);
+  const vertex=i=>plate.localToWorld(new T.Vector3().fromBufferAttribute(pos,i));
+  const p=vertex(0),u=vertex(1).sub(p),v=vertex(3).sub(p);
+  const center=p.clone().addScaledVector(u,.5).addScaledVector(v,.5);
+  assert(center.distanceTo(new T.Vector3(...marks[name]))<.12,name+' moved away from doorway');
+  for(const height of [1.45,1.8])for(const distance of [10,15]){
+   for(const degrees of [-30,-20,-10,0,10,20,30]){
+    const eye=new T.Vector3(center.x+distance,height,center.z+distance*Math.tan(degrees*Math.PI/180));
+    for(let i=0;i<6;i++)for(let j=0;j<3;j++){
+     const target=p.clone().addScaledVector(u,(i+.5)/6).addScaledVector(v,(j+.5)/3);
+     const d=eye.distanceTo(target);
+     const ray=new T.Raycaster(eye,target.sub(eye).normalize(),.05,d+.04);
+     const first=ray.intersectObject(scene,true).find(c=>!c.object.material.transparent);
+     assert(first?.object===plate&&Math.abs(first.distance-d)<.01,
+      name+' obscured at '+[i,j]+' from '+eye.toArray().map(n=>n.toFixed(2))+' by '+first?.object.material?.map?.name);
+     lines++
+    }
+   }
+  }
+ });
+ assert.deepEqual([...found].sort(),Object.keys(marks).sort())
+}
+console.log('Nakadori signs passed',lines,'sight lines across 3 doorways.');

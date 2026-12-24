@@ -83,7 +83,7 @@ for(const p of metroExits.map(v=>({...v,metro:true}))){
    const [to,landing]=transfer('down',pos);
    assert.equal(to,'nijuPlatform');assert.equal(actionAt({platform:true,metro:true},landing),'up')
   }
-  assert.equal(crossing(p,{x:169.53,z:-230},169.68,-230),'upMaru');
+  assert.equal(crossing(p,{x:169.53,z:-230},169.68,-230),null);
   for(const [id,[,x,z]] of Object.entries(undergroundViews)){
    if(id!=='nijuPlatform')sample([[x,z],[x+.01,z]])
   }
@@ -99,7 +99,8 @@ for(const p of metroExits.map(v=>({...v,metro:true}))){
     ['mcDoor',20,-228.9,.744,0],['jackpot',96,-231.66,2.22,0],
     ['mcReturn',29,-230,-1.19,0],['jpReturn',104,-230,-2.12,0],['maruJR',154,-228,0,0],
     ['mc',30,-229.65,pi/2,0],['east',94,-229.8,pi/2,0],['west',119,-230,-pi/2,0],
-    ['maruB',129.1,-230,pi/2,0],['maruUp',164.25,-230,pi/2,0],['reverse',15.4,-232,-pi/2,0]]:[])]){
+    ['nakaDown',141,-244.1,pi,-.34],['nakaUp',141,-232,0,.24],
+    ['maruB',129.1,-230,pi/2,0],['maruUp',149.5,-230,0,0],['eastSign',164.25,-230,pi/2,0],['ev',141.5,-230,pi,0],['reverse',15.4,-232,-pi/2,0]]:[])]){
   cam.position.set(a,1.65+(p.metro?b1Floor(a,b):0),b);cam.rotation.set(pitch,-angle,0,'YXZ');cam.updateMatrixWorld();ren.render(scene,cam);
   writeFileSync(join(out,p.id+'-'+name+'.jpg'),can.toBuffer('image/jpeg',94))
  }

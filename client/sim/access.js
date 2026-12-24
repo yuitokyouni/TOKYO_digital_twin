@@ -1,5 +1,6 @@
 // Local metres. x is east (towards Tokyo Station), z south. The original
 // 1 and 3 landings keep their coordinates so saved walks remain usable.
+import {onNaka,nakaRise} from './maruLinks.js';
 export const halfWidth=3.25,turnAt=45.8,exitX=8;
 export const gates=[{z:-246,step:-216,side:1,ja:'東京駅方面改札',en:'Tokyo Station Gate'},
  {z:-43,step:-61,side:-1,ja:'皇居・二重橋方面改札',en:'Imperial Palace Gate'}];
@@ -8,7 +9,7 @@ const pi=Math.PI;
 export const stairsRise=2.88;
 // North and south concourses share the existing B1 local coordinates.
 // The 7 stair rises within the gallery, without a change to outdoor mode.
-export const b1Floor=(x,z)=>z< -265?Math.min(1,Math.max(0,(x-4)/5.76))*stairsRise:z>-220?0:Math.min(1,Math.max(0,(x-4.6)/5.4))*stairsRise;
+export const b1Floor=(x,z)=>onNaka(x,z)?stairsRise+nakaRise(z):z< -265?Math.min(1,Math.max(0,(x-4)/5.76))*stairsRise:z>-220?0:Math.min(1,Math.max(0,(x-4.6)/5.4))*stairsRise;
 export const endId=z=>z<0?'niju3':'niju1';
 import {b5} from './links.js';
 export const undergroundViews={
@@ -38,6 +39,7 @@ export function roomStart(place){
 // B1 plan. The west gate rooms are separate from the east stair pair.
 // Require the footprint to fit, including at re-entrant corners.
 function onB1(x,z){
+ if(onNaka(x,z))return true;
  if(x>=-halfWidth&&x<=halfWidth&&z>=-400&&z<=352)return true;
  if(x>=0&&x<=224&&Math.abs(z+288)<=3.2)return true;
  if(x>=0&&x<=150&&Math.abs(z-336)<=3.2)return true;
@@ -69,11 +71,9 @@ export function actionAt(room,{x,z}){
  }
  if(below)return null;
  if(x>=0&&Math.abs(Math.abs(z)-47.9)<2.32)return 'out';
- if(x>166.6&&Math.abs(z+230)<1.98)return 'upMaru';
  return null
 }
 export function transfer(action,{z}){
- if(action==='upMaru')return ['maru',{x:-11.55,z:-.3,yaw:pi/2}];
  const g=gates[z< -140?0:1],down=action==='down',s=down?g.side:-g.side;
  return [down?'nijuPlatform':'niju3',{x:-13,z:g.step+s*2.15,yaw:s>0?pi:0}]
 }
@@ -85,11 +85,9 @@ export function crossing(room,from,x,z){
   }
   if(room.platform)return null;
   if(x>exitX-.94&&x>from.x&&Math.abs(Math.abs(z)-47.9)<1.48)return 'out';
-  if(x>169.6&&x>from.x&&Math.abs(z+230)<1.73)return 'upMaru'
  }else if(room){
   if(room.id==='hoshinoya'&&z>10.95&&z>from.z&&Math.abs(x)<1.4)return 'out';
  }else{
-  if(from.x>=-8.72&&x< -8.72&&Math.abs(z-56)<3.5)return 'maru';
   if(from.z>=276&&z<276&&Math.abs(x+207.78)<1.18)return 'niju3';
   if(from.x>=-192.25&&x< -192.25&&Math.abs(z-374.1)<1.19)return 'niju1'
  }

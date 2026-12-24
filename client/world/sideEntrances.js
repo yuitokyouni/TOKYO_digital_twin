@@ -1,6 +1,7 @@
 // Public approaches shown on the Marunouchi event plans and Forum plaza plan.
 // Ground openings are fitted to the walkable pavement between the original
 // buildings and trees. Never cut the street mesh below the surrounding block.
+import {naka} from '../sim/maruLinks.js';
 import * as T from '../lib/three.js';
 import {surface,facadeTools,masonry} from './marunouchi.js';
 const {PI,cos,sin}=Math,H=PI/2,white=0xffffff,ink=0x263239,alloy=0x929e9d;
@@ -160,7 +161,7 @@ function interiorView(west){
 }
 function lobby(scene,block,west){
  const kit=facadeTools(scene,block,'マルキューブ',west?-89.31:-80,west?80:103.64,west?-H:0);
- const {panel,box,finish,solid}=kit;
+ const {panel,box,quad,finish,solid}=kit;
  const length=west?46.6:33.3,mid=west?-.05:7.1;
  const frame=0x525e60,limestone=0xe2e0d8;
  box(mid,4.34,-.23,length,8.4,.46,0x253132);
@@ -217,13 +218,51 @@ function lobby(scene,block,west){
   if(x)box(x+Math.sign(x)*.05,2.03,.303,.018,3.71,.061,0xced6c9)
  }
  for(const y of [.255,1.2,1.24,3.77])box(0,y,.279,5.8,y===1.2||y===1.24?.019:.095,.042,0xb3bfbd);
- box(0,3.96,.327,5.99,.32,.45,0x374447);
- panel(0,4.02,.562,2.43,.372,0,white,label('sw','丸 ビ ル','MARUNOUCHI BUILDING'));
+ // A graphite portal projects in front of the slender glass leaves.
+ const face=west?1.07:.552;
+ box(0,3.96,(face+.102)/2,west?6.6:5.99,west?.49:.32,face-.102,west?0x34363b:0x374447);
+ panel(0,4.02,face+.01,2.43,.372,0,white,label('sw','丸 ビ ル','MARUNOUCHI BUILDING'));
  box(0,.173,.86,5.85,.043,1.49,0x3c4243);for(let i=0;i<14;i++)box(0,.195,.31+.086*i,5.79,.011,.027,0x525858);
  if(west){
+  for(const k of [-1,1]){
+   box(k*3.125,1.98,.59,.35,3.71,.96,0x34363b);
+   solid(k*3.125,.59,.35,.96);
+   box(k*2.926,2,.51,.035,3.66,.72,alloy)
+  }
+  // Flush square pavement lights and stainless borders, clear of the stair.
+  for(let i=-2;i<3;i++)for(let j=0;j<3;j++){
+   const a=i*1.23,b=2.29+j*1.23;
+   box(a,.152,b,1.19,.033,1.19,0x637b7e);
+   box(a,.17,b,1.118,.016,1.118,0x9fbcc0);
+   for(let m=0;m<6;m++)box(a-.46+.185*m,.181,b,.018,.009,1.11,0xc8dad7)
+  }
+  // North shop bay has its own glazed double doors and a pale transom.
+  const frost=surface('maru-frost',768,160,(g,w,h,r,R)=>{
+   const c=g.createLinearGradient(0,0,0,h);
+   c.addColorStop(0,'#8baaad');c.addColorStop(.8,'#c2d3cf');c.addColorStop(1,'#afc2c4');
+   r(0,0,w,h,c);
+   for(let j=0;j<102;j++)r(j*7.5,0,1+R()*3,h,j%2?'#294e5514':'#f4ffff21')
+  });
+  panel(-9,5.67,.176,13.72,1.93,0,white,frost);
+  for(let i=-8;i<=-2;i++){
+   box(i*1.8,5.68,.193,.034,1.97,.05,frame);
+   for(const y of [4.82,6.48])box(i*1.8,y,.232,.16,.042,.047,alloy)
+  }
   box(-8.8,3.98,.19,7,.87,.31,ink);
   panel(-8.8,3.97,.358,5.11,.82,0,white,label('beams','','BEAMS  HOUSE'));
-  for(let i=0;i<5;i++)box(-8.8+(i-2)*1.34,1.85,.18,.078,3.42,.13,ink)
+  for(let i=0;i<5;i++)box(-8.8+(i-2)*1.34,1.85,.18,.078,3.42,.13,ink);
+  for(const k of [-1,1])box(-8.8+k*.14,1.45,.291,.048,1.21,.134,alloy);
+  for(const h of [1.06,1.12,3.51])box(-8.8,h,.254,5.36,.028,.018,0xbcc9c7);
+  // Pair of planters in the strip between the glass return and outer wall.
+  for(const b of [1.46,2.29]){
+   const a=-4.34;
+   solid(a,b,.48,.48);
+   for(let i=0;i<12;i++){
+    const tip=(j,r,y)=>[a+cos(j*PI/6)*r,y,b+sin(j*PI/6)*r];
+    quad(tip(i+1,.183,.14),tip(i,.183,.14),tip(i,.29,.6),tip(i+1,.29,.6),0x99745c);
+    box(a+cos(i*2.4)*.178,.66+.06*cos(i*5),b+sin(i*2.4)*.178,.19,.19,.17,[0x558638,0x4e792d,0x334d27][i%3])
+   }
+  }
  }
  for(let side of [-1,1]){
   const x=side*3.91,z=.48;
@@ -233,10 +272,12 @@ function lobby(scene,block,west){
  finish()
 }
 function descent(scene,block,x,z,width,length,type){
- const {panel,box,quad,beam,finish,solid}=facadeTools(scene,block,'地下連絡口',x,z,0);
+ const {panel,box,quad,beam,finish,solid}=facadeTools(scene,block,'地下連絡口',x,z,type===0?PI:0);
  const forum=type===2,tall=type===0,half=width/2;
  const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,opacity:.31,side:T.DoubleSide});
  const t=forum?1.23:tall?3.52:2.86,blue=0x588e98;
+ // Naka-dori glass slopes down to the south, away from the street mouth.
+ const top=v=>tall?t+.199*v:t;
  // The stairwell is dark beneath the balustrade. The level transition is
  // at the tactile warning strip, before the inclined flight.
  const steps=surface('street-down-treads',512,1024,(g,w,h,r)=>{
@@ -264,13 +305,14 @@ function descent(scene,block,x,z,width,length,type){
  for(const k of [-1,1]){
   const u=k*half;
   box(u,.425,-depth,.27,.55,length+.29,0x667275);
-  panel(u,(t+.63)/2,-depth,length,t-.63,k*H,blue,mat);
+  quad([u,.63,-.15],[u,.63,-length-.15],[u,top(-length-.15),-length-.15],[u,top(-.15),-.15],blue,mat);
   for(let j=0;j<=4;j++){
    const v=-.12-length*j/4;
-   box(u,(t+.18)/2,v,.073,t-.18,.093,alloy);
+   box(u,(top(v)+.18)/2,v,.073,top(v)-.18,.093,alloy);
    box(u,1.02,v,.16,.087,.061,ink)
   }
-  for(const y of [t,.71,1.13])box(u,y,-depth,.11,.074,length+.24,frameColor(y));
+  beam([u,top(-.03),-.03],[u,top(-length-.27),-length-.27],tall?.136:.097,frameColor(t));
+  for(const y of [.71,1.13])box(u,y,-depth,.11,.074,length+.24,frameColor(y));
   beam([u-k*.2,1.09,.08],[u-k*.2,.293,-1.92],.082,ink);
   if(tall){
    const a=u-k*.39;
@@ -280,11 +322,12 @@ function descent(scene,block,x,z,width,length,type){
   }
  }
  function frameColor(y){return y>1.2?0x566569:0xb2bcbc}
- panel(0,(t+.44)/2,-length-.11,width,t-.44,0,blue,mat);
+ const low=top(-length-.11);
+ panel(0,(low+.44)/2,-length-.11,width,low-.44,0,blue,mat);
  box(0,.34,-length-.17,width,.39,.26,ink);
  if(!forum){
-  quad([-half,t,-.06],[half,t,-.06],[half,t,-length-.2],[-half,t,-length-.2],0xa7d2ce,mat);
-  for(let i=0;i<=4;i++)box(0,t,-.1-length*i/4,width,.072,.116,ink);
+  quad([-half,top(-.06),-.06],[half,top(-.06),-.06],[half,low,-length-.2],[-half,low,-length-.2],0xa7d2ce,mat);
+  for(let i=0;i<=4;i++)box(0,top(-.1-length*i/4),-.1-length*i/4,width,.072,.116,tall?alloy:ink);
  }else{
   for(const k of [-1,1])box(k*half,1.56,-.18,.144,2.77,.127,ink)
  }
@@ -320,7 +363,7 @@ function descent(scene,block,x,z,width,length,type){
 }
 export function sideEntrances(scene,block){
  lobby(scene,block,true);lobby(scene,block,false);
- descent(scene,block,-94.2,76.5,4.1,9.5,0);
+ descent(scene,block,naka.x,naka.z,4.1,naka.length,0);
  descent(scene,block,-67,108,3.8,4.06,1);
  descent(scene,block,111,438,4.65,7.9,2)
 }

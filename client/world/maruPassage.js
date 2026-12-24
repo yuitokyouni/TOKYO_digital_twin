@@ -1,8 +1,85 @@
 // The two staircases meet at one higher B1 landing. This is an interpretation
 // of the publicly accessible passage, not an office floor or a surveyed plan.
 import {forks,stairsRise as rise} from '../sim/access.js';
+import {maruLinks,naka,nakaRise,step} from '../sim/maruLinks.js';
 const {PI}=Math,H=PI/2,white=0xffffff,dark=0x313234;
-export function buildingLink({box,panel,beam,block,horizontal,inked,direction,hang,paving,light,dots,tactile,wall}){
+// Opening centres follow the same B1 thresholds used by the walker.
+const doors=Object.fromEntries(maruLinks('maruB1').map(({joint,x})=>[joint,x]));
+const escalator=(doors['eastEsc-0']+doors['eastEsc-1'])/2;
+const eastLeft=doors.east-.91,eastRight=escalator+1.66;
+// Keep north at the street, south at the concourse. The upper and lower
+// comb plates are flat. Tread heights sample the same run as b1Floor.
+function nakaFlight({box,panel,beam,quad,horizontal,inked,light,direction},y,bottom){
+ const {u:x,v:a,half,flat,length}=naka,start=a+flat,end=a+length-flat;
+ const left=x-half,right=x+half,top=y+step;
+ const sky=inked(512,512,(g,r)=>{
+  const c=g.createLinearGradient(0,0,0,512);
+  c.addColorStop(0,'#b8d7f1');c.addColorStop(.56,'#ecf6f8');c.addColorStop(1,'#9ebbb8');
+  r(0,0,512,512,c);
+  for(let i=0;i<12;i++){
+   r(i*43,64,42,276,'#78939954');
+   for(let j=0;j<6;j++)r(i*43,65+j*46,41,4,'#ffffff90')
+  }
+  let seed=310;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(let i=0;i<1350;i++){
+   const d=random()**.6,s=random()*PI*2;
+   r((i%2?15:424)+107*d*Math.cos(s),220+150*d*Math.sin(s),10,9,['#77a550','#aec490','#4b783d','#718c59'][i%4])
+  }
+  for(const t of [35,433])r(t,260,9,123,'#5a5345');
+  r(0,377,512,135,'#b5b9b2');
+  for(let j=0;j<5;j++)r(0,385+j*j*7,512,1,'#899999')
+ });
+ const tread=inked(256,64,(g,r)=>{
+  r(0,0,256,64,'#586466');
+  for(let i=0;i<64;i++)r(i*4,0,1.2,64,'#a9b1b1');
+  for(let i of [8,244])r(i,0,4,64,'#dfb24c');
+  r(0,58,256,6,'#e6bd5b')
+ });
+ const corners=[a-.46,start,end,bottom],t=top+3.36,b=y+3.13;
+ const roof=v=>t+(b-t)*(v-a+.46)/(bottom-a+.46);
+ panel(x,top+1.68,a-.46,half*2,3.36,0,white,sky);
+ horizontal(x,top,a+.29,half*2,1.52,0x959e9e,light);
+ for(let j=0;j<5;j++)box(x,top+.007,a+.12+j*.037,half*2,.013,.024,0xddb455,light);
+ // Top approaches the street canopy. Below grade the walls turn to stone.
+ for(const k of [-1,1]){
+  const u=x+k*half;
+  panel(u,y+1.5,(a+bottom)/2,bottom-a,3,-k*H,0xb6b7ad,light);
+  const pts=[[u,y+3,a-.46],[u,y+3,bottom],[u,b,bottom],[u,t,a-.46]];
+  if(k<0)pts.reverse();
+  quad(...pts,0xe2f1f5,sky);
+  for(let j=0;j<6;j++){
+   const v=a+j*(bottom-a)/5,h=roof(v);
+   box(u-.025*k,(y+h)/2,v,.07,h-y,.079,0x768284);
+   if(j<5)box(u-k*.045,y+.43,v,.023,.13,.24,0xfff4d7,light)
+  }
+  for(const h of [.23,1.71,2.99])box(u-.019*k,y+h,(a+bottom)/2,.041,.047,bottom-a,0x949e9e);
+  const rail=u-k*.211;
+  for(let i=0;i<3;i++){
+   const p=corners[i],q=corners[i+1];
+   const point=(v,off)=>[rail,y+nakaRise(v)+off,v];
+   for(const [h,w,c] of [[.08,.144,0x485459],[.19,.09,0x909fa1],[.99,.105,0x252a2b]])beam(point(p,h),point(q,h),w,c);
+   const glass=[point(p,.15),point(q,.15),point(q,.973),point(p,.973)];
+   if(k<0)glass.reverse();
+   quad(...glass,0x98b6bc,light)
+  }
+ }
+ quad([left,t,a-.46],[right,t,a-.46],[right,b,bottom],[left,b,bottom],0xc3dbe0,light);
+ for(let i=0;i<=6;i++){
+  const v=a+i*(bottom-a)/6;
+  box(x,roof(v)-.03,v,half*2,.075,.112,0x738181)
+ }
+ for(let j=0;j<26;j++){
+  const d=(end-start)/26,v=start+(j+.5)*d,h=y+nakaRise(v);
+  box(x,h-.105,v,half*2,.21,d+.002,0x435153,light);
+  horizontal(x,h+.004,v,half*2-.38,d,white,tread,2,1);
+  box(x,h-.02,v+d/2,half*2-.33,.031,.013,0xa2b0ae,light)
+ }
+ panel(x,y+2.73,bottom+.729,half*2-.19,.596,PI,white,
+  direction('東京駅　　丸チカ　　二重橋前駅 →','Tokyo Station    Maruchika    Nijubashimae →','B1','←'))
+}
+export function buildingLink(kit){
+ const {box,panel,beam,block,horizontal,inked,direction,hang,paving,light,dots,tactile,wall}=kit;
  const y=rise,z=-230;
  const stairSign=(n,back=false)=>direction(back?'千代田線　二重橋前駅':'三菱商事ビル・丸ビル',back?'Chiyoda Line  Nijubashimae':'Mitsubishi Corp. Bldg. / Marubiru',n,back?'↓':'↑');
  for(const {n,z:v} of forks){
@@ -129,6 +206,30 @@ export function buildingLink({box,panel,beam,block,horizontal,inked,direction,ha
   r(0,0,1024,170,'#484340');t('三 菱 商 事 ビ ル',510,53,67,920,'#fffefb','center');
   t('MITSUBISHI CORPORATION BUILDING',510,127,34,921,'#ece3cf','center')
  });
+ // Match the brushed doors and amber jamb lights on the Marucube side.
+ function elevator(x,depth,width){
+  const steel=inked(320,512,(g,r)=>{
+   const gradient=g.createLinearGradient(0,0,320,0);
+   ['#74726e','#a4a29e','#c7c8c2','#888a85','#b1ada6'].forEach((c,i)=>gradient.addColorStop(i/4,c));
+   r(0,0,320,512,gradient);
+   for(let i=0;i<320;i++)r(i,0,.5,512,i%7<3?'#5d5d5d24':'#f7f7f71c');
+   const shadow=g.createLinearGradient(0,0,0,512);
+   ['#24231f67','#d2ae8440','#f0e7db17','#14120f3a'].forEach((c,i)=>shadow.addColorStop(i/3,c));
+   r(0,0,320,512,shadow)
+  });
+  box(x,y+1.56,depth,width,3.13,.12,0x37414a);
+  for(const k of [-1,1]){
+   panel(x+k*.598,y+1.19,depth-.08,1.173,2.38,PI,white,steel);
+   box(x+k*1.208,y+1.19,depth-.083,.04,2.38,.06,0xffe6b3,light);
+   box(x+k*1.42,y+1.56,depth-.08,.06,3.13,.12,0x969994)
+  }
+  const button=inked(96,192,(g,r,t)=>{
+   r(0,0,96,192,'#27272a');t('B1',48,51,47,76,'#ffd89b','center');
+   t('▲',48,141,46,62,'#fff8db','center')
+  });
+  panel(x-1.31,y+1.28,depth-.11,.146,.292,PI,white,button);
+  box(x,y+.015,depth-.135,2.4,.03,.14,0xbdbcb4)
+ }
  function interiorWall(a,b,side,d,shop=-1){
   const len=b-a,c=(a+b)/2,sz=z+side*d,angle=side>0?PI:0;
   panel(c,y+1.56,sz,len,3.13,angle,white,ash,len/4.46,1);
@@ -186,20 +287,38 @@ export function buildingLink({box,panel,beam,block,horizontal,inked,direction,ha
   interiorWall(105,132,s,2.65);
   // Recessed landings. Open the actual wall bays instead of placing
   // destination buttons in front of a shop.
-  const landings=s<0?[[141,3.92,'丸の内仲通り','Naka-dori Ave.','1F'],[154,5.2,'東京駅 ・ 丸ノ内線','Tokyo Station / Marunouchi Line','M17'],
-      [164,3.85,'マルキューブ ・ ビームス ハウス','Marucube / BEAMS HOUSE','1F']]:
-      [[149,3.76,'丸の内2nd','Marunouchi 2nd St.','1F'],[154.6,5.02,'東京駅側　階段・エスカレーター','East stairs / escalator','1F',true],
-      [164,3.85,'階段ホール','Stairs','B2']];
+  const landings=s<0?[
+   [doors.westB1,naka.half*2,'丸の内仲通り','Naka-dori Ave.','1F','naka'],
+   [doors.beams,3.75,'マルキューブ ・ ビームス ハウス','Marucube / BEAMS HOUSE','1F'],
+   [154,5.25,'東京駅 ・ 丸ノ内線','Tokyo Station / Marunouchi Line','M17']
+  ]:[
+   [doors.lift,2.9,'マルキューブ　EV','Marucube / Elevator','1F','lift'],
+   [doors.southB1,3.76,'丸の内2nd','Marunouchi 2nd St.','1F'],
+   [doors.lower,3.85,'階段ホール','Stairs','B2'],
+   [(eastLeft+eastRight)/2,eastRight-eastLeft,'東京駅側　階段・エスカレーター','East stairs / escalator','1F','paired']
+  ];
   let end=132;
-  for(const [x,width,name,en,badge,paired] of landings){
+  for(const [x,width,name,en,badge,kind] of landings){
    const l=x-width/2,r=x+width/2,angle=s>0?PI:0;
-   interiorWall(end,l,s,6,l-end>6?2:-1);
+   // BEAMS and the station corridor meet at a shared jamb.
+   const shared=l===end;
+   if(!shared)interiorWall(end,l,s,6,l-end>6?2:-1);
    const depth=z+s*6;
-   const station=badge==='M17';
-   hang(x,depth-s*.81,angle,direction(name,en,badge,station?'↑':badge==='B2'?'↘':'↗'),width-.19,y+2.73);
+   const station=badge==='M17',paired=kind==='paired';
+   hang(x,depth-s*.81,angle,direction(name,en,badge,badge==='B2'?'↓':'↑'),width-.19,y+2.73);
    horizontal(x,y+.024,depth-s*1.5,.29,3.01,white,tactile,1,9);
    horizontal(x,y+.03,depth-s*1.28,width-.3,.36,white,dots,10,1);
-   for(const u of [l,r]){
+   if(kind==='naka'){
+    nakaFlight(kit,y,depth);
+    end=r;
+    continue
+   }
+   if(kind==='lift'){
+    elevator(x,depth,width);
+    end=r;
+    continue
+   }
+   for(const u of shared?[r]:[l,r]){
     box(u,y+(badge==='B2'?.49:1.65),depth+s*3,.13,badge==='B2'?5.44:3.37,6.2,0x928d80,light);
     box(u,y+1.54,depth,.2,3.13,.33,0x4d4b44);
     box(u,y+1.54,depth-s*.166,.065,3.08,.04,0xfff5cf,light)
@@ -228,14 +347,14 @@ export function buildingLink({box,panel,beam,block,horizontal,inked,direction,ha
     box(x,y+.75,depth+s*5.8,width,5.45,.12,0xada292);
     panel(x,y+.93,depth+s*5.72,3.42,.55,angle,white,direction('階段ホール','Stairs','B2','↓'))
    }else{
-    if(paired)for(const u of [153.89,155.45,157.01]){
+    if(paired)for(const u of [escalator-1.56,escalator,escalator+1.56]){
      beam([u,y+.92,depth],[u,y+3.21,depth+s*4.89],.104,0x353535);
      beam([u,y+.17,depth],[u,y+2.46,depth+s*4.89],.17,0xbcbab6)
     }
     for(let i=0;i<15;i++){
      box(x,y+i*.158+.08,depth+s*(i*.33+.17),width,.163,.342,0x7c7774);
      box(x,y+i*.158+.156,depth+s*(i*.33+.02),width,.023,.037,0xfbf0d6,light);
-     if(paired)box(155.45,y+i*.158+.167,depth+s*(i*.33+.017),3.13,.026,.047,0xeabe43,light)
+     if(paired)box(escalator,y+i*.158+.167,depth+s*(i*.33+.017),3.13,.026,.047,0xeabe43,light)
     }
     for(const u of paired?[l+.19]:[l+.19,r-.19])beam([u,y+.85,depth],[u,y+3.15,depth+s*4.89],.076,0xefeee7);
     horizontal(x,y+3.31,depth+s*2.73,width,5.54,0xfffbf3,light,1,1,true)
@@ -253,7 +372,7 @@ export function buildingLink({box,panel,beam,block,horizontal,inked,direction,ha
    }
   }
   panel(132,y+1.56,z+s*4.325,3.35,3.13,H,white,ash);
-  for(const x of [135,147,159,171]){
+  for(const x of [135,s<0?146:154,159,171]){
    const v=z+s*3.33;
    box(x,y+1.57,v,.76,3.14,.76,0x856d5b);block(x,v,.76,.76);
    box(x,y+2.92,v,.95,.48,.95,0x674333);
@@ -277,20 +396,48 @@ export function buildingLink({box,panel,beam,block,horizontal,inked,direction,ha
  hang(58,z,-H,direction('丸ビル','Marubiru','B1'),3.51,y+2.59);
  panel(58.085,y+2.59,z,3.51,.56,H,white,direction('二重橋前駅','Nijubashimae','C10','↑',true));
  panel(175,y+1.56,z,12,3.13,-H,white,ash,2.8,1);
- hang(135.8,z,-H,direction('東京駅・丸ノ内線','Tokyo Station / Marunouchi Line','M17','↖'),3.88,y+2.67);
+ hang(135.8,z,-H,direction('東京駅・丸ノ内線','Tokyo Station / Marunouchi Line','M17','↑'),3.88,y+2.67);
  panel(135.89,y+2.67,z,3.88,.62,H,white,direction('二重橋前駅','Nijubashimae','C10','↑',true));
  hang(150.9,z,-H,direction('東京駅・丸ノ内線','Tokyo Station / Marunouchi Line','M17','←'),3.94,y+2.67);
  panel(150.99,y+2.67,z,3.94,.62,H,white,direction('仲通り ・ 二重橋前駅','Naka-dori / Nijubashimae','C10','↑',true));
- hang(169.95,z,-H,direction('マルキューブ　１階','Marucube / Tokyo Sta.','1F','↗'),3.75,y+2.64);
- for(let i=0;i<16;i++){
-  box(170+i*.29,y+.075+i*.154,z,.3,.155,3.36,0x554e46);
-  box(169.88+i*.29,y+.154+i*.154,z,.064,.014,3.35,0xe5ddd2)
- }
+ hang(160.6,z,-H,direction('東京駅側　階段・エスカレーター','East stairs / escalator','1F','→'),4.12,y+2.67);
+ panel(160.69,y+2.67,z,4.12,.66,H,white,direction('マルキューブ ・ ビームス ハウス','Marucube / BEAMS HOUSE','1F','↑'));
+
+ // The east wall is the end of the gallery. Show the two rows of doors
+ // on a north-up diagram with the viewer at the east end.
+ const directory=inked(1536,600,(g,r,t)=>{
+  const ink='#3e342f',gold='#d2b587',red='#a42a40',paper='#fff9ed';
+  r(0,0,1536,600,paper);r(0,0,1536,112,ink);
+  t('B1',48,58,71,120,gold);t('丸 チ カ',206,57,54,242,paper);
+  t('M A R U C H I K A',482,61,32,365,gold);
+  t('地下連絡通路　案内図',1488,57,38,525,paper,'right');
+  r(274,324,1130,54,'#e7d8be');r(274,348,1130,6,'#ae9266');
+  t('←',31,349,66,64,ink);
+  t('二重橋前駅',97,353,31,164,ink);
+  const stop=(x,s,ja,en)=>{
+   r(x-3,s<0?269:351,6,82,'#ae9266');
+   r(x-11,340,22,22,ink);r(x-5,346,10,10,paper);
+   t(ja,x,351+154*s,39,270,ink,'center');
+   t(en,x,351+154*s+40,24,270,'#74604d','center')
+  };
+  stop(340,-1,'丸の内仲通り','1F · Naka-dori');
+  stop(835,-1,'ビームス ハウス','1F · BEAMS HOUSE');
+  stop(1124,-1,'東京駅・丸ノ内線','Tokyo Station');
+  stop(365,1,'マルキューブ','1F · Elevator');
+  stop(610,1,'丸の内2nd','1F · 2nd St.');
+  stop(835,1,'階段ホール','B2 · Stairs');
+  stop(1240,1,'東京駅側','1F · Stairs / Escalator');
+  r(1385,330,42,42,red);r(1396,341,20,20,paper);
+  t('現在地',1406,266,38,193,red,'center');
+  t('You are here',1406,303,24,202,red,'center');
+  r(0,590,1536,10,red)
+ });
+ box(174.94,y+1.56,z,.12,3.13,12,0x463932);
  for(const s of [-1,1]){
-  const v=z+s*1.7;
-  beam([169.71,y+.96,v],[174.47,y+3.45,v],.101,0x38302b);
-  box(172.36,y+1.45,v,.1,2.87,.11,0x524d48);
+  for(let i=0;i<15;i++)box(174.84,y+1.55,z+s*(3.18+i*.19),.13,3.1,.115,0x785841);
+  box(174.79,y+1.56,z+s*2.99,.06,3.1,.045,0xffe4ae,light);
+  box(174.78,y+1.56+s*1.1,z,.13,.046,5.62,0xbf9c6c)
  }
- block(172.5,z,5,3.62);
- horizontal(169.23,y+.017,z,.47,3.35,white,dots,2,11)
+ panel(174.79,y+1.56,z,5.5,2.15,-H,white,directory);
+ block(174.86,z,.28,12)
 }

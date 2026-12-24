@@ -68,3 +68,10 @@ label{display:flex;justify-content:space-between;align-items:center;border-top:1
 #bigmap.plan{cursor:default}
 #mapZoom,#mapSwitch{font-size:13px;border-radius:7px;background:var(--air);color:#0f5747;font-weight:600;padding:9px 16px;margin-top:7px}
 #streetMap{color:#0f5747;white-space:nowrap}
+
+#floorSelect:not([hidden]){display:flex;justify-content:center;gap:4px;margin:9px auto 1px}
+#floorSelect button{font-size:14px;min-width:42px;padding:8px;border-radius:7px;color:#225348;background:var(--air);position:relative}
+#floorSelect button[aria-pressed=true]{background:#134f49;color:#fff}
+#floorSelect button[aria-current=location]::after{content:"";position:absolute;bottom:3px;left:calc(50% - 2px);width:4px;height:4px;background:currentColor;border-radius:100%}
+#mapcol:has(#floorSelect:not([hidden])) #bigmap{width:min(100%,calc((90dvh - 201px)*.78947))}
+@media(max-width:740px){#mapcol:has(#floorSelect:not([hidden])) #bigmap{width:min(100%,281px)}}

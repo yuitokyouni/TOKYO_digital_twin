@@ -18,7 +18,8 @@ export const marineSite={id:'tokio-works',name:'東京海上 新本店工事',h:
  p:[[-198,-173.5],[-111,-173.5],[-111,-70.5],[-198,-70.5]]};
 export const buildings=plateau.filter(b=>!formerMarine.has(b.id)).concat(marineSite).map(b=>b.id===urbanScreen?{...b,p:b.p.slice(1,5),h:6.75}:b);
 export const streets=[...sourceStreets,...eastStreets];
-export const bearing=14*Math.PI/180;
+import {gridBearing as bearing} from '../sim/survey.js';
+export {bearing};
 export const sidewalks=streets.filter(o=>o.kind==='S');
 export function contains(p,x,z){
  let yes=false;
@@ -62,8 +63,21 @@ export const forumBridgeIds=new Set(['bldg_255deeea-8f50-4549-b404-571b83f971eb'
 // The low LOD1 silhouette west of the South Dome covers the taxi rank
 // and the footpath. Only its supports have a footprint at walking level.
 export const southCanopy='bldg_48fab8e2-9b16-43c2-8f67-4d8c0b64bd63';
+// Street-level cut only. Keep Mitsubishi's surveyed ring for the upper
+// floors and map. Both closed doors are recessed behind the east piers.
+export const mcPilotis={depth:5.27,span:30};
+function streetFootprints(b){
+ if(b.id===brickId)return shops(b).map(p=>({p}));
+ if(b.id!=='bldg_e910fbe9-acc8-4f69-8366-bee646e919e4')return [b];
+ const [nw,ne,se,sw]=b.p,len=Math.hypot(se[0]-ne[0],se[1]-ne[1]);
+ const dx=(se[0]-ne[0])/len,dz=(se[1]-ne[1])/len;
+ const at=(u,d)=>[ne[0]+dx*u-dz*d,ne[1]+dz*u+dx*d];
+ // Leave the plinths at the street and stop before the projecting shop boards.
+ const n=(len-mcPilotis.span)/2,s=len-n,back=mcPilotis.depth-.46;
+ return [{p:[nw,ne,at(0,-.19),at(n,-.19),at(n,back),at(s,back),at(s,-.19),at(len,-.19),se,sw]}]
+}
 export const inside=index(buildings.filter(o=>o.custom==='kitte'||!o.custom&&o.id!==southCanopy&&!forumBridgeIds.has(o.id))
- .flatMap(b=>b.id===brickId?shops(b).map(p=>({p})):[b]).concat(eastContext),.48);
+ .flatMap(streetFootprints).concat(eastContext),.48);
 export const onPaving=index(sidewalks,0);
 export const outside=(x,z,r=0)=>x<-575+r||x>eastEdge(z,r)-r||z<-1000+r||z>760-r||((z> -176&&x< -248+r)||(z<=-176&&z> -548&&x< -451+r))&&!onRoad(x,z)&&!onPaving(x,z);
 const ids=new Map();

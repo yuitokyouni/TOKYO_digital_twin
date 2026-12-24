@@ -57,6 +57,17 @@ Node.js 24 を使う。npm run dev は開発用で、本番の保存データと
 
 Three.js のライセンスは client/lib/THREE-LICENSE.txt に収録。
 
+### 建物の現在地と階の照合
+
+丸ビルではメニューからB2〜3Fの階を切り替えられる。矢印は現在地と視線、別の階に出る十字は同じ平面位置を示す。見ている階を変えても歩行者は移動しない。B1からは地下全体の地図も開ける。形状・床標高・乗り場の配置は推定。[他の施設での座標合わせと丸ビルの検証結果](scripts/audit/survey.md) を参照。
+
+## 丸の内仲通りの1階
+
+- #mcNaka は三菱商事ビル、#mcPlaque は自動ドア前、#mc231a は右手の231 PLACE。執務室には入れません。
+- #maruNaka から見て左が地下方面、右が丸ビル1階。#maruDown から前進すると南向きに下り、地下の歩道に続きます。
+- #nykRolex は郵船ビルの旧サービス窓口の外観です。現在も看板があるかは未確認です。
+- 建物一覧の /buildings.html?q=銀行 で所在地と確認できた階を検索できます。[調査と検査の手順](scripts/audit/storefronts.md) に沿って資料と現況を区別してください。
+
 ## GitHub での開発
 
 [公開中の街歩き](https://otemachi-drive-tokyo.yhase0826.chatgpt.site/) とソースを分けて管理します。このリポジトリの .openai/hosting.json はテンプレートです。本番のプロジェクトIDや認証情報、保存記録を追加しないでください。GitHub への push で本番は更新されません。

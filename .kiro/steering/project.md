@@ -8,3 +8,5 @@
 - 南部の共通座標は client/world/southFrame.js、床と歩行判定は southDistrict.js、案内図への投影は client/sim/undergroundAtlas.js。地図用に別の経路を手描きせず、tests/underground.mjs と実際の往復歩行で位置・向き・接続を確認する。
 - npm test、npm run build、npm run validate、git diff --check と同一視点での比較を行う。別担当が歩行を再確認する。推定・未確認箇所、再現用のリンクと結果を案件表に残す。
 - 公開は競合を確認した担当者が行う。外部の作業コピーから本番へ自動反映しない。
+
+- 1階は [店舗と入口の調査手順](../../scripts/audit/storefronts.md) に沿って営業時期、入居階、入口の通りと向きを照合する。案件表を更新し、storefronts の pair で同一視点の画像と歩行検査を別担当に渡す。

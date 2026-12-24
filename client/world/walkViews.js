@@ -89,7 +89,13 @@ add('finCubeEast','グランキューブ 東側',-104,-737,-0.5619,0.27);
 add('mcHibiya','三菱商事ビル 日比谷通り側',-210,86.4,1.31,0.17);
 add('mcSouth','三菱商事ビル 南側',-143,121,-0.7,0.46);
 add('mcGranite','三菱商事ビル 上層',-225,108,1.28,0.61);
-add('mc231a','231 PLACE',-109.8,72.1,-1.571,0.18);
+add('nakaBuilding','丸の内仲通りビル 東面',-103.35,171.3,-1.56,.18);
+add('mc231a','三菱商事ビル 231 PLACE',-110,77.2,-1.553,.19);
+add('mcNaka','三菱商事ビル 仲通り側',-103,87.8,-1.49,.14);
+add('mcNakaDoor','三菱商事株式会社 玄関',-112,90,-1.55,.16);
+add('mcPlaque','三菱商事株式会社 軒下',-117.9,90.19,-1.553,.31);
+add('nykRolex','郵船ビル 旧ロレックス窓口',-105,48.6,-1.56,.17);
+add('nykRolexDoor','郵船ビル 仲通り南端',-110.5,48.6,-1.56,.28);
 add('nykEntry','郵船ビル 行幸通り側',-179.1,4.8,3.09,0.143);
 add('nykHibiya','郵船ビル 日比谷通り側',-241,-21,2.24,0.47);
 add('nykMiyake','郵船ビル 仲通り側',-104.3,37.6,-1.19,0.17);
@@ -125,7 +131,8 @@ add('tokiaWide','大名小路から東京ビルへ',-9.4,243,2.116,0.528);
 add('mufg','MUFG本館 建替地',10.3,291.35,1.58,0.006);
 add('maruWest','丸ビル 仲通り側',-99.4,80,PI/2,.21);
 add('maruSouth','丸ビル 丸の内2nd側',-80,114,0,.275);
-add('maruDown','仲通り 地下入口',-94.2,82.4,0,-.07);
+add('maruDown','仲通り 地下入口',-94.2,61.1,PI,-.07);
+add('maruNaka','丸ビル 仲通り側全景',-105,74,PI/2,.14);
 add('maruStairs','丸の内2nd 地下入口',-67,113.4,0,-.06);
 add('forumSteps','フォーラム 京葉線連絡口',111,444.5,0,-.06);
 add('stationEnd','東京駅 丸の内南口南側',127,165,.935,.25);
@@ -152,7 +159,7 @@ add('forestRoad','大手町の森 永代通りから',-100.36,-393.37,45*PI/180,
 add('stationCloser','東京駅 丸の内駅前広場',74.84,19.75,1.1641,.04);
 export const viewOrder=[
  'yurakuchoEast','kotsuGarage','yurakuchoOverpass','otemonFoot','sankeiNorth','stationCloser','maruFacing','maruRoad','forestRoad',
- 'maruNorth','maruSide','shinEast','shinSouth','urban','tokioWorks',
+ 'maruNaka','mcNaka','mcNakaDoor','nykRolex','maruNorth','maruSide','shinEast','shinSouth','urban','tokioWorks',
  'stationDoor','kitteSide','kitteEntry','jpMorgan',
  'stationEnd','stationTrack','hatobus','tokiaRail','tokia11',
  'maruWest','maruSouth','maruDown','maruStairs','forumSteps',
@@ -161,10 +168,8 @@ export const viewOrder=[
  'niju3','niju1','cross3b','moatFront','villageWest','atriumReverse','forum','glassPlaza','hallEntrance','babasakiEast','kaikan','policeWest',
  'otemachi','parkDoor','parkGarden','stream','hotoria','otemonDoor','lab','jaSouth','jaPair','keidanrenSouth','kdNE2','oneDoor','oneForest','oneTwin','finAtrium','finSouth','finNorth','finLobby','finAvenue','sankei','yomiuri','forest','fire','taxi','clubdoor'
 ];
-export function geographic(x,z){
- const c=cos(bearing),s=sin(bearing);
- return {lat:35.68145+(-s*x-c*z)/110950,lon:139.7645+(c*x-s*z)/90520}
-}
+import {gridToGeo as geographic} from '../sim/survey.js';
+export {geographic};
 // Outdoor panoramas checked on 2026-12-24. A missing pano must not fall
 // through to the nearest restaurant or station, so omit 'viewpoint' on pins.
 const roadComparisons=[

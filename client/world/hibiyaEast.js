@@ -11,6 +11,7 @@
 import {skylines} from '../data/skylines.js';
 import {surface,facadeTools,masonry} from './marunouchi.js';
 import {frontage} from './frontage.js';
+import {mcPilotis} from './realLayout.js';
 
 const {sin,cos,atan2,hypot,PI}=Math,half=PI/2,white=0xffffff;
 const warm=0xe6d9c6,ink=0x343633,zinc=0x879493;
@@ -224,8 +225,111 @@ function place231(k,f,x){
  f.slab(x,1.34,.2,.05,2.35,.081,0x262327);
  for(let h of [.24,1.45,2.37])f.slab(x,h,.185,1.53,.061,.06,ink)
 }
-function mcEntrance(k,s,x,stone){
- const f=face(k,s*x,0,s*half),end=s>0?6.55:7;
+// Nakadori, looking west. The automatic office door and 231 PLACE are
+// behind the same deep soffit. Neither is the public passage on B1.
+// The name is on the door header, not on either granite return.
+function nakaEntrance(k){
+ const f=face(k,42.15,0,half),{depth:reveal,span}=mcPilotis,door=-4.98;
+ const g=face(k,42.15-reveal,0,half);
+ const dark=0x222b2c,nickel=0x898e87;
+ const granite=surface('mc-naka-granite',384,384,(g,w,h,r,R)=>{
+  r(0,0,w,h,'#c8cac8');
+  for(let i=0;i<21000;i++){
+   const c=R();r(R()*w,R()*h,1+R(),1+R(),c<.35?'#1c2b3d39':'#ffffff63')
+  }
+  for(let j=0;j<4;j++){
+   r(0,j*96,w,1.25,'#50575d');r(0,j*96+1.25,w,.8,'#eee');
+   r(j*96,0,1,h,'#676967')
+  }
+  r(0,18,w,1,'#485156');r(0,366,w,1,'#485156')
+ },true);
+ const paving=surface('mc-naka-paving',512,256,(g,w,h,r,R)=>{
+  r(0,0,w,h,'#9b9b9b');
+  for(let j=0;j<8;j++)for(let i=0;i<10;i++){
+   const k=Math.round(181+R()*9);
+   r(i*w/10,j*32,w/10-.65,31.4,'rgb('+k+','+(k+1)+','+(k+2)+')')
+  }
+  const t=g.createLinearGradient(0,0,0,h);
+  t.addColorStop(0,'#2c3035a8');t.addColorStop(1,'#5f61641c');r(0,0,w,h,t)
+ });
+ k.quad(f.point(-span/2,.168,0),f.point(span/2,.168,0),f.point(span/2,.168,-reveal-.19),f.point(-span/2,.168,-reveal-.19),white,paving,3,1);
+ const label=surface('mc-naka-company',768,168,(g,w,h,r)=>{
+  const metal=g.createLinearGradient(0,0,0,h);
+  ['#b3b5ac','#e3e2dc','#bdbfb7'].forEach((c,i)=>metal.addColorStop(i*.5,c));
+  r(0,0,w,h,metal);
+  for(let i=0;i<3;i++){
+   g.save();g.translate(81,92);g.rotate(i*2*PI/3);
+   g.beginPath();g.moveTo(0,0);g.lineTo(-17,-29.45);g.lineTo(0,-58.9);g.lineTo(17,-29.45);
+   g.closePath();g.fillStyle='#c21b1c';g.fill();g.restore()
+  }
+  g.fillStyle='#171d20';g.font='bold 77px "Noto Sans CJK JP",sans-serif';
+  g.textAlign='center';g.textBaseline='middle';g.fillText('三菱商事株式会社',430,81,590)
+ });
+ label.name=label.map.name;
+ const glass=surface('mc-naka-glass',768,512,(g,w,h,r,R)=>{
+  const shade=g.createLinearGradient(0,0,0,h);
+  ['#1c3436','#4c6660','#a2b9ab','#74958a','#536960'].forEach((c,i)=>shade.addColorStop(i/4,c));
+  r(0,0,w,h,shade);
+  for(let i=0;i<12;i++){
+   r(i*64,0,63,h,i%3?'#dee8df12':'#23363217');
+   for(let j=0;j<4;j++)r(i*64+3,13+j*53,58,2,'#fff8cf89')
+  }
+  // Reflected tree canopy in the upper panes. Drawn in the material itself.
+  for(let i=0;i<1250;i++){
+   const x=R()*w,y=115+Math.sin(x/95)*60+R()*142;
+   g.fillStyle=R()>.6?'#dbf4d11d':'#1c3d2b1d';g.beginPath();
+   g.ellipse(x,y,2+R()*9,3+R()*13,R()*PI,0,2*PI);g.fill()
+  }
+  for(let y of [405,409])r(0,y,w,1.75,'#ebead660')
+ });
+ glass.transparent=true;glass.depthWrite=false;glass.opacity=.48;glass.name='Lobbies';
+ // Granite end walls, shadowed sides of the pilotis, dark metal fascia.
+ for(const a of [-1,1]){
+  f.slab(a*16.8,4.04,-2.47,3.56,7.96,5.29,white,granite,5.3,5);
+  f.slab(a*16.8,.27,-2.47,3.58,.22,5.32,0x626565);
+  f.slab(a*16.8,7.16,-.043,3.57,.046,.43,0x6a7472);
+  g.slab(a*14.01,3.9,-.63,2.21,7.62,1.2,0x56605e,granite,5.3,5)
+ }
+ f.slab(0,7.97,-2.91,30.06,.59,6.66,0x444c4f);
+ f.slab(0,8.53,.38,30.14,.89,.37,0xb9bfbb);
+ f.slab(0,8.06,.49,30.14,.115,.25,0x717675);
+ f.slab(0,7.81,.458,30.12,.28,.123,0xb1b5b0);
+ for(let j=0;j<=8;j++){
+  const z=.32-.68*j;
+  f.slab(0,7.62,z,30.09,.089,.085,0x686d6c);
+  if(j%2)for(let u of [-10,-4,2,8])f.slab(u,7.56,z-.29,.22,.022,.1,white,k.opal)
+ }
+ // Continuous clear lobby glazing with a central sliding door, an inner
+ // vestibule and its narrow rails. The office mark spans only the doorway.
+ g.pane(door,3.9,.008,16.05,7.48,white,glass);
+ for(let i=-5;i<=5;i++){
+  const u=door+i*1.45,short=Math.abs(i)<2;
+  g.slab(u,short?5.82:3.9,.082,.075,short?3.68:7.49,.17,dark);
+  if(i!==0)g.slab(u-.033,3.91,.178,.014,7.47,.026,nickel)
+ }
+ for(const h of [.22,3.94,7.55])g.slab(door,h,.09,16.09,.058,.145,dark);
+ for(let i=0;i<5;i++)g.slab(door,7.35,-1.29-i*2.37,14.85,.05,.094,white,k.opal);
+ for(const a of [-1,1]){
+  const u=door+a*1.45;
+  g.slab(u,2,.133,.089,3.78,.186,dark);
+  g.slab(u,2,-.48,.072,3.78,1.08,nickel);
+  g.slab(door+a*1.077,2,.14,.049,3.69,.09,0x5e685f);
+  g.slab(door+a*.525,.27,.128,1.02,.097,.082,nickel);
+  g.slab(door+a*.525,1.59,.169,1.02,.017,.046,0xc5c7af)
+ }
+ g.pane(door,2.05,-1.11,2.91,3.68,white,foyer(false),.3,1);
+ g.slab(door,2,.122,.055,3.74,.054,0x3e443e);
+ g.slab(door,3.66,.17,2.96,.526,.188,0x575d59);
+ g.pane(door,3.66,.282,2.06,.45,white,label);
+ g.slab(door,.184,.47,3.32,.037,1.43,0x3a3c37);
+ // The former shop in older reference views was replaced in March 2026.
+ const shop=8.08;
+ g.slab(shop,3.88,-.41,9.84,7.61,.78,0x383834);
+ g.slab(12.52,3.89,.008,.79,7.6,.32,0xabaaa5,granite,5,5);
+ place231(k,g,shop)
+}
+function hibiyaEntrance(k,stone){
+ const f=face(k,-42.15,0,-half),end=7;
  const glass=surface('mc-transparent',256,128,(g,w,h,r)=>{
   r(0,0,w,h,'#588392');r(5,6,66,121,'#e0f4f629');r(137,0,29,h,'#dbe7ef20');
   r(0,82,w,1.2,'#f3ffff');r(0,86,w,1.4,'#f3ffff')
@@ -246,10 +350,8 @@ function mcEntrance(k,s,x,stone){
   f.slab(a*13.53,4,-1.05,9.78,7.99,1.96,0xddd8ce,stone,7,6);
   f.slab(a*13.53,.41,-.65,9.89,.57,1.27,0x817c75);
   f.pane(a*13.4,4.22,-.042,7.64,6.11,white,foyer(false),.8,1);
-  const store=s===1&&a===1;
-  if(!store)for(let j=-2;j<=2;j++)f.slab(a*13.4+j*1.9,4.2,.023,.109,6.24,.21,ink);
-  for(let h of (store?[7.27]:[1.16,3.82,7.27]))f.slab(a*13.4,h,.011,7.68,.14,.23,0x706a60);
-  if(store)place231(k,f,13.4);
+  for(let j=-2;j<=2;j++)f.slab(a*13.4+j*1.9,4.2,.023,.109,6.24,.21,ink);
+  for(let h of [1.16,3.82,7.27])f.slab(a*13.4,h,.011,7.68,.14,.23,0x706a60);
   for(let i=0;i<4;i++)f.slab(a*(.91+1.38*i),3.9,-1.59,.12,.025,.12,white,k.opal)
  }
  // Slender projecting glass-and-metal canopy and the portal piers.
@@ -293,14 +395,14 @@ export function mitsubishi(scene,block,b){
  k.box(0,.126,0,84.26,.075,37.17,0xc4bbad);
  k.box(0,8.17,0,84.31,.34,37.29,0x837e75);
  for(let side of [-1,1]){
-  k.box(0,4,side*7.46,81,8,.93,0xd9d0bf,stone,8,6);
-  k.box(0,.37,side*6.96,81,.46,.17,0x6f6b60);
+  k.box(-1.9,4,side*7.46,77.2,8,.93,0xd9d0bf,stone,8,6);
+  k.box(-1.9,.37,side*6.96,77.2,.46,.17,0x6f6b60);
   for(let i=-5;i<=5;i++){
    k.box(i*6.71,4,side*6.5,1.4,8,1.27,0xdad5c9,stone,7,6);
    k.box(i*6.71,7.95,side*3.45,.21,.081,3.5,white,k.opal)
   }
   mcLane(k,side,18.65,stone);
-  mcEntrance(k,side,42.15,stone);
+  if(side===1)nakaEntrance(k);else hibiyaEntrance(k,stone);
   const end=face(k,side*42.15,0,side*half);
   const long=face(k,0,side*18.64,side===1?0:PI);
   const high=face(k,.28,side*18.64,side===1?0:PI);
@@ -355,6 +457,7 @@ function nykUpper(k,stone,top){
   const y=(8+top)*.5,w=length/count;
   k.panel(...p(0,y,-.32),length+.005,top-8,a,white,glass,count/2,14/4,0,-.29);
   if(count>1)for(let j=0;j<count;j++){
+   if(i===5&&j===0)continue; // Replaced by the south-east corner pier.
    const [u,,v]=p((j-count*.5)*w,0,-.2);
    k.box(u,4,v,1.4,8,1.4,0xe5dbcd,stone,5.6,4.8);
    k.box(u,.36,v,1.43,.46,1.43,0x625951)
@@ -447,6 +550,110 @@ function boutique(k,f){
  portals(f,0,-.33,4.06,2,0x6a6762);
  for(let i of [-1,1])f.slab(i*2.045,2.45,-.22,.15,4.71,.58,0x393729)
 }
+// South-east corner on Nakadori. Historical frontage, not a public shop
+// or a current service point. The adjacent clothing bays remain separate.
+// https://www.rasin.co.jp/blog/rolex_servicesenter/
+// https://www.rolex.com/ja-jp/watch-care-and-service/service-locator/japan/tokyo
+function nykCorner(k){
+ const f=face(k,42.5,16.97,half);
+ const slate=0x282e32,metal=0x7a7d75,brass=0xc1a269;
+ const pale=surface('nyk-east-stone',256,384,(g,w,h,r,R)=>{
+  r(0,0,w,h,'#d4d6d4');
+  for(let j=0;j<6000;j++)r(R()*w,R()*h,1.3,1.6,R()<.53?'#19324416':'#ffffff4a');
+  for(let j=0;j<3;j++){
+   r(0,j*128,w,1.45,'#676761');r(0,j*128+1.45,w,.86,'#eee')
+  }
+ },true);
+ const panel=surface('nyk-rolex-sign',896,216,(g,w,h,r,R)=>{
+  const stone=g.createLinearGradient(0,0,0,h);
+  ['#181f22','#34403f','#222d2c','#0c1716'].forEach((c,i)=>stone.addColorStop(i/3,c));
+  r(0,0,w,h,stone);
+  for(let i=0;i<4400;i++)r(R()*w,R()*h,R()*4,2,'#bfc7ba17');
+  const gold=g.createLinearGradient(0,28,0,h-23);
+  ['#bd9650','#fff0a6','#d6b96a','#9c7938'].forEach((c,i)=>gold.addColorStop(i/3,c));
+  for(const x of [100,796]){
+   g.fillStyle=gold;
+   for(let i=-2;i<=2;i++){
+    const u=x+i*25,y=44+i*i*4;
+    g.beginPath();g.moveTo(x-12+i*14,146);g.lineTo(u,y);g.lineTo(x+12+i*14,146);g.fill();
+    g.beginPath();g.arc(u,y,8,0,2*PI);g.fill()
+   }
+   g.beginPath();g.ellipse(x,148,40,13,0,0,2*PI);g.fill();
+   g.fillStyle='#1e2724';g.beginPath();g.ellipse(x,148,32,6,0,0,2*PI);g.fill()
+  }
+  g.font='bold 144px "Times New Roman",serif';g.textAlign='center';
+  g.fillStyle='#12120c';g.fillText('ROLEX',450,164,505);
+  g.fillStyle=gold;g.fillText('ROLEX',447,160,505)
+ });
+ panel.name=panel.map.name;
+ const lobby=surface('nyk-corner-light',512,512,(g,w,h,r,R)=>{
+  const bg=g.createLinearGradient(0,0,0,h);
+  ['#635943','#edd9a9','#fcf1cc','#ebd9b1','#948e7f'].forEach((c,j)=>bg.addColorStop(j/4,c));
+  r(0,0,w,h,bg);
+  for(let i=0;i<4;i++){
+   r(29+i*131,87,2,347,'#99866667');
+   r(35+i*131,52,37,4,'#fff6de')
+  }
+  r(0,421,w,20,'#8e775a');r(0,443,w,3,'#6a5437');r(0,455,w,53,'#b7b4a690');
+  for(let j=0;j<7;j++)r(j*81,0,18+R()*43,h,'#617e8623')
+ });
+ const top=surface('nyk-corner-glass',512,320,(g,w,h,r,R)=>{
+  const t=g.createLinearGradient(0,0,0,h);
+  ['#15252e','#354950','#687779','#43554d'].forEach((c,i)=>t.addColorStop(i/3,c));
+  r(0,0,w,h,t);
+  for(let j=0;j<13;j++)r(j*40,0,R()*25,h,'#c9deea0a');
+  for(let j=0;j<410;j++){
+   g.fillStyle=R()<.51?'#29401c1f':'#90b77618';g.beginPath();
+   g.ellipse(R()*w,R()*h,2+R()*6,2+R()*8,R()*PI,0,PI*2);g.fill()
+  }
+ });
+ // Stone piers frame two tall bays. Use actual openings for the lettering
+ // and keep the inset doors behind the two narrow, green-glass side lights.
+ for(const x of [-6.47,-2.17,2.17]){
+  f.slab(x,3.55,-.489,.91,6.81,1.12,white,pale,2.8,4.86);
+  f.slab(x,.26,-.43,.94,.22,1.24,0x626260)
+ }
+ for(let i of [0,-4.32]){
+  f.pane(i,5.52,-.28,3.53,2.45,white,top);
+  f.slab(i,5.52,-.21,.066,2.44,.15,slate);
+  f.slab(i,3.90,-.275,3.48,1.08,.352,slate);
+  for(let y of [3.42,4.38])f.slab(i,y,-.08,3.51,.085,.21,metal)
+ }
+ f.slab(-2.15,7.38,.02,9.63,1.03,.32,white,pale,3.36,4.86);
+ f.slab(-2.15,6.87,.06,9.65,.087,.29,0x444847);
+ f.slab(-2.15,7.93,.07,9.67,.091,.36,0x797e81);
+ f.pane(0,3.9,-.061,3.31,.795,white,panel);
+ f.pane(0,1.79,-1.42,3.49,3.31,white,lobby);
+ f.slab(0,.195,-.69,3.5,.092,1.52,0x4b4841);
+ f.slab(0,3.37,-.84,3.51,.129,1.49,slate);
+ for(const a of [-1,1]){
+  f.pane(a*1.348,1.81,-.21,.76,3.12,0x859789,top);
+  for(let x of [.96,1.72])f.slab(x*a,1.77,-.226,.07,3.22,.18,metal);
+  for(let i=0;i<=5;i++)f.slab(a*1.34,.245+i*.625,-.176,.79,.028,.09,metal);
+  f.slab(a*.936,1.78,-.596,.081,3.21,.87,slate);
+  f.slab(a*.837,1.49,-.74,.091,2.61,.11,slate);
+  f.slab(a*.123,1.44,-.59,.038,1.06,.065,brass);
+  for(let h of [.92,1.96])f.slab(a*.123,h,-.662,.042,.056,.156,brass);
+  f.slab(a*.47,3.25,-.624,.102,.04,.116,white,k.opal)
+ }
+ for(let h of [.29,2.78,3.32])f.slab(0,h,-.73,1.89,.096,.13,slate);
+ f.slab(0,1.51,-.72,.067,2.59,.087,slate);
+ f.slab(0,1.64,-.676,1.84,.023,.04,0xd5d0bd);
+ f.pane(-4.32,1.83,-.43,3.51,3.16,white,lobby);
+ for(let j=-1;j<=1;j++)f.slab(-4.32+j*1.25,1.8,-.31,.049,3.19,.18,slate);
+ f.slab(-4.32,.344,-.33,3.51,.27,.35,0x555954);
+ // Carry the lit window and its transom around the corner into the side lane.
+ const side=face(k,40.21,23.925,0);
+ side.pane(0,2.03,-.27,3.53,2.87,white,lobby);
+ side.pane(0,5.49,-.27,3.53,2.42,white,top);
+ side.slab(0,3.91,-.214,3.52,1.01,.23,slate);
+ side.slab(0,.389,-.25,3.52,.57,.31,0x535457);
+ for(let x of [-1.73,0,1.73])side.slab(x,3.63,-.193,.083,6.29,.157,slate);
+ side.slab(-1.98,3.5,-.41,.4,6.72,.72,white,pale,2.8,4.86);
+ side.slab(-.021,7.38,.016,4.78,1.03,.21,white,pale,3.36,4.86);
+ side.slab(-.021,6.87,.063,4.78,.087,.195,0x444847);
+ side.slab(-.021,7.93,.07,4.78,.091,.23,0x797e81)
+}
 function nykNorth(k,stone){
  const f=face(k,.1,-17.39,PI);
  f.pane(0,3.41,-1.92,51.3,6.79,white,foyer(true),4.9,1);
@@ -496,7 +703,7 @@ export function yusen(scene,block,b){
  west.slab(0,.59,-.84,26,1.08,.59,0xb4a493,stone,4,4);
  west.slab(0,5.21,-.88,26,.23,.6,0x685a4a);
  for(let j=-5;j<=5;j++)west.slab(j*2.13,3.45,-.96,.091,6.39,.28,0x615447);
- south.slab(0,3.38,-1.46,84.76,6.81,1.12,0xd6ccbd,stone,5.8,4.8);
+ south.slab(-.63,3.38,-1.46,83.5,6.81,1.12,0xd6ccbd,stone,5.8,4.8);
  for(let j=-4;j<=4;j++){
   const u=j*8.45;
   south.pane(u,3.26,-.86,7.45,5.12,0xc2c6c6,foyer(true),.75,1,j*.15,0);
@@ -504,10 +711,13 @@ export function yusen(scene,block,b){
   south.slab(u,.62,-.79,7.54,.28,.4,0x72665c)
  }
  for(const side of [-1,1]){
-  k.box(side*41.72,3.43,18.99,1.43,6.85,9.84,0xd5c3b4,stone,6,5);
-  k.box(side*41.72,.36,18.99,1.49,.49,9.92,0x5b514b);
+  if(side===-1){
+   k.box(-41.72,3.43,18.99,1.43,6.85,9.84,0xd5c3b4,stone,6,5);
+   k.box(-41.72,.36,18.99,1.49,.49,9.92,0x5b514b)
+  }
   k.box(side*41.72,3.43,-11.43,1.43,6.85,1.57,0xe0cab8,stone,6,5)
  }
  boutique(k,face(k,42.5,1.72,half));
+ nykCorner(k);
  k.finish()
 }

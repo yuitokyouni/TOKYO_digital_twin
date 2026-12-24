@@ -1,3 +1,5 @@
+import {chika} from './maruFrame.js';
+import {maruLinks,onNaka} from './maruLinks.js';
 // Registration of model coordinates to the PLATEAU street grid, east +x,
 // south +z. Only the tie points are constrained; spans are NOT measured.
 // See scripts/audit/underground.md for the evidence and the regression checks.
@@ -36,6 +38,14 @@ export function grid(id,x,z){
  if(id==='niju1'||id==='niju3'){
   // The two C10 doorways and B5 are on the same wall.
   const u=westX(x);
+  if(onNaka(x,z)||x>=126&&Math.abs(z+230)<=6.01){
+   if(x>=131){
+    const p=chika(x,z);
+    return [p.x,p.z]
+   }
+   const t=(x-126)/5,q=chika(131,z);
+   return [u+(q.x-westX(131))*t,westZ(z)+(q.z-westZ(z))*t]
+  }
   const branch=x>3.25&&Math.abs(Math.abs(z)-47.9)<2.2;
   return [branch?u+(x-3.25)/4.75*(streetExit(z).x-westX(8)):u,westZ(z)]
  }
@@ -80,8 +90,8 @@ export const paths=[
  west(0,[0,c10.z],[c10.x,c10.z]),west(0,[0,-47.9],[8,-47.9]),west(0,[0,47.9],[8,47.9]),
  west(1,[0,-288],[222.8,-288]),west(1,[0,336],[149,336]),
  west(1,[0,-225],[14,-225],[14,-235],[0,-235]),west(1,[14,-230],[171,-230]),
- west(1,[154,-230],[154,-234.95]),west(1,[141,-230],[141,-234.95]),west(1,[149,-230],[149,-225.05]),
- west(1,[164,-234.95],[164,-225.05]),west(1,[153,-230],[153,-225.05]),west(1,[155.45,-230],[155.45,-225.05]),
+ west(1,[154,-230],[154,-234.95]),
+ ...maruLinks('maruB1').map(p=>west(1,[p.x,-230],[p.x,p.z])),
  west(3,[0,-246],[-13,-246],[-13,-216]),west(3,[0,-43],[-13,-43],[-13,-61]),
  ['tokyoB1',1,[[-40,0],[33.75,0],[46,0]]],['tokyoB1',1,[[33.75,0],[33.75,14.5]]],
  ['tokyoB1',1,[[-11.45,-18],[0,-18],[0,0]]],

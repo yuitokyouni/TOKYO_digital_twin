@@ -66,6 +66,8 @@ function subway({x,z},room){
  if(Math.abs(x)<=3.25)return true;
  if(x<0)return Math.abs(z+246)<=7||Math.abs(z+43)<=7||
   (x>=-15&&x<=-11&&((z>=-246&&z<=-216)||(z>=-61&&z<=-43)));
+ // Marubiru Naka-dori escalator, including the north street landing.
+ if(Math.abs(x-141)<=1.96&&bounded(z,-245,-234.95))return true;
  const u=Math.abs(z+230);
  return x<=8&&Math.abs(z)>=45.8&&Math.abs(z)<=50||
   x<=11&&Math.abs(u-5)<=2.051||x>=11&&x<=18&&u<=7.051||
