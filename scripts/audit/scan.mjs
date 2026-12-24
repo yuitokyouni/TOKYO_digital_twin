@@ -1,5 +1,6 @@
 // Find street-level views for unreviewed real footprints. No remote calls.
 import {buildings,onRoad,onPaving,inside,outside} from '../../client/world/realLayout.js';
+import {routeViews} from '../../client/world/brickWay.js';
 import {undergroundViews} from '../../client/sim/access.js';
 import {views,viewHash,streetView} from '../../client/world/walkViews.js';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
@@ -16,7 +17,7 @@ for(const item of ledger){
  assert(['candidate','review','verified','deferred'].includes(status),id);
  if(status==='verified'){
   assert(item.checked&&item.views?.length,id);
-  for(const v of item.views)assert(Object.hasOwn(views,v)||Object.hasOwn(undergroundViews,v)||/^(taxi|km)(Front|Side|Rear)?$/.test(v)||item.pose&&id===v,v);
+  for(const v of item.views)assert(Object.hasOwn(views,v)||Object.hasOwn(undergroundViews,v)||Object.hasOwn(routeViews,v)||/^(taxi|km)(Front|Side|Rear)?$/.test(v)||item.pose&&id===v,v);
   done.add(id);continue
  }
  if(status==='deferred'){assert(item.checked);continue}

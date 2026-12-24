@@ -298,7 +298,7 @@ export function avenue(scene,block,baked,realStreets=null){
   sign(x+X*3.47+sin(a)*.08,7.303,z+Z*3.47+cos(a)*.08,5.92,2.036,a,boards[id])
  }
  if(realStreets){
-  realStreets(scene,{inst,block,box,pole,sign,signMat,tree,bush,shade,bench,cast,way,baked,bulbs,pavement,cyl,q,plane,painted,repeatMap,noise,rand,grassMat})
+  realStreets(scene,{inst,block,box,pole,sign,signMat,tree,bush,shade,bench,cast,way,baked,bulbs,pavement,cyl,q,plane,painted,repeatMap,noise,rand,grassMat,limb,bark,branchMaps,foliage})
  }else{
  for(let x of [-135,-45,45,135])for(let z of [-135,-45,45,135,225,315,405,495]){
   if(x===135&&(z===135||z===225)||x===-135&&z>45)continue;

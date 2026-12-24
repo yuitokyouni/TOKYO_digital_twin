@@ -1,12 +1,13 @@
 // World coordinates are local metres. The city sheet is true north up.
 // Keep the inverse tap projection and both renderers on the same transform.
+import {eastStart,eastLimit,eastContext,kkAxis} from '../world/yurakuchoLayout.js';
 import {brickWalk} from '../world/brickLayout.js';
 import {buildings,streets,doors,bearing} from '../world/realLayout.js';
 const {cos,sin,hypot,min,max,abs,round,PI}=Math;
 const W=750,H=950,scale=.474,cx=-194,cz=-120;
 const paper='#11212e',ink='#10202b',snow='#eef6f9',gold='#ffe4a6',green='#a5f3ce',blue='#aadfef';
 const family='"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",Arial,sans-serif';
-const tile={x:-646,z:-1076,w:915,h:1910,ratio:1.5};
+const tile={x:-646,z:-1076,w:1000,h:1910,ratio:1.5};
 const calloutAreas=[];
 export function pickPoint(u,v){
  const hit=calloutAreas.find(t=>u*W>=t.left&&u*W<=t.right&&v*H>=t.top&&v*H<=t.bottom);
@@ -52,6 +53,11 @@ function baseMap(){
  for(const [kind,color] of [['S','#476171'],['D','#8ca5b1'],['I','#8ca5b1'],['M','#50806a']]){
   for(const s of streets)if(kind===s.kind)fill(s,color)
  }
+ for(const b of eastContext)fill(b,'#354e61','#203542',1.45);
+ const deck=[[kkAxis(550),550],[kkAxis(844),844]];
+ line(c,deck,'#273947',23);line(c,deck,'#627481',18);
+ // The crossing street and pavements stay open beneath the old KK deck.
+ line(c,[[218,651],[245,651.5]],'#8ca5b1',11);
  const entry=new Set(Object.keys(doors));
  for(const b of buildings){
   const visit=entry.has(b.custom),station=b.custom==='station',featured=b.custom==='walk'||b.custom==='village';
@@ -71,9 +77,10 @@ function baseMap(){
   for(const a of [-1,1])dot(c,-157.7+3.9*a,140+12*j,2.1,'#70c690')
  }
  // Fade only the overscan outside the playable limits.
- for(const [x0,y0,x1,y1] of [[x,z,-575,z],[x+w,z,190,z],[x,z,x,-1000],[x,z+h,x,760]]){
+ for(const [x0,y0,x1,y1,from=z,to=z+h] of [[x,z,-575,z],[x+w,z,190,z,z,eastStart],
+  [x+w,z,eastLimit,z,eastStart],[x,z,x,-1000],[x,z+h,x,760]]){
   const fade=c.createLinearGradient(x0,y0,x1,y1);
-  fade.addColorStop(0,paper);fade.addColorStop(1,paper+'00');rect(x,z,w,h,fade)
+  fade.addColorStop(0,paper);fade.addColorStop(1,paper+'00');rect(x,from,w,to-from,fade)
  }
  return image
 }
@@ -126,6 +133,7 @@ function sheet(c,project){
  callout(-1,713,'三菱一号館美術館',-37,355,snow,20);
  callout(1,847,'東京會舘',-197,501,snow,21);
  callout(-1,799,'東京国際フォーラム',61,528,snow,20);
+ callout(-1,845,'東京交通会館 北側',189.44,655.77,snow,20);
  callout(-1,893,'有楽町駅',63,715,blue,21);
  print(c,'皇居',208,469,22,'#a5d5b9');
  print(c,'和田倉濠',247,564,18,blue);

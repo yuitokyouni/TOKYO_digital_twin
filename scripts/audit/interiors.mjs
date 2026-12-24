@@ -6,13 +6,11 @@ import {join} from 'node:path';
 import assert from 'node:assert/strict';
 import * as T from '../../client/lib/three.js';
 import {CPU} from '../../client/render/cpu.js';
-import {interior} from '../../client/world/interiors.js';
 import {platform} from '../../client/world/chiyoda.js';
 import {gates} from '../../client/sim/access.js';
 import {concourse,disposeHall} from '../../client/world/underground.js';
 import {roomLimit,crossing,roomStart,endId,actionAt,transfer,b1Floor,undergroundViews} from '../../client/sim/access.js';
 import {metroExits} from '../../client/world/nijubashi.js';
-import {doors} from '../../client/world/realLayout.js';
 const {createCanvas}=createRequire(import.meta.url)('@napi-rs/canvas');
 const out=process.argv[2]||'/tmp/indoor-audit';
 mkdirSync(out,{recursive:true});
@@ -27,9 +25,9 @@ globalThis.document={createElement:()=>{
 }};
 const W=1120,H=630;
 const pi=Math.PI;
-for(const p of [doors.maru,...metroExits.map(v=>({...v,metro:true}))]){
+for(const p of metroExits.map(v=>({...v,metro:true}))){
  const scene=new T.Scene(),blocks=[],block=(x,z,w,d)=>blocks.push({x,z,w:w/2,d:d/2});
- if(p.metro)concourse(scene,block);else interior(scene,block,'maru');
+ concourse(scene,block);
  const {x,z,yaw}=roomStart(p);
  const step={x:p.x,z:p.z};
  for(let j=0;j<80;j++){
@@ -38,7 +36,7 @@ for(const p of [doors.maru,...metroExits.map(v=>({...v,metro:true}))]){
   Object.assign(step,{x:nx,z:nz});assert(j<79)
  }
  const sign=Math.sign(z);
- const path=p.metro?[[x,z],[x,-z],[7.14,-sign*47.9]]:[[x,z],[0,-6],[-4,-6],[-4,7],[0,8.3],[0,11.1]];
+ const path=[[x,z],[x,-z],[7.14,-sign*47.9]];
  let prev={},didExit=false;
  for(let i=1;i<path.length;i++){
   const [a,b]=path[i-1],[u,v]=path[i],N=Math.ceil(20*Math.hypot(u-a,v-b));
@@ -67,6 +65,11 @@ for(const p of [doors.maru,...metroExits.map(v=>({...v,metro:true}))]){
     }
    }
   }
+  for(const x of [-.5,.55,1.45]){
+   sample([[x,-396],[x,348]]);
+   sample([[x,-288],[222.85,-288]]);
+   sample([[x,336],[146.7,336]])
+  }
   for(const v of [-225,-235]){
    const path=[[1.18,47.7],[1.18,v],[14,v],[14,-230],[169.65,-230]];
    sample(path);sample(path.reverse())
@@ -86,16 +89,17 @@ for(const p of [doors.maru,...metroExits.map(v=>({...v,metro:true}))]){
   }
   console.log('Extended B1',count,'samples clear')
  }
- const can=createCanvas(W,H),ren=new CPU(can),cam=new T.PerspectiveCamera(57,W/H,.11,660);
+ const can=createCanvas(W,H),ren=new CPU(can,540000),cam=new T.PerspectiveCamera(57,W/H,.11,660);
  ren.setPixelRatio(1);ren.setSize(W,H);ren.capture(scene);
- for(const [name,a,b,angle,pitch] of p.metro?
+ for(const [name,a,b,angle,pitch] of
    [['start',x,z,yaw,-.02],['turn',0,-sign*38,yaw,.02],['exit',1.07,-sign*47.86,pi/2,.02],['wall',-.75,sign*17.63,sign*pi/2,-.04],
    ...(p.id==='niju3'?[['gate',1.15,-246,-pi/2,.005],['outbound',-10,-245.6,pi/2,0],['steps',-13,-236,pi,-.095],
     ['hall',.55,-193,pi,-.02],['gallery',.65,-188,pi,-.02],['north',.33,-136,0,.014],['forkA',-1.62,-225,pi/2,.045],['forkB',-.3,-235,pi/2,.02],
     ['landing',8,-225,pi/2,0],['entrance',12.11,-230,pi/2,0],['lawson',19,-231.4,2.03,.03],
+    ['mcDoor',20,-228.9,.744,0],['jackpot',96,-231.66,2.22,0],
+    ['mcReturn',29,-230,-1.19,0],['jpReturn',104,-230,-2.12,0],['maruJR',154,-228,0,0],
     ['mc',30,-229.65,pi/2,0],['east',94,-229.8,pi/2,0],['west',119,-230,-pi/2,0],
-    ['maruB',129.1,-230,pi/2,0],['maruUp',164.25,-230,pi/2,0],['reverse',15.4,-232,-pi/2,0]]:[])]:
-   [['start',x,z,yaw,.052],['exit',0,5,pi,.09],['link',-8.92,-.3,-pi/2,.021]]){
+    ['maruB',129.1,-230,pi/2,0],['maruUp',164.25,-230,pi/2,0],['reverse',15.4,-232,-pi/2,0]]:[])]){
   cam.position.set(a,1.65+(p.metro?b1Floor(a,b):0),b);cam.rotation.set(pitch,-angle,0,'YXZ');cam.updateMatrixWorld();ren.render(scene,cam);
   writeFileSync(join(out,p.id+'-'+name+'.jpg'),can.toBuffer('image/jpeg',94))
  }
@@ -133,7 +137,7 @@ for(const x of [-16,-10.2]){
  }
 }
 console.log('Walk samples',tests,'blocks',blocks.length,'meshes',scene.children[0].children.length,'tris',scene.children[0].children.reduce((t,m)=>t+m.geometry.index.array.length/3,0))
-const can=createCanvas(W,H),ren=new CPU(can),cam=new T.PerspectiveCamera(57,W/H,.11,660);
+const can=createCanvas(W,H),ren=new CPU(can,540000),cam=new T.PerspectiveCamera(57,W/H,.11,660);
 ren.setPixelRatio(1);ren.setSize(W,H);console.time('capture');ren.capture(scene);console.timeEnd('capture');
 for(const [name,a,b,angle,pitch] of [
  ['start',-16.2,-210,pi-.12,-.02],['seats',-11.8,-205.4,pi+.59,.02],['up',-13,-211,0,.035],['down',-13,-213.85,pi,-.02],['south',-13,-63.15,0,-.02],['southup',-13,-64,pi,.02],['wall',-15.6,-209.5,-pi/2,-.1],['void',-13,-197,pi,.22],['n',-9.8,-193,-.07,-.02],['r',-16.13,-191.44,1.84,.23],['end',-9.8,-238,-.12,-.02]]){

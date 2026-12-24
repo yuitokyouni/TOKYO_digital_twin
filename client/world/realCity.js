@@ -1,5 +1,8 @@
+import {kotsuKaikan,yurakucho} from './yurakucho.js';
+import {kitte} from './kitte.js';
+import {sideEntrances} from './sideEntrances.js';
 import * as T from '../lib/three.js';
-import {marunouchi} from './marunouchi.js';
+import {marunouchi,facadeTools} from './marunouchi.js';
 import {hotel} from './hotels.js';
 import {nijubashi} from './nijubashi.js';
 import {meiji} from './meiji.js';
@@ -22,13 +25,27 @@ import {financial} from './financial.js';
 import {sankei} from './sankei.js';
 import {yomiuri} from './yomiuri.js';
 import {tokyoKaikan} from './tokyoKaikan.js';
-import {buildings,forumBridgeIds} from './realLayout.js';
+import {tokioWorks} from './tokioWorks.js';
+import {urbanNet} from './urbanNet.js';
+import {buildings,marineSite,urbanTower,urbanScreen,forumBridgeIds,southCanopy,onRoad} from './realLayout.js';
+
+// Shared by the production scene and the sign visibility audit.
+export const lots=[
+  ['maru',-49,56,1.53,1.84,1,1.49],
+  ['shin',-47,-119.5,1.48,1.94,1,1.49],
+  ['museum',-36.5,353,.89,.84,0,1],
+  ['forum',114,524,1.34,3.89,1,1.28],
+  ['palace',-374,-268,1.61,1.13,-1,1.37],
+  ['hoshinoya',-124,-689,.541,1.14,1,1.16]
+];
 
 // The walkable landmarks retain their hand-modelled entrances. Align each
 // local facade with its measured parcel. The source rings remain on the map.
 export function realCity(scene,block,low){
  const exteriors=new Map([
   [brickId,brickSquare],
+  [marineSite.id,tokioWorks],[urbanTower,urbanNet],[urbanScreen,urbanNet],
+  ['bldg_ecdcca3c-022a-49d1-a79a-85627df7754d',kotsuKaikan],
   ['bldg_29ca007f-3bd3-47e3-b095-01327f59a843',jaKeidanren],
   ['bldg_1e9efa0d-2c7c-482b-875c-9f78eb9b52d9',parkEast],
   ['bldg_2990b54b-2ad4-4cd5-b928-5527bc049def',worksite],
@@ -54,7 +71,7 @@ export function realCity(scene,block,low){
   const feature=buildings.find(b=>b.id===id);
   if(feature)draw(scene,block,feature)
  }
- const base=buildings.filter(b=>!b.custom&&!exteriors.has(b.id)&&!forumBridgeIds.has(b.id)&&b.id!=='bldg_8549e3e7-9619-49c2-9d3c-88d63fab4629').map(streetBase);
+ const base=buildings.filter(b=>!b.custom&&b.id!==southCanopy&&!exteriors.has(b.id)&&!forumBridgeIds.has(b.id)&&b.id!=='bldg_8549e3e7-9619-49c2-9d3c-88d63fab4629').map(streetBase);
  const park=base.find(b=>b.id==='bldg_884a45d1-dbd4-405f-9cdf-b7e04ad964f5');
  if(park)parkBuilding(scene,block,park);
  const gate=base.find(b=>b.id==='bldg_768ebcc0-2ca0-4148-a614-00d29b3449db');
@@ -65,19 +82,12 @@ export function realCity(scene,block,low){
  industrialClub(scene,block);
  skyline(scene,base,materials);
  tokiaFins(scene,block);
+ yurakucho(scene,block);
  // A long roof crosses the street over the railway. Keep the road open underneath.
  const bridge=new T.Group();bridge.position.y=6;
  plateauTowers(bridge,buildings.filter(b=>b.custom==='overpass').map(b=>({...b,h:b.h-6,far:true})),low,materials);
  scene.add(bridge);
- for(const [id,x,z,sx,sz,turn,sy] of [
-  ['maru',-49,56,1.53,1.84,1,1.49],
-  ['shin',-47,-119.5,1.48,1.94,1,1.49],
-  ['kitte',66,174,1.91,1.64,2,1.71],
-  ['museum',-36.5,353,.89,.84,0,1],
-  ['forum',114,524,1.34,3.89,1,1.28],
-  ['palace',-374,-268,1.61,1.13,-1,1.37],
-  ['hoshinoya',-124,-689,.541,1.14,1,1.16]
- ]){
+ for(const [id,x,z,sx,sz,turn,sy] of lots){
   const group=new T.Group();group.scale.set(sx,sy,sz);group.position.set(x,0,z);
   const register=(u,v,w,h)=>block(x+u*sx,z+v*sz,w*sx,h*sz);
   const build=id==='palace'||id==='hoshinoya'?hotel:marunouchi;
@@ -85,5 +95,33 @@ export function realCity(scene,block,low){
  }
  meiji(scene,block,'village',-164.5,313,87,120);
  meiji(scene,block,'walk',-161.5,182,89,104);
+ stationCanopy(scene,block,buildings.find(b=>b.id===southCanopy));
+ kitte(scene,block,buildings.find(b=>b.custom==='kitte'));
+ sideEntrances(scene,block);
  nijubashi(scene,block)
+}
+
+// Sheltered pedestrian/taxi approach. See JRE Media 2458 and
+// https://www.tokyo-tc.or.jp/news/driver/000084/ . Posts are indicative.
+function stationCanopy(scene,block,{p,h}){
+ const {box,beam,quad,finish,solid}=facadeTools(scene,block,'丸の内南口 上屋',0,0,0);
+ const slab=(i,y)=>[p[i][0],y,p[i][1]];
+ for(const [i,j,k] of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[])){
+  quad(slab(i,h),slab(k,h),slab(j,h),slab(i,h),0x606363);
+  quad(slab(i,h-.29),slab(j,h-.29),slab(k,h-.29),slab(i,h-.29),0xd4d5d0)
+ }
+ for(let i=0;i<p.length;i++){
+  const j=(i+1)%p.length;
+  quad(slab(i,h-.29),slab(i,h),slab(j,h),slab(j,h-.29),0x454847);
+  beam(slab(i,h-.29),slab(j,h-.29),.085,0x999995)
+ }
+ for(const [x,z] of [[92,13],[104,13],[112.45,17],[112,27],[111.5,36],[111,44],[106,53],[100.8,58],[90,67.4],[99,67],[106.5,67],[99,77],[106,77],[104.5,88],[112.8,90],[115.7,95]]){
+  if(onRoad(x,z))continue;
+  solid(x,z,.31,.31);
+  box(x,2.45,z,.26,4.89,.26,0x737673);
+  box(x,.32,z,.314,.64,.314,0x454846);
+  box(x,4.72,z,.49,.4,.49,0x545651)
+ }
+ for(const [x,z] of [[103.3,60],[103.3,68],[103.3,76],[103.3,84],[110.2,90],[114.7,94]])box(x,4.87,z,3.53,.06,.12,0xfff6d8);
+ finish()
 }

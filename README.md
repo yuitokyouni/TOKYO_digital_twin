@@ -3,18 +3,41 @@
 東京駅周辺の歩行者向け3D街歩き。国土交通省 Project PLATEAU の千代田区2025年度版の建物・道路を利用する。外装、店舗、内装には推定を含む。現在地は仮想空間の座標で、実際のGPSやライブ交通は使用しない。WebGL 2 が使えない環境では Canvas 2D で描画する。
 
 - 地名かメニューから地図を開く。地図タップで近くの歩道に移り、同じ向きのリンクをコピーできる。ストリートビューは別画面で近くの撮影位置を開く。
-- 方向キーまたは WASD、Q・E か横ドラッグ、スマートフォンではスティックと横スワイプを使う。上下操作は既定で固定。C で目線と2種の追従視点を切り替える。F または画面の入口ボタンで4施設の1階に出入りできる。
-- #club は日本工業倶楽部会館、#otemachi は大手町ビル、#forum は東京国際フォーラム、#kaikan は東京會舘、#fire は丸の内消防署、#taxi は行幸通り。#meiji は明治安田ヴィレッジの北口で、#startup と #escalator はその右手、北側のX字エスカレーターは #escalatorside、通路を直進した位置が #passage。#atrium はガラス屋根の東西アトリウム、#express は仲通りから左手にある3F直通。ヴィレッジの上階・地下は未実装。
+- 方向キーまたは WASD、Q・E か横ドラッグ、スマートフォンではスティックと横スワイプを使う。上下ドラッグか I・K で見上げ・見下ろし、H で水平に戻す。上下方向の反転・固定、視野と速度はメニューで選択。既定は 3.45 m/s、Shift を押す間は 6.4 m/s。C で目線と2種の追従視点を切り替える。F または画面の入口ボタンで4施設の1階に出入りできる。
+- #club は日本工業倶楽部会館、#otemachi は大手町ビル、#forum は東京国際フォーラム、#kaikan は東京會舘、#fire は丸の内消防署、#taxi は行幸通り。#meiji は明治安田ヴィレッジの北口で、#startup と #escalator はその右手、北側のX字エスカレーターは #escalatorside、通路を直進した位置が #passage。#atrium はガラス屋根の東西アトリウム、#express は仲通りから左手にある3F直通。B2の通り抜けは #yasudaDoor から。北口の1階から上階や地下への乗り継ぎは未実装。
 - #station は東京駅、#nakadori は丸の内仲通りビル、#walk は丸仲WALK、#forest は大手町の森、#garden は三菱一号館美術館の中庭。#kitte、#maru、#palace、#hoshinoya は玄関前で、末尾に -lobby を付けると1階を開く。
 - #villageWest は日比谷通り側、#seimeikan は明治生命館、#atriumReverse は西口方向、#moatFront は皇居の石垣。#brick はブリックスクエアの時計、#glassPlaza は国際フォーラムのガラス棟。#kaneko は仲通りビルの店頭。
-- #maruNear は東京駅側から丸ビルに向く。前進して館内へ入り、後退で戻れる。#niju3 と #niju1 は二重橋前駅の3・1番出口。階段前で歩くか F を押すと、地下通路へ切り替わる。#niju3-lobby から南端まで進むと1番出口に出られる。地下は概略の再現で、現地の案内には使えない。
+- #maruNear は東京駅側から丸ビルに向く。前進して館内へ入り、後退で戻れる。#niju3 と #niju1 は二重橋前駅の3・1番出口。階段前で歩くか F を押すと、地下通路へ切り替わる。#niju3-lobby から南へ進み、黄色の1番出口案内を東に曲がると地上に戻れる。地下は概略の再現で、現地の案内には使えない。
 - #niju5 から5a・5bの階段を経由し、三菱商事ビル地下の #mcB1、丸ビル地下の #maruB1、丸ビル1階へ進める。#nijuHall は改札外。#nijuGate と #nijuSouthGate の改札から階段に進むと #nijuPlatform のホーム階へ移れる。列車の運行はない。
 - #mcHibiya と #mc231a は三菱商事ビルの西と東、#nykHibiya は郵船ビル、#parkSouthEast は丸の内パークビル、#tokiaWide は東京ビル西側。#finAvenue は大手町仲通りの金融街、#parkDoor は大手町パークビル、#oneForest は三井物産ビルと Otemachi One の西庭。
 - [大丸有の建物一覧](client/buildings.html) は起動後の /buildings.html で開く。初期表示は個別外観が未完の物件。名称や住所で絞り込み、対応する地物と資料を確認できる。建物一覧と収録した PLATEAU 全地物の2種類の CSV を出力できる。
 
+## 東京駅を歩く
+
+- #stationDoor のアーチを東へ進むと #southDome。南改札へ進んでボタンか F を押すと #jrSouth の南通路。JR各ホームへは上がれない。ドームの西側に戻り左右で駅前、直進で地下へ。
+- #tokyoSouth は動輪の広場。北で #tokyoB1 の丸の内地下中央口、西で丸ノ内線の #tokyoMetro、丸ビル方面へ。南へ下り、右手の出口12を過ぎて #artReturn で左折すると #keiyoGate。京葉線は #keiyoB3、#keiyoB4 まで。
+- #kitteSide は旧郵便局の斜めの面、#stationEnd は反対の歩道から見る駅舎、#hatobus は営業所とバス。#tokiaRail と #jpMorgan は東京ビルの東面。会社への受付経路は未確認。
+- #maruWest と #maruSouth の地上入口は #maru-lobby へ。吹き抜けの #maruCube から #maruF2 の踊り場で横に乗り継いで #maru3 に上がれる。#maruDown と #maruStairs はB1へ。#maruJR から東京駅、#mcDoor と #jackpot は二重橋前へ続く通路沿い。
+- 「視点をコピー」で屋内の階、現在地、向きを含むリンクを共有できる。南部の連絡通路は階段を歩いて上下する。駅や館の一部では場面が切り替わる。距離、改札の配置、通行規制や開放時間は現地の案内を優先。
+
+## 京葉地下丸の内口から歩く
+
+- #keiyoOut で改札を背にしたとき、左が4番の東京国際フォーラム（#forumB1、地上は #forumSteps）、すぐ右が11番の東京ビル TOKIA方面（#tokiaLink、地上は #tokia11）。旧リンク #tokia7 も互換性のため11番方面の同じ視点を開く。
+- 明治安田方面へは正面に進み、#artRoad の分岐で右折する。#parkTurn で左の赤レンガの出口12から上がり、スターバックスの先で左、すぐ右へ。ローソンとまんてん鮨を右に見て、突き当たりを右折。#parkDown から下り、#parkLanding で左に曲がると #yasudaDoor を経て二重橋前駅3番側に出る。
+- 逆に明治安田から #parkFork へ戻ると、左が出口12、右の下りが新東京ビル・丸の内二重橋ビル方面。#babasaki で京葉線は左。直進して上がり、#shinTokyo で右折して仲通りの下を抜けると #nijuSquare。#nijuLift のEV前から #nijuB5 を下ると日比谷通りの駅通路（#nijuB5Metro）に出る。B5は出口番号。EVの乗降と各社の受付までは再現していない。
+- 地下の案内図では建物の輪郭に通路と現在地を重ねる。「周辺を拡大」「地下全体を見る」「標準に戻す」の順に切り替えられる。階や進行方向はモデル上のもの。現地の通行可否と所要時間は保証しない。
+
+## 丸ビルと地下通路
+
+- #maruBeams はビームス ハウスと階段。#maruSteps から前進するとB1を経て #maruB2 の階段ホールへ。#maruInner の奥に #maruEscalator と #maruOffice がある。店舗内の専用設備や4F以上、駐車場内は再現していない。
+- 丸ビル1〜3階と二重橋前駅からの改札外通路ではメニューを開くと現在地の案内図を表示。ボタンで地上図へ切り替えられる。
+- #nijuHall から北は #otemachiMita、途中の #niju7 で東へ階段を上がると #gyoko を通り #tokyoB1 に合流する。南へ進むと #hibiyaMita、手前を東へ曲がると #yurakuchoY の改札前。戻りも徒歩で通れる。駅間距離、階段・階層、地下接続部は概略。
+- #yurakuchoEast、#kotsuGarage、#yurakuchoOverpass は東京交通会館北側から外堀通りへの経路。
+- #maruRoad と #forestRoad は屋外画像の座標と方位に合わせた比較位置。撮影点と建物のずれが残るため、正面を見るには #maruFacing を使用。該当区域の外部リンクは撮影年月と方位を表示し、近傍の屋内へ移らないようパノラマIDだけを指定。画像が開けなければ併記した地図を利用する。
+
 ## 開発と検証
 
-Node.js 24 を使う。npm run dev は開発用で、本番の保存データとは分離されている。npm test で地図・経路・人物・歩行カメラ・保存APIの検査、npm run build と npm run validate で配信物の生成と検査を行う。外観の比較と修正の手順は [scripts/audit](scripts/audit/README.md)、地理データの加工と出典は [scripts/plateau](scripts/plateau/README.md) を参照。
+Node.js 24 を使う。npm run dev は開発用で、本番の保存データとは分離されている。npm test で地図・経路・人物・歩行カメラ・保存APIの検査、npm run build と npm run validate で配信物の生成と検査を行う。外観の比較と修正の手順は [scripts/audit](scripts/audit/README.md)、地下の曲がり角と階移動の照合は [地下動線の手順書](scripts/audit/underground.md)、地理データの加工と出典は [scripts/plateau](scripts/plateau/README.md) を参照。
 
 | 場所 | 担当 |
 | --- | --- |
@@ -23,6 +46,8 @@ Node.js 24 を使う。npm run dev は開発用で、本番の保存データと
 | client/world/realCity.js、plateauTowers.js | 建物の統合と専用の外観 |
 | client/world/avenue.js、realStreets.js | 舗装、街路樹、信号、街路標識 |
 | client/world/interiors.js | 4施設の1階と家具の衝突 |
+| client/world/southFrame.js、southDistrict.js | 地下南部の共通座標、床の高さ、出入口と歩行範囲 |
+| client/sim/undergroundAtlas.js、client/ui/parkMap.js | 地下の位置・方位を街区に合わせ、案内図を描画 |
 | client/sim/realTraffic.js | 通過車両、歩行者、交差点 |
 | client/ui/realnav.js | 北を上にした地図とタップ選択 |
 | client/render/cpu.js | WebGL 2 非対応時の描画 |

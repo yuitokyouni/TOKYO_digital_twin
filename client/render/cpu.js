@@ -3,7 +3,7 @@
 import * as T from '../lib/three.js';
 const {abs,min,max,ceil,floor,hypot,sqrt}=Math;
 const pack=(r,g,b)=>0xff000000|min(255,r)|(min(255,g)<<8)|(min(255,b)<<16);
-function mipmap(map){
+function mipmap(map,limit){
  if(!map?.image?.getContext)return null;
  // Read the canvas once. Downsample directly into packed RGBA levels,
  // without creating and reading back a new drawing surface for every mip.
@@ -11,7 +11,7 @@ function mipmap(map){
  let px=new Uint32Array(map.image.getContext('2d').getImageData(0,0,w,h).data.buffer);
  const levels=[];
  while(w>=32&&h>=32){
-  if(w*h<3600000)levels.push({w,h,px});
+  if(w*h<=limit||w<64||h<64)levels.push({w,h,px});
   if(w<64||h<64)break;
   const u=w>>1,v=h>>1,next=new Uint32Array(u*v);
   for(let y=0;y<v;y++){
@@ -28,24 +28,41 @@ function mipmap(map){
  return levels.length?levels:null
 }
 export class CPU{
- constructor(canvas){
+ constructor(canvas,maxTexels=3600000){
+  this.maxTexels=maxTexels;
   this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});this.shadowMap={};
-  this.mips=new Map();this.mat=new Map();this.objects=[];this.static=new Set();this.frustum=new T.Frustum();this.vp=new T.Matrix4();this.mv=new T.Matrix4();
+  this.images=new WeakMap();this.mips=new Map();this.mat=new Map();this.objects=[];this.static=new Set();this.frustum=new T.Frustum();this.vp=new T.Matrix4();this.mv=new T.Matrix4();
   this.vec=new T.Vector3();this.test=new T.Sphere();this.matrix=new T.Matrix4();
   this.cacheKey='';this.sky=null;
  }
  setPixelRatio(s){this.s=s}
  setSize(w,h){
-  this.w=this.canvas.width=roundSize(w*this.s);this.h=this.canvas.height=roundSize(h*this.s);
+  const width=roundSize(w*this.s),height=roundSize(h*this.s);
+  if(this.w===width&&this.h===height&&this.canvas.width===width&&this.canvas.height===height){
+   this.cacheKey='';return
+  }
+  this.w=this.canvas.width=width;this.h=this.canvas.height=height;
   this.image=this.ctx.createImageData(this.w,this.h);this.rgba=new Uint32Array(this.image.data.buffer);
   this.depth=new Float32Array(this.w*this.h);this.savedZ=new Float32Array(this.depth.length);
   this.saved=new Uint32Array(this.depth.length);this.cacheKey=''
  }
  setClearColor(){}
+ // A texture clone can reuse its canvas with different UV transforms.
+ // Pack pixels once per source, releasing the full-size backing canvas
+ // immediately instead of holding every source until the city is complete.
+ pixels(map){
+  const image=map?.image;
+  if(!image?.getContext)return null;
+  if(!this.images.has(image)){
+   this.images.set(image,mipmap(map,this.maxTexels));
+   if(this.capturing){image.width=1;image.height=1}
+  }
+  return this.images.get(image)
+ }
  surface(m){
   let t=this.mat.get(m);
   if(!t){
-   if(m.map&&!this.mips.has(m.map))this.mips.set(m.map,mipmap(m.map));
+   if(m.map&&!this.mips.has(m.map))this.mips.set(m.map,this.pixels(m.map));
    const tex=this.mips.get(m.map)||null;
    t={m,tex,cut:m.alphaTest*255,reflect:m.name==='Curtain walls'||m.name==='Lobbies',shade:!m.isMeshBasicMaterial,alpha:m.transparent?m.opacity:1,face:m.side===T.FrontSide};
    this.mat.set(m,t)
@@ -53,13 +70,13 @@ export class CPU{
   return t
  }
  capture(scene){
-  scene.updateMatrixWorld(true);
+  this.capturing=true;scene.updateMatrixWorld(true);
   const p0=new T.Vector3(),p1=new T.Vector3(),p2=new T.Vector3(),mx=new T.Matrix4(),N=new T.Vector3(),E=new T.Vector3(),C=new T.Color();
   this.static=new Set(scene.children);
   scene.traverse(o=>{
    if(!o.isMesh)return;
    if(o.geometry.type==='SphereGeometry'){this.sky=this.surface(o.material).tex?.[0];return}
-   if(o.material.userData?.skyline&&!this.skyline)this.skyline=mipmap(o.material.userData.skyline)[0];
+   if(o.material.userData?.skyline&&!this.skyline)this.skyline=this.pixels(o.material.userData.skyline)?.[0];
    const s=this.surface(o.material),g=o.geometry,idx=g.index?.array,attr=g.attributes,pos=attr.position,uv=attr.uv,col=attr.color,n=idx?idx.length:pos.count,m=o.material,tex=m.map;
    let mats=new Map();
    const instances=o.isInstancedMesh?o.count:1;
@@ -98,9 +115,7 @@ export class CPU{
     this.objects.push(set)
    }
   })
-  // Static CPU rendering no longer needs the source canvases once all
-  // shared maps have been read, including any texture clones.
-  for(const t of this.mips.keys())if(t.image?.getContext)t.image.width=t.image.height=1;
+  this.capturing=false;
   this.objects.sort((a,b)=>(a.s.m.transparent?1:0)-(b.s.m.transparent?1:0));
  }
  skyFill(cam){

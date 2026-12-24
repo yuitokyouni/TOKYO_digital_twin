@@ -3,6 +3,7 @@
 // https://office.mec.co.jp/storage/buildings/011417/exterior/011417_exterior_01_org_a.jpg
 // https://office.mec.co.jp/storage/buildings/011418/exterior/011418_exterior_01_org_a.jpg
 import {surface,facadeTools} from './marunouchi.js';
+import {tokyoRail} from './tokia.js';
 
 export function officeSkin(name){
  return surface('daimyo-'+name,768,768,(g,w,h,r,R)=>{
@@ -42,6 +43,7 @@ export function officeSkin(name){
  })
 }
 export function tokiaFins(scene,block){
+ tokyoRail(scene,block);
  const {box,finish}=facadeTools(scene,block,'東京ビル 西側ファサード',96.84,251.49,-.01524);
  const steel=0xe7e9df,shade=0x8899a0;
  // Looking east from Daimyo-koji. A recess with horizontal grilles

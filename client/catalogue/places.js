@@ -28,7 +28,7 @@ export const places=[
  {"name": "大成大手町ビル", "address": "大手町2-1-1", "source": "https://www.h1t-web.com/offices/business-hour.html", "note": "旧大手町野村ビル。日清生命館の外壁を残す角。別館を除く。", "ids": ["bldg_af23d6c8-ba9a-41f2-acc5-a7ab9171003b"], "status": "共通外観"},
  {"name": "大手町野村ビル別館（旧称）", "address": "大手町2-1-1", "source": "https://www.kaikan.co.jp/xxi/images/LEVELXXImap.pdf#page=1", "note": "案内図では旧大手町野村ビルの北に別館。現名称と独立の住居表示は未確認。", "ids": ["bldg_b040b4a2-9dd9-44c3-82d3-14887e7a15d4"], "status": "共通外観"},
  {"name": "新大手町ビル", "address": "大手町2-2-1", "source": "https://office.mec.co.jp/search/detail/011505", "note": "永代通り沿い。大手町ビルと別。", "ids": ["bldg_5c9113b3-0834-475a-909f-9bc0a3f6908e"], "status": "共通外観"},
- {"name": "アーバンネット大手町ビル", "address": "大手町2-2-2", "source": "https://www.ntt-uvs.com/office/post_7/", "note": "新大手町ビル北側。東京會舘の案内図も参照。", "ids": ["bldg_884ff5a5-9ab1-4376-866d-9402ed0984e4"], "status": "共通外観"},
+ {"name": "アーバンネット大手町ビル", "address": "大手町2-2-2", "source": "https://www.nttud.co.jp/business/office/detail/id/69.html", "note": "新大手町ビル北側。斜めの正面と低層の三角格子。高さと割付は推定。", "ids": ["bldg_884ff5a5-9ab1-4376-866d-9402ed0984e4","bldg_cb683519-d257-406b-9ad6-b7dabfd84833"], "status": "個別外観", "view": "urban"},
  {"name": "NTTデータ大手町ビル", "address": "大手町2-2-2", "source": "https://bb-building.net/tokyo/deta/1265.html", "note": "アーバンネット大手町ビル東側、線路沿いの北棟と推定。", "ids": ["bldg_257f8f26-3a5f-4a66-b849-f70c4097a4b1"], "status": "共通外観"},
  {"name": "NTT丸の内ビル", "address": "大手町2-2-2", "source": "https://bb-building.net/tokyo/deta/1267.html", "note": "アーバンネット大手町ビル東側、線路沿いの南棟と推定。", "ids": ["bldg_5093db36-ddf1-4da1-b737-42c8bb9b0b27"], "status": "共通外観"},
  {"name": "大手町プレイス ウエストタワー", "address": "大手町2-3-1", "source": "https://www.nttceng.com/corporation/access/", "note": "日本郵政・大手町郵便局のある西側。", "ids": ["bldg_c27301f2-1449-435b-bfae-86905c52cb5a"], "status": "共通外観"},
@@ -47,7 +47,7 @@ export const places=[
  {"name": "パレスホテル東京", "address": "丸の内1-1-1", "ids": ["bldg_94b304c9-867e-4a83-8f39-11bd5dbf993e"], "source": "https://www.palacehoteltokyo.com/destination/access/", "note": "オフィス棟と区別。", "status": "個別外観", "view": "palace"},
  {"name": "三井住友銀行本店ビルディング", "address": "丸の内1-1-2", "ids": ["bldg_a2708565-6f73-4e20-a44e-8d766386f30e"], "source": "https://www2.smbc.co.jp/smbccp/access/", "note": "日比谷通りの西側。東館は向かい。", "status": "共通外観"},
  {"name": "日本生命丸の内ガーデンタワー", "address": "丸の内1-1-3", "ids": ["bldg_1a80f7fe-422c-4890-97bc-318e0d3b402e"], "source": "https://n-building.com/wp-content/uploads/2025/05/bosyu_building_1f_retail.pdf#page=1", "note": "本店ビルの南隣。", "status": "共通外観"},
- {"name": "東京海上グループ新本店ビル建替地", "address": "丸の内1-2-1", "ids": ["bldg_3de83faa-99f4-488f-86e1-3e2d4bcdbc9d", "bldg_9ba22ce3-e90b-4715-a5f6-fd19d84f990d"], "source": "https://www.tokiomarine-nichido.co.jp/company/release/pdf/220801_01.pdf#page=3", "note": "旧本館と新館の輪郭が残る。新棟の完成形を現況と扱わない。", "status": "建替・計画"},
+ {"name": "東京海上グループ新本店ビル建替地", "address": "丸の内1-2-1", "ids": ["bldg_3de83faa-99f4-488f-86e1-3e2d4bcdbc9d", "bldg_9ba22ce3-e90b-4715-a5f6-fd19d84f990d"], "source": "https://www.tokiomarine-nichido.co.jp/company/news/shinhonten.html", "note": "旧本館・新館の跡地。2026年12月の施工状況を参考に、仮囲いと建設中の一棟を概略で再現。地物IDは建替前。", "view": "tokioWorks", "status": "建替・計画"},
  {"name": "銀行会館", "address": "丸の内1-3-1", "ids": ["bldg_82614497-68fa-406f-bdb3-57122df77ceb"], "source": "https://www.zenginkyo.or.jp/news/2021/n020501/", "note": "みずほ丸の内タワーと共通の地物。", "status": "共通外観"},
  {"name": "三井住友銀行東館", "address": "丸の内1-3-2", "ids": ["bldg_b325487b-5b82-479f-8d92-a81a5e6407dc"], "source": "https://www.kankyo.metro.tokyo.lg.jp/documents/d/kankyo/sumitomo_mitsui_banking_east_tower#page=1", "note": "ライジング・スクエアを含む。", "status": "共通外観"},
  {"name": "みずほ丸の内タワー", "address": "丸の内1-3-3", "ids": ["bldg_82614497-68fa-406f-bdb3-57122df77ceb"], "source": "https://www.mizuho-fg.co.jp/company/info/map/marunouchi.html", "note": "銀行会館と共通の地物。", "status": "共通外観"},
@@ -55,7 +55,7 @@ export const places=[
  {"name": "丸の内永楽ビルディング", "address": "丸の内1-4-1", "ids": ["bldg_32ba8db3-4a5a-4eab-9b6a-a095bcdd165b"], "source": "https://office.mec.co.jp/search/detail/011415/", "note": "iiyo!!の入る棟。", "status": "共通外観"},
  {"name": "三菱UFJ信託銀行本店ビル", "address": "丸の内1-4-5", "ids": ["bldg_f3aeec04-0e48-41fa-a01e-ff6613d29879"], "source": "https://office.mec.co.jp/search/detail/011411/", "note": "日本工業倶楽部会館と共通の地物。高層側を別途確認。", "status": "一部のみ"},
  {"name": "日本工業倶楽部会館", "address": "丸の内1-4-6", "ids": ["bldg_f3aeec04-0e48-41fa-a01e-ff6613d29879"], "source": "https://www.kogyoclub.or.jp/access/", "note": "三菱UFJ信託銀行本店ビルと共通の地物。", "status": "個別外観", "view": "club"},
- {"name": "新丸の内ビルディング", "address": "丸の内1-5-1", "ids": ["bldg_104b6adf-6a30-41d4-9bdc-dc866513368e"], "source": "https://office.mec.co.jp/search/detail/011402", "note": "新丸ビル。", "status": "個別外観"},
+ {"name": "新丸の内ビルディング", "address": "丸の内1-5-1", "ids": ["bldg_104b6adf-6a30-41d4-9bdc-dc866513368e"], "source": "https://office.mec.co.jp/search/detail/011402", "note": "新丸ビル。東西はパサージュ入口。館名板の意匠と位置は推定。", "status": "個別外観", "view": "shinEast"},
  {"name": "丸の内センタービルディング", "address": "丸の内1-6-1", "ids": ["bldg_b4bc92ce-65d1-4697-8d87-368cacf1af2b"], "source": "https://www.chuo-nittochi.co.jp/business/rent/office/C101.html", "note": "オアゾ街区の西側。", "status": "共通外観"},
  {"name": "新丸の内センタービルディング", "address": "丸の内1-6-2", "ids": ["bldg_64d6ff93-763a-492f-9236-e1f5dea61245"], "source": "https://www.chuo-nittochi.co.jp/business/rent/office/C102.html", "note": "オアゾ街区の永代通り側。", "status": "共通外観"},
  {"name": "丸ノ内ホテル", "address": "丸の内1-6-3", "ids": ["bldg_6653a54f-6ae8-4fd7-91bc-5130fb086008"], "source": "https://www.marunouchi-hotel.co.jp/about/access/", "note": "丸の内オアゾのホテル棟。", "status": "共通外観"},
@@ -98,7 +98,7 @@ export const places=[
  {"name": "東京国際フォーラム ホール棟", "address": "丸の内3-5-1", "ids": ["bldg_8549e3e7-9619-49c2-9d3c-88d63fab4629"], "source": "https://www.t-i-forum.co.jp/access/access/", "note": "ホールA〜D。ガラス棟とは別地物。", "status": "個別外観", "view": "forum"},
  {"name": "東京国際フォーラム ガラス棟", "address": "丸の内3-5-1", "ids": ["bldg_861e9fa3-3ab6-443b-a1b0-6457f4d2e6dd"], "source": "https://www.t-i-forum.co.jp/access/access/", "note": "線路側。", "status": "個別外観", "view": "glassPlaza"},
  {"name": "丸の内消防署有楽町出張所・旧都庁第三庁舎街区", "address": "丸の内3-8-1", "ids": ["bldg_35111177-8da5-4f29-ba8d-b6e4702a0d2a"], "source": "https://www.t-i-forum.co.jp/organizer/facilities_guide/hall/flow/notification/", "note": "歩行範囲外。元データは出張所名。鉄塔を含む建物高と各棟の対応は要確認。", "status": "遠景のみ"},
- {"name": "SusHi Tech Square", "address": "丸の内3-8-3", "ids": ["bldg_2add4862-da32-4310-9ba4-e3d6ac61b833"], "source": "https://tib.metro.tokyo.lg.jp/", "note": "Tokyo Innovation Baseを含む旧東京スポーツスクエア。歩行範囲外で対応地物は推定。", "status": "遠景のみ"},
+ {"name": "SusHi Tech Square", "address": "丸の内3-8-3", "ids": ["bldg_2add4862-da32-4310-9ba4-e3d6ac61b833"], "source": "https://tib.metro.tokyo.lg.jp/", "note": "Tokyo Innovation Baseを含む旧東京スポーツスクエア。東京交通会館の向かい。建物の対応は推定。", "status": "共通外観"},
  {"name": "日本生命日比谷ビル（日生劇場）", "address": "有楽町1-1-1", "ids": [], "source": "https://www.nissaytheatre.or.jp/access/", "note": "地区の外側。日比谷地区の拡張候補。", "adjacent": true, "status": "未特定"},
  {"name": "日比谷三井タワー（東京ミッドタウン日比谷）", "address": "有楽町1-1-2", "ids": [], "source": "https://www.hibiya.tokyo-midtown.com/jp/access/", "note": "地区の外側。日比谷地区の拡張候補。", "adjacent": true, "status": "未特定"},
  {"name": "東京宝塚ビル", "address": "有楽町1-1-3", "ids": [], "source": "https://www.hankyu-hanshin.co.jp/release/docs/2f29b9e4f36182c1fafb041d51fe158c1df9e460.pdf#page=1", "note": "地区の外側。東京宝塚劇場を含む。", "adjacent": true, "status": "未特定"},
@@ -144,5 +144,5 @@ export const places=[
  {"name": "イトシアプラザ", "address": "有楽町2-7-1", "ids": [], "source": "https://www.itocia.jp/info/", "note": "有楽町イトシアの低層部側。独立地物の対応未確認。", "status": "未特定"},
  {"name": "有楽町店舗ビル", "address": "有楽町2-8-1", "ids": [], "source": "https://officee.jp/buildings/tokyo/chiyoda-ku/yuurakucho", "note": "有楽町駅前。独立地物の対応未確認。", "status": "未特定"},
  {"name": "JR有楽町駅", "address": "有楽町2丁目", "ids": ["bldg_c164eb3e-1d5f-403b-b6bb-45fd4b3ddc3b"], "source": "https://www.jreast.co.jp/estation/station/info.aspx?StationCd=1617", "note": "駅舎と鉄道高架の一部。改札内は対象外。", "status": "一部のみ"},
- {"name": "東京交通会館", "address": "有楽町2-10-1", "ids": ["bldg_ecdcca3c-022a-49d1-a79a-85627df7754d"], "source": "https://www.kotsukaikan.co.jp/about/", "note": "駅東側の有楽町駅前広場に面する。", "status": "共通外観"}
+ {"name": "東京交通会館", "address": "有楽町2-10-1", "ids": ["bldg_ecdcca3c-022a-49d1-a79a-85627df7754d"], "source": "https://www.kotsukaikan.co.jp/about/", "note": "北側の駐車場入口と低層部の曲面を概略再現。地下駐車場内は対象外。", "status": "個別外観", "view": "kotsuGarage"}
 ];

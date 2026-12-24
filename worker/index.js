@@ -5,7 +5,8 @@ const mime = {
   html: 'text/html', css: 'text/css', js: 'text/javascript', mjs: 'text/javascript',
   json: 'application/json', svg: 'image/svg+xml', txt: 'text/plain', webmanifest: 'application/manifest+json'
 };
-const corridors = ['niju1', 'niju3','nijuPlatform'];
+const stationBounds={brickWay:[180,50],yasudaB2:[70,10],jrSouth:[55,41],southDome:[17,12],tokyoSouth:[13,151],forumB1:[36,36],keiyoGate:[48,35],keiyoB3:[58,40],keiyoB4:[170,32],tokyoB1:[80,55],tokyoMetro:[24,134],maru:[54,55],maruF2:[54,55],maru3:[54,55],maruB2:[16,16]};
+const corridors = [...Object.keys(stationBounds),'niju1', 'niju3','nijuPlatform'];
 const rooms = ['kitte', 'maru', 'palace', 'hoshinoya'];
 const maxBytes = 4096;
 const reply = (data, status = 200, extra = {}) => Response.json(data, {
@@ -49,12 +50,19 @@ async function identity(headers, real) {
 const exact = (v, ...keys) => v !== null && typeof v === 'object' && !Array.isArray(v)
   && Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
 const bounded = (n, min, max) => Number.isFinite(n) && n >= min && n <= max;
-const outdoors = (p, real) => real ? bounded(p.x, -575, 190) && bounded(p.z, -1000, 760) : bounded(p.x, -196, 190) && bounded(p.z, -190, 550);
+const outdoors = (p, real) => real ? bounded(p.x, -575, p.z>=610?281:190) && bounded(p.z, -1000, 760) : bounded(p.x, -196, 190) && bounded(p.z, -190, 550);
 // Keep the Worker standalone. Tests exercise the same B1 and B2 envelope
 // as client/sim/access.js, leaving furniture collision to the renderer.
 function subway({x,z},room){
+ if(Object.hasOwn(stationBounds,room)){
+  const [w,d]=stationBounds[room];
+  return bounded(x,-w,w)&&bounded(z,-d,d)
+ }
  if(room==='nijuPlatform')return bounded(x,-18,-8)&&bounded(z,-247,-32);
- if(!bounded(x,-19,175)||!bounded(z,-265,50))return false;
+ if(!Number.isFinite(x)||!Number.isFinite(z))return false;
+ if(bounded(x,0,224)&&Math.abs(z+288)<=3.2)return true;
+ if(bounded(x,0,150)&&Math.abs(z-336)<=3.2)return true;
+ if(!bounded(x,-19,175)||!bounded(z,-400,352))return false;
  if(Math.abs(x)<=3.25)return true;
  if(x<0)return Math.abs(z+246)<=7||Math.abs(z+43)<=7||
   (x>=-15&&x<=-11&&((z>=-246&&z<=-216)||(z>=-61&&z<=-43)));

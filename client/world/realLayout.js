@@ -1,7 +1,23 @@
 // Metric frame centred near Tokyo Station, local north aligned to the street grid.
-import {buildings, streets, graph} from '../data/tokyo.js';
+import {eastLimit,eastStart,eastStreets,eastContext} from './yurakuchoLayout.js';
+import {buildings as plateau, streets as sourceStreets, graph} from '../data/tokyo.js';
 import {brickId,shops} from './brickLayout.js';
-export {buildings, streets};
+// The diagonal between the wings is a low glazed screen at street level.
+// Keep the original source ring available in data/tokyo.js. Never extrude
+// the narrow north-west return into the plaza or block it on the street map.
+export const urbanTower='bldg_884ff5a5-9ab1-4376-866d-9402ed0984e4';
+export const urbanScreen='bldg_cb683519-d257-406b-9ad6-b7dabfd84833';
+// Replace the two former Tokio Marine buildings and their annexes *only*
+// in the current streetscape. Raw LOD1 and LOD2 data remain reproducible.
+export const formerMarine=new Set([
+ 'bldg_3de83faa-99f4-488f-86e1-3e2d4bcdbc9d','bldg_9ba22ce3-e90b-4715-a5f6-fd19d84f990d',
+ 'bldg_2c243ea8-5555-4bc4-8727-24dd85a8a813','bldg_5be961f7-d72d-4db4-979e-7c001aa55aa7',
+ 'bldg_e1ebdba5-5fdc-4a14-9898-f8d22bcedd6f'
+]);
+export const marineSite={id:'tokio-works',name:'東京海上 新本店工事',h:69,
+ p:[[-198,-173.5],[-111,-173.5],[-111,-70.5],[-198,-70.5]]};
+export const buildings=plateau.filter(b=>!formerMarine.has(b.id)).concat(marineSite).map(b=>b.id===urbanScreen?{...b,p:b.p.slice(1,5),h:6.75}:b);
+export const streets=[...sourceStreets,...eastStreets];
 export const bearing=14*Math.PI/180;
 export const sidewalks=streets.filter(o=>o.kind==='S');
 export function contains(p,x,z){
@@ -37,13 +53,19 @@ function index(objects,margin){
  }
 }
 const driveSurface=index(streets.filter(o=>o.kind==='D'||o.kind==='I'),.065);
-export const onRoad=(x,z)=>x>=-575&&x<=190&&z>=-1000&&z<=760&&driveSurface(x,z);
+const eastEdge=(z,r)=>z>=eastStart+r?eastLimit:190;
+const inArcade=index(eastContext.filter(o=>o.style==='arcade'),0);
+export const onRoad=(x,z)=>x>=-575&&x<=eastEdge(z,0)&&z>=-1000&&z<=760&&driveSurface(x,z)
+ &&(x<190||!inArcade(x,z)&&!onPaving(x,z));
 // Three elevated crosswalks at Tokyo International Forum have no ground-level walls.
 export const forumBridgeIds=new Set(['bldg_255deeea-8f50-4549-b404-571b83f971eb','bldg_67262e31-5d61-4db1-9be4-566c930d05ba','bldg_74d10abf-f34f-41c1-91fc-2c0902ec8099']);
-export const inside=index(buildings.filter(o=>!o.custom&&!forumBridgeIds.has(o.id))
- .flatMap(b=>b.id===brickId?shops(b).map(p=>({p})):[b]),.48);
+// The low LOD1 silhouette west of the South Dome covers the taxi rank
+// and the footpath. Only its supports have a footprint at walking level.
+export const southCanopy='bldg_48fab8e2-9b16-43c2-8f67-4d8c0b64bd63';
+export const inside=index(buildings.filter(o=>o.custom==='kitte'||!o.custom&&o.id!==southCanopy&&!forumBridgeIds.has(o.id))
+ .flatMap(b=>b.id===brickId?shops(b).map(p=>({p})):[b]).concat(eastContext),.48);
 export const onPaving=index(sidewalks,0);
-export const outside=(x,z,r)=>x<-575+r||x>190-r||z<-1000+r||z>760-r||((z> -176&&x< -248+r)||(z<=-176&&z> -548&&x< -451+r))&&!onRoad(x,z)&&!onPaving(x,z);
+export const outside=(x,z,r=0)=>x<-575+r||x>eastEdge(z,r)-r||z<-1000+r||z>760-r||((z> -176&&x< -248+r)||(z<=-176&&z> -548&&x< -451+r))&&!onRoad(x,z)&&!onPaving(x,z);
 const ids=new Map();
 export const nodes=[],links=[];
 function node(pair){
@@ -133,6 +155,8 @@ for(const [id,label,x,z,yaw,tilt=0] of [
  scenic[id]={x:q.x,z:q.z,yaw:q.link.yaw,angle:yaw,label,tilt,foot:{x,z,yaw}}
 }
 export function district({x,z}){
+ if(z>600&&x>277-.278*(z-650))return '銀座一丁目方面';
+ if(z>645&&x>102&&z>648+.033*(x-180))return '有楽町二丁目';
  if(x>-101&&x<=-65&&z>340&&z<376)return '丸の内ブリックスクエア';
  if(x>-80&&x< -30&&z>331&&z<361)return '三菱一号館美術館 中庭';
  if(x>-206.2&&x< -122.5&&z>275.45&&z<297.8)return '明治安田ヴィレッジ アトリウム';
