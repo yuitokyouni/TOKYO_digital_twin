@@ -3,6 +3,7 @@ import {oazoDoor} from '../world/oazoExteriorLayout.js';
 import {kitteGate} from '../world/kitteLayout.js';
 import {maruStreet,maruLinks} from './maruLinks.js';
 import {shinGyoko} from '../world/interiorConnections.js';
+import {villageStreet} from '../world/villageLayout.js';
 // Link coordinates are local to each scene. Facing is the direction of travel
 // when LEAVING the scene. Merely passing alongside stairs must not transport you.
 const {PI,sin,cos,abs}=Math,H=PI/2;
@@ -18,7 +19,8 @@ export const streetLinks=[
  {x:122.05,z:98.88,yaw:H,width:2.56,to:'southDome',key:'stationDoor',label:'東京駅 丸の内南口へ'},
  {x:103,z:359.6,yaw:0,width:3.5,to:'keiyoGate',arrive:[-14,-18,PI],key:'tokia7',label:'京葉線 地下連絡通路へ'},
  {...kitteGate,to:'kitte',key:'kitteEntry',label:'KITTE 丸の内へ'},
- {x:111,z:438,yaw:0,width:4.4,to:'forumB1',key:'forumSteps',label:'地下広場から京葉線へ'}
+ {x:111,z:438,yaw:0,width:4.4,to:'forumB1',key:'forumSteps',label:'地下広場から京葉線へ'},
+ ...villageStreet
 ];
 // B5 connects the west end of the building to the east wall of the
 // Hibiya-dori concourse. Both scenes share the same lower landing.

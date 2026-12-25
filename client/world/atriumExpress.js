@@ -1,7 +1,9 @@
 // Direct 1F–3F office escalators on the left of the Naka-dori approach.
-// The two end levels are local to the model. The flights and landing are
-// static scenery. Only the low end and the support touch the walking layer.
+// The two end levels are local to the model. villageLayout.js carries the
+// same numbers to the walker: the northern lane rises, the southern lane
+// comes down, and the 3F door opens into the south-east wing.
 import * as T from '../lib/three.js';
+import {express as EX} from './villageLayout.js';
 const {sin,cos,PI}=Math;
 const steel=0xb8c2ca,trim=0x535e66,rubber=0x22272a,white=0xffffff;
 
@@ -59,8 +61,7 @@ function finishes(surface){
 
 export function atriumExpress({box,quad,panel,solid,beam,surface,opal,shade,lathe,slab}){
  const {steps,glazing,fascia,guide,portal}=finishes(surface);
- const base=.223,high=10.45,foot=31.12,start=29.9,end=11.45,head=10.16;
- const z=-18.93,span=1.465,run=start-end,rise=high-base;
+ const {base,high,foot,start,end,head,z,span}=EX,run=start-end,rise=high-base;
  const slope=x=>base+(start-x)*rise/run;
  // Smooth transitions on either side of a constant pitch, and curved
  // newels on each landing. The rubber rail wraps continuously around them.
@@ -89,13 +90,16 @@ export function atriumExpress({box,quad,panel,solid,beam,surface,opal,shade,lath
  }
  for(const s of [-1,1]){
   const c=z+s*span/2,L=c-.516,R=c+.516;
-  const tread=(a,b,y)=>quad([b,y,R],[b,y,L],[a,y,L],[a,y,R],white,steps,1,.49);
+  const tread=(a,b,y,m=steps)=>quad([b,y,R],[b,y,L],[a,y,L],[a,y,R],white,m,1,.49);
   for(const v of [c-.625,c+.625])rail(v);
   const count=51;
-  for(let j=0;j<count;j++){
+  // Each lane owns its tread material; the animator moves those vertices.
+  const moving=typeof steps.clone==='function'?steps.clone():steps;
+  if(moving!==steps)moving.userData.belt={x0:start,y0:base,x1:end,y1:high,pitch:run/count,travel:s};
+  for(let j=-1;j<=count;j++){
    const x=start-j*run/count,u=x-run/count,y=base+j*rise/count,h=y+rise/count;
-   panel(x,(h+y)/2,c,R-L,h-y,PI/2,white,steps,1,.494,0,.502);
-   tread(u,x,h)
+   panel(x,(h+y)/2,c,R-L,h-y,PI/2,white,moving,1,.494,0,.502);
+   tread(u,x,h,moving)
   }
   for(let j=0;j<3;j++){
    tread(start+j*(foot-start)/3,start+(j+1)*(foot-start)/3,base);
@@ -138,7 +142,7 @@ export function atriumExpress({box,quad,panel,solid,beam,surface,opal,shade,lath
  box(foot,1.158,infoZ,.12,1.738,.88,steel);
  panel(foot+.067,1.158,infoZ,.843,1.694,PI/2,white,info);
  solid(foot,infoZ,.37,.901);
- solid((24.45+foot)/2,z,foot-24.45,span*2+.03);
+ // The flights themselves are closed on the street by villageStreetBlocked.
  shade(27.46,z,7.64,4.65,.214);
  lathe(20.4,z,[[.21,.444],[.43,.444,trim],[.465,.361,steel],[3.116,.315,steel],[3.276,.386,trim]],16);
  for(const s of [-1,1]){
@@ -164,16 +168,23 @@ export function atriumExpress({box,quad,panel,solid,beam,surface,opal,shade,lath
  }
  balustrade(a,n,b,n,3);balustrade(a,n,a,m,5);
  balustrade(b,n,b,north,1);balustrade(b,south,b,m,1);
- // Third-floor lobby door recessed behind a projecting metal reveal.
- const d=-16.66;
- box(k,high+1.65,d+.395,4.33,3.3,.77,trim);
- panel(k,high+1.335,d-.012,3.97,2.67,PI,white,portal);
- for(const j of [-2,-1,0,1,2])box(k+.984*j,high+1.341,d-.069,.079,2.695,.102,steel);
- for(const s of [-1,1])box(k+.134*s,high+1.11,d-.168,.049,.835,.076,steel);
- box(k,high+2.685,d-.089,4.21,.099,.197,trim);
- panel(k,high+3.005,d-.036,3.55,.552,PI,white,guide);
- box(k,high+3.34,d-.305,4.465,.127,1.455,steel);
- for(let i=-2;i<=2;i++)box(k+.812*i,high+3.27,d-.667,.256,.047,.174,white,opal);
+ // Third-floor lobby doorway inside a projecting metal reveal. The leaves
+ // stand open against the jambs, so the landing walks straight through.
+ const d=EX.door.z,dw=EX.door.x1-EX.door.x0,dk=(EX.door.x0+EX.door.x1)/2;
+ for(const s of [-1,1]){
+  box(dk+s*(dw/2+.26),high+1.65,d+.395,.52,3.3,.77,trim);
+  box(dk+s*(dw/2-.03),high+1.341,d-.069,.079,2.695,.102,steel);
+  panel(dk+s*(dw/2+.26),high+1.335,d-.012,.5,2.67,PI,white,portal);
+  // Open leaf, folded back along the reveal.
+  panel(dk+s*(dw/2-.07),high+1.3,d+.16,.42,2.6,s>0?-PI/2:PI/2,white,portal);
+  box(dk+s*(dw/2-.07),high+2.62,d+.16,.06,.05,.42,steel)
+ }
+ box((a+dk-dw/2-.52)/2,high+1.65,d+.395,dk-dw/2-.52-a,3.3,.77,trim);
+ box(dk,high+3.3,d+.395,dw+1.04,.4,.77,trim);
+ box(dk,high+2.685,d-.089,dw+.6,.099,.197,trim);
+ panel(dk,high+3.005,d-.036,Math.min(3.55,dw+.4),.552,PI,white,guide);
+ box(dk,high+3.34,d-.305,dw+.9,.127,1.455,steel);
+ for(let i=-1;i<=1;i++)box(dk+.812*i,high+3.27,d-.667,.256,.047,.174,white,opal);
  panel(b+.025,high-.395,z,3.52,.55,PI/2,white,guide);
  panel(k,high-.395,n-.033,3.52,.55,PI,white,guide)
 }

@@ -1,23 +1,27 @@
 // Crossed escalators next to Startup Hub Tokyo. Local coordinates in metres.
+// The northern lane of the X descends to B1 and the southern lane rises
+// from B1; both 1F–2F flights above them are scenery. villageLayout.js holds
+// the shared numbers for the walker, the maps and the audit.
 import * as T from '../lib/three.js';
 import {finishes} from './villageInterior.js';
+import {lobby as LB,rise,floorB1} from './villageLayout.js';
 const {PI,sin,cos,hypot}=Math,H=PI/2,white=0xffffff,ink=0x1b2024;
-function direction(surface,west){
+export function direction(surface,west){
  return surface('village-stair-guide-'+west,384,1024,(g,w,h,r)=>{
   const grad=g.createLinearGradient(0,0,w,h);
   grad.addColorStop(0,'#464b54');grad.addColorStop(.5,'#61656b');grad.addColorStop(1,'#8b8a88');r(0,0,w,h,grad);
   g.textBaseline='middle';g.fillStyle='#f2f3f4';
   const line=(text,y,size)=>{g.font=size+'px "Yu Gothic",sans-serif';g.fillText(text,23,y,w-43)};
-  line(west?'←':'→',89,70);r(21,130,342,2,'#d2d8e3');
-  line(west?'5F / 6F  オフィス':'オフィスロビー',169,35);
-  line(west?'Offices':'Office Lobby',208,23);
-  line(west?'エレベーター':'MY PLAZA会議室   4F',285,29);
-  line(west?'Elevators':'Conference Rooms',323,20);
+  line('←',89,70);r(21,130,342,2,'#d2d8e3');
+  line(west?'エレベーター':'B1  レストラン',169,35);
+  line(west?'Elevators':'B1  Restaurants',208,23);
+  line(west?'4F  明治安田ホール':'エスカレーター',285,29);
+  line(west?'Meiji Yasuda Hall':'Escalators',323,20);
   for(let j=0;j<8;j++)r(20,635+33*j,215+j*12,1,'#d3d6d866');
   line('明治安田生命ビル',954,22)
  })
 }
-function treads(surface){
+export function treads(surface){
  return surface('village-steps',512,128,(g,w,h,r)=>{
   for(let k=0;k<2;k++){
    const y=64*k,steel=g.createLinearGradient(0,y,0,y+64);
@@ -31,7 +35,7 @@ function treads(surface){
   }
  })
 }
-function clearGlass(surface){
+export function clearGlass(surface){
  const m=surface('village-stair-glass',256,128,(g,w,h,r)=>{
   const t=g.createLinearGradient(0,0,0,h);
   ['#244953','#72969b','#c4e7e7','#9fbcb9','#2e6c70'].forEach((c,i)=>t.addColorStop(i/4,c));r(0,0,w,h,t);
@@ -42,7 +46,7 @@ function clearGlass(surface){
  m.opacity=.31;m.transparent=true;m.depthWrite=false;m.side=T.DoubleSide;
  return m
 }
-function lifts(surface){
+export function lifts(surface){
  const doors=surface('village-lift-doors',512,512,(g,w,h,r,R)=>{
   r(0,0,w,h,'#1c2531');
   for(let i=0;i<2;i++){
@@ -81,7 +85,12 @@ function lifts(surface){
 // 1F plan, p.16: https://www.fgi.co.jp/ja/wp-content/uploads/2026/11/2469b5cd5681bf8691c0462ad4625f4f.pdf
 // Four doors in two pairs, as in the supplied photograph. Pitch is estimated.
 export const liftBank={center:-8.65,pitch:2.09,gap:1.14,depth:.68,width:9.61};
-function liftWall({box,solid,panel,shade,surface},S,doors,lcd){
+export function liftWall(tools,S,doors,lcd,dy=0,floorLabel='1'){
+ const {solid,surface}=tools;
+ // The same bank serves B1. Lift every fixture by the storey offset.
+ const box=(x,y,z,...a)=>tools.box(x,y+dy,z,...a);
+ const panel=(x,y,z,...a)=>tools.panel(x,y+dy,z,...a);
+ const shade=(x,z,w,d,h)=>tools.shade(x,z,w,d,h+dy);
  const {center:X,pitch,gap,depth,width:W}=liftBank;
  const z=S-depth,trim=0x77838b,edge=0x525e62;
  const plaster=surface('my-lift-wall',512,512,(g,w,h,r,R)=>{
@@ -148,16 +157,15 @@ function liftWall({box,solid,panel,shade,surface},S,doors,lcd){
  }
 }
 
-export function villageStairs(tools, {left,A}){
+export function villageStairs(tools, {left,A,indoor=false}){
  const {box,quad,panel,beam,paving,opal,surface,shade,solid}=tools;
  // From 3rd Street the stairs follow the shop, to the right. Seen from
  // the passage, -Z is the closed right wall and +Z the wider lift lobby.
- const N=-46.30,S=A,C=-44.29,far=-17.45,L=left-far,mid=(far+left)/2;
- const lip=left-2.17,start=lip-1.25,end=-14.33,top=-15.2,base=.215,high=5.31;
+ const {N,S,C,far,lip,start,end,top,base,high,front,back,face}=LB;
+ const L=left-far,mid=(far+left)/2;
  const step=treads(surface),glass=clearGlass(surface),{doors,lcd}=lifts(surface);
  const {floor,stone,metal,ceiling}=finishes(surface);
  const alloy=0xa2abb9,edge=0x414855;
- const back=C+1.69,front=C-1.62;
  function roof(x1,x2,z1,z2){
   quad([x1,3.47,z1],[x2,3.47,z1],[x2,3.47,z2],[x1,3.47,z2],white,ceiling,(x2-x1)/5.95,(z2-z1)/3.98)
  }
@@ -166,10 +174,14 @@ export function villageStairs(tools, {left,A}){
   box(x,1.844,v,w,3.27,d,white,material,3.7,3.29);
   box(x,.244,v,w+.026,.099,d+.013,edge);solid(x,v,w,d)
  }
- paving(far,N,left,S,.207,white,floor,4.2,4.2);
+ // The stone floor leaves both escalator wells open between the combs.
+ paving(far,N,left,front,.207,white,floor,4.2,4.2);
+ paving(far,back,left,S,.207,white,floor,4.2,4.2);
+ paving(far,front,end,back,.207,white,floor,4.2,4.2);
+ paving(start,front,left,back,.207,white,floor,4.2,4.2);
  // The flat office ceiling continues over the lobby. A narrow bevel
  // returns to the glazing above the two inclined trusses.
- const face=-13.53,soffit=back+1.79,Hg=5.68;
+ const soffit=back+1.79,Hg=5.68;
  roof(lip,left,N,S);roof(far,lip,soffit,S);roof(far,lip,N,front);
  roof(far,face,back,soffit);
  quad([face,Hg,back],[lip,Hg,back],[lip,3.47,soffit],[face,3.47,soffit],white,stone,2.5,1);
@@ -215,13 +227,13 @@ export function villageStairs(tools, {left,A}){
  }
  for(const y of [.268,Hg-.06])box((lip+far)/2,y,back,span,.118,.106,edge);
  box((lip+far)/2,1.118,back+.051,span,.061,.065,alloy);
- solid((far+lip)/2,C,span,back-front+.2);
  box(lip+.17,1.497,front-.146,.041,.264,.137,ink);
  box(lip+.206,1.552,front-.146,.03,.051,.044,white,opal);
- // Return wall at the west end. The bank is now on the opposite side
- // of the corridor from the X, leaving the east entrance unobstructed.
- wall(far,face,back+.055,S,stone);
- wall(face,liftBank.center-liftBank.width/2,S-liftBank.depth,S,stone);
+ // The west end is open: riders arriving from B1 leave through the lift
+ // lobby. A stone wall closes the pocket on the street and the hall sides.
+ wall(far,liftBank.center-liftBank.width/2,S-liftBank.depth,S,stone);
+ box(far-.05,1.844,(back+S)/2,.1,3.27,S-back+.1,white,stone,2,3.29);
+ solid(far-.05,(back+S)/2,.1,S-back+.1);
  liftWall(tools,S,doors,lcd);
  // Shallow white reveals either side of the escalator glazing.
  for(const x of [face+.105,lip-.117]){
@@ -238,24 +250,45 @@ export function villageStairs(tools, {left,A}){
  }
  for(const x of [.23,.69,1.11])box(x,.219,(from+to)/2,.026,.014,to-from-1.065,0x616675);
  const config={start,end,lip,top,base,high,glass,step,C,alloy,edge};
+ // Two scenery flights to 2F form the X. Below them the northern lane
+ // descends to B1 and the southern lane returns, both driven when walked.
  flight(tools,config,C+.73,false,0);
  flight(tools,config,C-.73,true,0);
- // The lower return is visible only at the comb plate. No basement is walkable.
- flight(tools,config,C-.73,true,base-high);
- const down=surface('village-stair-lower-landing',256,256,(g,w,h,r)=>{
-  r(0,0,w,h,'#141921');
-  for(let i=0;i<16;i++){
-   const t=i/16,y=h*(1-(1-t)**2);
-   r(0,y,w,2,'rgba(181,187,180,'+(.71*(1-t)**2)+')')
-  }
- });
- const plate=(x,d)=>[x,.228,C-.73+d];
- quad(plate(start,.498),plate(start,-.498),plate(start-4,-.498),plate(start-4,.498),white,down);
- box((start+end)/2,.219,C-.73,start-end,.011,1.364,0x151a23);
- for(let i=0;i<64;i++)box(lip+.57-i*.013,.225,C,.013,.012,2.881,i%2?0x333942:0x4e5258);
+ flight(tools,config,C-.73,true,base-high,-1);
+ flight(tools,config,C+.73,false,base-high,1);
+ // Decks between and beside the lanes, the slab edge of the well between
+ // the two floors, and the comb-plate grilles.
+ const cover=(x1,x2,z1,z2)=>quad([x1,.213,z2],[x2,.213,z2],[x2,.213,z1],[x1,.213,z1],white,floor,(x2-x1)/4.2,(z2-z1)/4.2);
+ cover(end,start,front,C-.73-.605);cover(end,start,C-.73+.605,C+.73-.605);cover(end,start,C+.73+.605,back);
+ const rim=(x1,x2,z1,z2)=>box((x1+x2)/2,-.2,(z1+z2)/2,x2-x1,.84,z2-z1,white,stone,2,.84);
+ rim(end-.12,end,front-.12,back+.12);rim(start,start+.12,front-.12,back+.12);rim(end,start,front-.12,front);rim(end,start,back,back+.12);
+ for(const x of [lip+.57,top-.57])for(let i=0;i<64;i++)box(x-i*.013,.225,C,.013,.012,2.881,i%2?0x333942:0x4e5258);
+ if(!indoor){
+  // On the street the wells and the glazed screen are closed; indoors the
+  // walk masks in villageLayout.js take over.
+  solid((end+start)/2,C,start-end,back-front);
+  solid((face+lip)/2,back,lip-face,.14);
+  pit(tools,{far,left,N,S,front,back,floor:stone})
+ }
 }
-function flight(tools,config,z,reverse,dy){
+// Street scene only: a plain shaft around the lower flights, so a glance
+// down a comb plate meets dark walls rather than the open city below.
+function pit({box,quad},{far,left,N,S,front,back,floor}){
+ const y=floorB1,h=.2-y,dark=0x2a2d31;
+ quad([far,y,S],[left,y,S],[left,y,N],[far,y,N],0x3a3d41,floor,4,2);
+ box((far+left)/2,y+h/2,N,left-far,h,.1,dark);
+ box((far+left)/2,y+h/2,S,left-far,h,.1,dark);
+ box(far,y+h/2,(N+S)/2,.1,h,S-N,dark);
+ box(left,y+h/2,(N+S)/2,.1,h,S-N,dark);
+ box((far+left)/2,.02,(S+back)/2,left-far,.1,S-back,0x3a3d41);
+ box((far+left)/2,.02,(N+front)/2,left-far,.1,front-N,0x3a3d41)
+}
+function flight(tools,config,z,reverse,dy,travel=0){
  const {start,end,lip,top,base,high,glass,step,C,alloy,edge}=config;
+ // A driven flight gets its own tread material, so the animator can move
+ // just those vertices. travel is +1 towards the upper comb, -1 downwards.
+ const moving=travel&&typeof step.clone==='function'?step.clone():step;
+ if(moving!==step)moving.userData.belt={x0:reverse?end:start,y0:base+dy,x1:reverse?start:end,y1:high+dy,pitch:(start-end)/25,travel};
  // Mirror a complete flight, including the normals, about its midspan.
  const along=x=>reverse?start+end-x:x;
  const at=([x,y,z])=>[along(x),y+dy,z];
@@ -328,15 +361,16 @@ function flight(tools,config,z,reverse,dy){
   }
   quad([start,base-.69,z+.605],[end,high-.69,z+.605],[end,high-.69,z-.605],[start,base-.69,z-.605],edge);
   for(const k of [-1,1])beam([start,base-.656,z+k*.604],[end,high-.656,z+k*.604],.067,alloy);
-  function tread(a,b,h,v){
-   quad([b,h,z+half],[b,h,z-half],[a,h,z-half],[a,h,z+half],white,step,1,v)
+  function tread(a,b,h,v,m=step){
+   quad([b,h,z+half],[b,h,z-half],[a,h,z-half],[a,h,z+half],white,m,1,v)
   }
   tread(start,lip,.232,.45);
   tread(top,end,high+.008,.45);
-  for(let j=0;j<count;j++){
+  // One spare step at each comb lets the animator wrap the band.
+  for(let j=travel?-1:0;j<count+(travel?1:0);j++){
    const x=start-j*run,u=x-run,y=base+j*rise,v=y+rise;
-   panel(x,(v+y)*.5,z,half*2,rise,H,white,step,1,.498,0,.501);
-   tread(u,x,v,.498)
+   panel(x,(v+y)*.5,z,half*2,rise,H,white,moving,1,.498,0,.501);
+   tread(u,x,v,.498,moving)
   }
   box(lip-.19,.236,z,.058,.014,1.05,0x626369);
   box(start,.238,z,.035,.017,1.05,0x787865);
