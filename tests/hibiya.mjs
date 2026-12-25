@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import * as T from '../client/lib/three.js';
 import {b1Floor,roomLimit,undergroundViews} from '../client/sim/access.js';
-import {flights,hibName,hibLevel,y18} from '../client/sim/hibiya.js';
+import {flights,hibName,hibLevel,hibSpurs,y18} from '../client/sim/hibiya.js';
 import {mapPosition,grid} from '../client/sim/undergroundAtlas.js';
 import {parkMap,sheet} from '../client/ui/parkMap.js';
 import {concourse,disposeHall} from '../client/world/underground.js';
@@ -103,6 +103,32 @@ function checkFloor(x,z){
  assert(hit(x,y+.14,z,x,y-.14,z),'missing walk surface at '+[x,z])
 }
 for(const p of [...unpaid,[0,336],[0,353],[0,380],[0,450],[11,450],[11,476],[0,475],[0,495],[-3.5,525]])checkFloor(...p);
+// All six routes continue through the wall plane, stop below grade, and
+// must remain traversable on the return trip at the same eye height.
+const endHeight={B2:3.79,B1:4.73,A8:1.12,A7:1.12,A6:-2.08,A10:0};
+assert.deepEqual(hibSpurs.map(s=>s.id),Object.keys(endHeight));
+for(const {points,id,level} of hibSpurs){
+ path(...points);path(...points.slice().reverse());
+ const [x,z]=points.at(-1),[u,v]=points.at(-2),len=hypot(x-u,z-v);
+ assert(!can(x+(x-u)/len,z+(z-v)/len),id+' leads past the model');
+ assert(hibName(x,z).includes(id));
+ assert.equal(hibLevel(x,z),'B'+level);
+ assert(abs(b1Floor(x,z)-endHeight[id])<.001);
+ checkFloor(x,z);
+ const p=mapPosition({id:'niju3'},{x,z},0);
+ assert(Number.isFinite(p.yaw))
+}
+for(const [x,z,X,Z] of [[2.48,366,5.5,366],[2.48,418.8,4.2,418.8],[11,450,11,441],
+ [11,456.5,18,456.5],[11,476,22,476],[22,476,22,471],[-4.76,496,-14.6,496]]){
+ const y=b1Floor(x,z)+1.62;
+ assert(!hit(x,y,z,X,y,Z)&&!hit(X,y,Z,x,y,z),'wall across exit '+[x,z,X,Z])
+}
+for(const [x,z,h] of [[5.5,371,1.8],[10,418.8,2.79],[11,467.4,-.48]]){
+ checkFloor(x,z);
+ assert(abs(b1Floor(x,z-.16)-h)<.001&&abs(b1Floor(x+.16,z+.16)-h)<.001,'no landing at '+[x,z])
+}
+assert(!can(-5.09,385.61),'park gate ticket machine collision missing');
+assert(hit(-5.09,1.2,381,-5.09,1.2,385.8),'park gate ticket machine mesh missing');
 for(const f of flights)for(let k=0;k<f.n;k++){
  const u=f.start+(k+.5)*(f.step??.32);
  const [x,z]=f.axis==='x'?[u,f.at]:[f.at,u],y=b1Floor(x,z);
@@ -150,12 +176,13 @@ for(const [id,d] of [['hibiyaMita',-1],['yurakuchoY',1]]){
   assert(!hit(0,y,336,0,y,336+25*d),'north/south through path obstructed')
  }
 }
-for(const [x,z,floor] of [[291,341.5,1],[140,340,1],[0,336,1],[-2.75,336,1],[2.75,336,1],[11,476,2],[0,475,2],[-3.5,525,1]]){
+for(const [x,z,floor] of [[291,341.5,1],...hibSpurs.map(s=>[...s.points.at(-1),s.level]),[140,340,1],[0,336,1],[-2.75,336,1],[2.75,336,1],[11,476,2],[0,475,2],[-3.5,525,1]]){
  for(const zoom of [0,1,2]){
   const labels=new Map();let pin;
   parkMap(ctx,'niju3',x,z,zoom,{line(){},dot(){},text:(s,u)=>labels.set(s,u),marker:(u,v)=>pin=[u,v]});
   assert.deepEqual(pin,sheet('niju3',x,z,zoom).here);
   assert([...labels.keys()].some(s=>s.includes('B'+floor)&&s.includes('現在地')),'wrong map floor '+[x,z,zoom]);
+  if(z===476&&x===11&&zoom===1)assert(labels.get('H08  日比谷線')<pin[0],'H08 missing or east of walker');
   if(z===336&&zoom!==2){
    assert(labels.get('東京国際フォーラム方面改札')<pin[0],'I08 label missing or east of walker');
    assert(labels.get('日比谷方面改札')>pin[0],'Y18 label missing or west of walker')

@@ -1,5 +1,5 @@
 import {northPaths,northTies} from './northPlan.js';
-import {hib,y18,flights,hibB2} from './hibiya.js';
+import {hib,y18,flights,hibB2,hibSpurs} from './hibiya.js';
 import {floorFor} from '../world/oazoLayout.js';
 import {oazoDoor} from '../world/oazoExteriorLayout.js';
 import {chika} from './maruFrame.js';
@@ -167,6 +167,7 @@ export const paths=[
  west(2,[hib.elbow,hibiyaDown],[hib.elbow,hib.h08],[5.7,hib.h08]),
  west(1,[0,hib.turn],[0,chiyodaDown]),west(2,[0,chiyodaDown],[0,chiyodaUp]),
  west(1,[0,chiyodaUp],[0,495],[-3.5,495],[-3.5,hib.c09-.5]),
+ ...hibSpurs.map(({level,points})=>west(level,...points)),
  west(1,[0,-225],[14,-225],[14,-235],[0,-235]),west(1,[14,-230],[171,-230]),
  west(1,[shinGyoko.x,-288],[shinGyoko.x,shinGyoko.z]),
  west(1,[165,-230],[165,-248],[shinGyoko.x,-248],[shinGyoko.x,-288]),
