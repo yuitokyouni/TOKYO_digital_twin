@@ -63,15 +63,29 @@ for(const n of [2,3,4]){
 export const northEnd=62,paidWidth=8,sideWidth=14,passage=11;
 // The pharmacy, shutter and ticket recess terminate the paid hall. The
 // gate cuts across its SE corner. u runs along the line, v points outside.
-export const shops={x:168,end:3.25,back:181};
+export const shops={x:168,end:3.25,back:181,jamb:.12};
 const half=(paidWidth-shops.end)/2;
 export const yaesu={x:shops.x-half,z:shops.end+half,span:half*Math.SQRT2,pitch:1.39};
 export const gatePoint=(u,v=0)=>[yaesu.x+(v-u)*Math.SQRT1_2,yaesu.z+(v+u)*Math.SQRT1_2];
 // B2 paid transfer to the south passage. The portal is east of the end
 // of the public north aisle. Its position and width are model estimates.
-export const transferDoor={x:160,z:-8,half:4.8};
-const inTransfer=(x,z)=>abs(x-transferDoor.x)<=transferDoor.half&&z<=transferDoor.z&&z>=transferDoor.z-1;
+// The last stair and the west wall stay put. The east wall fans out
+// to meet the pharmacy, without a transverse wall across the landing.
+// Keep the coordinate reference on the stair axis on both floors. The
+// link covers the wider side and the two footprints clip its west edge.
+export const transferDoor={x:160,z:-8,half:4.8,flare:11};
+const east=shops.x-shops.jamb-transferDoor.x;
+export const transferWidth=east*2-.25;
+export function landingEast(distance){
+ const {half,flare}=transferDoor;
+ return half+(east-half)*Math.max(0,Math.min(1,1-distance/flare))
+}
+const inTransfer=(x,z)=>z<=transferDoor.z&&z>=transferDoor.z-1&&
+ x>=transferDoor.x-transferDoor.half&&x<=transferDoor.x+landingEast(transferDoor.z-z);
 export function concourse(x,z){
+ // Reject the red jamb before building the destination scene, even
+ // for a diagonal step from the easternmost edge of the opening.
+ if(x>=shops.x-shops.jamb&&x<shops.x&&z>=transferDoor.z&&z<transferDoor.z+.2)return false;
  if(x>=shops.x&&x<=shops.back&&z<=shops.end)return false;
  if(x>=-19&&x<=194&&abs(z)<=8)return true;
  if(inTransfer(x,z))return true;

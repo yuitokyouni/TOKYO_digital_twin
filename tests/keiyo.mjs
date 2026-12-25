@@ -6,9 +6,10 @@ import {flights,stationOffsets,depth,run,northEnd,shops,yaesu,gatePoint,passage,
 import {keiyoRooms} from '../client/world/keiyo.js';
 import {district,stackStation} from '../client/world/southDistrict.js';
 import {jr} from '../client/world/southFrame.js';
+import {grid} from '../client/sim/undergroundAtlas.js';
 import {nearbyLink} from '../client/sim/links.js';
 
-import {descents,southEnd,transferBelt,transferFloor,walkways} from '../client/world/keiyoTransfer.js';
+import {descents,southEnd,transferBelt,transferFloor,walkways,routeName} from '../client/world/keiyoTransfer.js';
 import {jrSouthRoom} from '../client/world/jrSouth.js';
 const gradient=()=>({addColorStop(){}}),noop=()=>{};
 const ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,
@@ -117,6 +118,34 @@ for(const [dir,mat] of [[[-1,0,0],'keiyo-glass'],[[0,0,1],'keiyo-line-board']]){
  const ray=new T.Raycaster(eye,new T.Vector3(...dir),.01,16);
  assert.equal(ray.intersectObjects(approach.children,true)[0]?.object.material.name,mat)
 }
+// The old cross wall cut off x=164.8..168. Both views of the join
+// must show the pharmacy and admit a walk beside it, at floor height.
+for(const x of [165,166,167,167.4]){
+ const [a,b]=grid('keiyoGate',x,-8);
+ const [c,d]=grid('jrSouth',southEnd.x+x-160,southEnd.z);
+ close(a,c,'landing map east');close(b,d,'landing map north');
+ for(const z of [-7.8,-8,-8.2]){
+  assert(!blocked(2,x,z),'pharmacy return '+[x,z]);
+  const u=southEnd.x+x-160,v=southEnd.z+z+8;
+  assert(jrSouthRoom.contains(u,v,.278),'landing preview '+[x,z]);
+  close(transferFloor(u,v),-2*depth,'pharmacy landing')
+ }
+ if(x<=167)assert(!hit(X(2,x),1.65,-6.6,0,0,-1,3),'wall across shopfront '+x);
+}
+// No invisible overlap between the loaded room and the first rack.
+for(let x=164.8;x<167.8;x+=.01){
+ if(!jrSouthRoom.contains(southEnd.x+x-160,southEnd.z,.278))continue;
+ assert(!blocked(2,x,-8+6.4*.0167),'sprint into rack at seam '+x)
+}
+assert(!jrSouthRoom.contains(southEnd.x+7,southEnd.z-6,.278),'behind taper');
+assert(!jrSouthRoom.contains(southEnd.x-5,southEnd.z,.278),'past west jamb');
+for(const [dx,dz] of [[0,0],[.84,-.6]]){
+ const from=new T.Vector3(southEnd.x+3+dx,1.65-2*depth,southEnd.z-6+dz);
+ const fascia=new T.Vector3(southEnd.x+7.54,2.61-2*depth,southEnd.z+1.94);
+ const ray=new T.Raycaster(from,fascia.sub(from).normalize(),.01,12);
+ assert.equal(ray.intersectObjects(approach.children,true)[0]?.object.material.name,'keiyo-drug');
+}
+assert.match(routeName(southEnd.x,16),/グランスタ東京.*京葉ストリートエリア/);
 assert.equal(hit(X(2,160),2.96,-7,0,0,-1,17)?.object.material.name,'keiyo-exit-board');
 
 // The two long B3 aisles and transverse tactile paths must avoid columns,

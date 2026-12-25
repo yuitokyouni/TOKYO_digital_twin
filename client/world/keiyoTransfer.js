@@ -1,6 +1,6 @@
 // Paid route. JR 1F and Keiyo B2 plans and photo sequence in
 // scripts/audit/keiyo-transfer.md. Model distances and levels are estimates.
-import {transferDoor,depth,run} from './keiyoLayout.js';
+import {transferDoor,transferWidth,landingEast,depth,run} from './keiyoLayout.js';
 const {PI,abs}=Math,H=PI/2;
 export const southEnd={x:137.9822485207101,z:279.12};
 const {x:X,z:end}=southEnd;
@@ -16,14 +16,14 @@ const firstRails=[-2.76,-.92,.92,2.76],westFace=-2.94;
 // to west there are stairs and three belts. Operation is illustrative.
 export const lastRails=[-4.6,-2.76,-.92,.92];
 const lastLanes=[...lanes.slice(0,2),{offset:-3.68,speed:-1}];
-export const connection={x:X,z:end,yaw:PI,width:2*width-.25,to:'keiyoGate',transfer:true,
+export const connection={x:X,z:end,yaw:PI,width:transferWidth,to:'keiyoGate',transfer:true,
  arrive:[transferDoor.x,transferDoor.z+.82,PI],label:'京葉線のりば　B2'};
 export function transferContains(x,z){
  return x>=53&&x<150&&z<=-9&&z>=-27||
-  z>=-9&&z<=end+1&&abs(x-X)<=width
+  z>=-9&&z<=end+1&&x>=X-width&&x<=X+landingEast(end-z)
 }
 export function transferFloor(x,z){
- if(abs(x-X)>width)return 0;
+ if(x<X-width||x>X+landingEast(end-z))return 0;
  return -descents.reduce((h,a)=>h+depth*Math.min(1,Math.max(0,(z-a)/run)),0)
 }
 export function transferBelt(x,z){
@@ -35,7 +35,7 @@ export function transferBelt(x,z){
 export function routeName(x,z){
  if(x<14&&z>=-4)return '東京駅　丸の内南口（改札内）';
  if(z< -9||x<X-width)return '東京駅　南通路（改札内）';
- if(z<descents[0]+run/2)return '京葉ストリート　1F';
+ if(z<descents[0]+run/2)return 'グランスタ東京（京葉ストリートエリア） 1F';
  if(z>descents[1]+run/2)return '京葉線のりば　B2';
  const i=walkways.findIndex(a=>z>=a&&z<a+length);
  return i<0?'京葉線連絡通路　B1':'京葉線連絡通路　動く歩道 '+(i+1)+'/3'
@@ -203,80 +203,7 @@ export function transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post
   side(X,h,z-.103,w,b,PI,white,mai);
   for(const s of [-1,1])box(X+s*w*.406,y(z)+3.43,z,.055,.28,.052,steel)
  }
- const street=ink(768,144,(g,r,t)=>{
-  r(0,0,768,144,'#232d38');t('KEIYO STREET',384,54,66,690,'#f5ebdb');
-  t('京 葉 ス ト リ ー ト',384,114,22,460,'#ffc37e')
- });
- // Ecute's wood portal, metallic round columns and lit stand-alone displays.
- const ad=ink(300,416,(g,r,t)=>{
-  r(0,0,300,416,'#f6f0d9');t('京葉ストリート',150,56,29,261);
-  for(let j=0;j<4;j++){
-   r(16,101+j*72,90,61,['#81aaba','#a79173','#68484b','#947670'][j]);
-   for(let i=0;i<3;i++)r(128,106+j*72+14*i,145-i*26,8,'#787672')
-  }
- });
- const ecute=ink(768,992,(g,r,t,R)=>{
-  r(0,0,768,992,'#c3a27b');
-  for(let i=0;i<1300;i++){
-   const p=R()*1430;
-   g.strokeStyle=i%2?'#694b2421':'#fff3c530';g.lineWidth=R()*4;
-   g.beginPath();g.moveTo(0,p-391);g.lineTo(384,p);g.lineTo(768,p-391);g.stroke()
-  }
-  const shade=g.createLinearGradient(0,0,0,992);
-  shade.addColorStop(0,'#5039209c');shade.addColorStop(.34,'#fffff018');shade.addColorStop(1,'#4734294b');
-  r(0,0,768,992,shade);
-  g.textBaseline='middle';g.textAlign='left';
-  for(const [label,x,sz,limit,style] of [['ecute',24,64,158,'italic bold '],['KeiyoStreet',187,102,552,'bold ']]){
-   g.font=style+sz+'px Georgia,serif';
-   g.fillStyle='#60462c';g.fillText(label,x+5,299,limit);
-   g.fillStyle='#fffdf9';g.fillText(label,x,291,limit)
-  }
-  r(174,418,410,284,'#5b4e42');r(182,426,394,268,'#303837');
-  for(const x of [26,592]){
-   r(x,405,152,362,'#716151');r(x+5,410,142,352,'#efe5cc');
-   t(x===26?'フロアガイド':'ショップ案内',x+76,443,22,132);
-   for(let j=0;j<7;j++){
-    r(x+14,474+39*j,47,30,['#af6154','#8ca384','#ac8549'][j%3]);
-    for(let i=0;i<3;i++)r(x+67,479+39*j+6*i,68-i*7,3,'#796450')
-   }
-  }
- });
- // A shallow wood return on the left, with enough room to continue
- // straight ahead from any of the three belts.
- const shopWidth=width-2.34,shopX=X-width+shopWidth/2;
- box(shopX,1.775,13.04,shopWidth,3.55,4.0,0xb09170,lit);
- block(shopX,13.04,shopWidth,4);
- side(shopX,1.775,15.052,shopWidth,3.55,0,white,ecute);
- box(shopX,.04,15.056,shopWidth,.08,.02,steel);
- side(X-2.329,1.63,13.04,3.83,2.41,H,0x5a4639);
- for(const z of [12.27,13.82])side(X-2.315,1.63,z,1.17,1.69,H,white,ad);
- for(const s of [-1,1]){
-  const a=X+s*(width-.15);
-  for(const z of [-4,7,15]){
-   if(z===15&&s<0)continue;
-   side(a,1.72,z,7.9,3.44,-H*s,0xae936f);
-   for(let j=-12;j<=12;j++)side(a-.018*s,1.63,z+.31*j,.026,3.24,-H*s,0x827258);
-   side(a-.03*s,2.83,z,5.5,.73,-H*s,white,street);
-   if(z===-4)continue;
-   for(let j=-2;j<=2;j++){
-    side(a-.05*s,1.25,z+j*1.49,1.39,2.32,-H*s,j%2?0x756657:0x392f2b);
-    for(const h of [.53,1.07,1.61,2.15]){
-     box(a-.08*s,h,z+j*1.49,.13,.065,1.4,0xe5cda7);
-     for(let k=-2;k<=2;k++)box(a-.07*s,h+.18,z+j*1.49+.254*k,.082,.27,.19,[0xb49571,0xebb771,0xf9e4ca][(j+k+4)%3])
-    }
-   }
-  }
-  for(const z of [.45,10.92]){
-   if(z===10.92&&s<0)continue;
-   const x=X+s*3.74;
-   post(x,z,.43);
-   box(x,1.78,z,1.14,3.56,1.14,0xa6835d,lit);block(x,z,1.14,1.14);
-   for(const k of [-1,1]){
-    box(x,1.64,z+.58*k,1.16,2.79,.07,black);
-    side(x,1.64,z+.623*k,.89,1.48,k===1?0:PI,white,ad)
-   }
-  }
- }
+ gransta({box,block,side,ink,post,lit,white,black,steel});
  // Backlit poster cases, pilasters and close-spaced soffit lamps.
  const posters=['舞浜','海浜幕張','東京','蘇我'].map((name,i)=>ink(448,256,(g,r,t)=>{
   r(0,0,448,256,['#427783','#537fa2','#326667','#856355'][i]);
@@ -380,4 +307,168 @@ export function transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post
    }
   }
  }
+}
+
+function gransta({box,block,side,ink,post,lit,white,black,steel}){
+ // Gransta Tokyo 1F, August 2026 station plan and Gransta guide p.9.
+ // The guide leaves the old western shop sites unlabelled. Use plain
+ // panels on this side. Storefronts and dimensions are illustrative.
+ const fascia=ink(960,160,(g,r,t)=>{
+  r(0,0,960,160,'#392e26');
+  for(let j=0;j<960;j+=11)r(j,0,2,160,'#4e3f31');
+  t('GRANSTA TOKYO',480,53,78,840,'#fffdf4');
+  t('グランスタ東京　京葉ストリートエリア',480,125,34,846,'#f9e3bf')
+ });
+ const display=ink(320,540,(g,r,t)=>{
+  r(0,0,320,540,'#282925');r(8,8,304,524,'#646660');r(11,11,298,518,'#131b1f');
+  r(20,20,280,500,'#fafaf6');r(227,20,73,53,'#222428');t('1F',264,47,33,65,'#fff');
+  const colors=['#008fc8','#66b94a','#f0572e','#d72534','#66b94a','#ffb320','#de2238'];
+  g.lineCap='round';g.lineWidth=21;
+  for(const s of [-1,1])for(let j=0;j<7;j++){
+   const x=160+(j-3)*27,h=[16,41,67,51,67,41,16][j];
+   g.strokeStyle=colors[s<0?j:6-j];g.beginPath();
+   g.moveTo(x,213+s*15);g.lineTo(x,213+s*h);g.stroke()
+  }
+  t('GRANSTA',160,327,39,211);t('TOKYO',160,362,21,132);
+  r(65,414,190,2,'#c6bbb0');
+  t('京葉ストリートエリア',160,454,22,240)
+ });
+ const wood=ink(512,768,(g,r,t,R)=>{
+  r(0,0,512,768,'#72513d');
+  for(let j=0;j<16;j++){
+   const x=j*32;
+   r(x,0,30,768,['#815640','#9e7456','#bd9676','#704738','#aa805d'][Math.floor(5*R())]);
+   for(let i=0;i<48;i++)r(x+R()*30,R()*768,1+R(),R()*435,'#fff0c21a');
+   r(x,0,2,768,'#ffe3b973');r(x+28,0,4,768,'#201e1a77')
+  }
+  const shade=g.createLinearGradient(0,0,0,768);
+  shade.addColorStop(0,'#321d0eaa');shade.addColorStop(.32,'#ffddac12');shade.addColorStop(1,'#321d0e66');
+  r(0,0,512,768,shade)
+ });
+ // The return stays clear of all three belts.
+ const shopWidth=width-2.34,shopX=X-width+shopWidth/2;
+ box(shopX,1.775,13.04,shopWidth,3.55,4,0x634c3e,lit);
+ block(shopX,13.04,shopWidth,4);
+ for(const s of [-1,1]){
+  const z=13.04+s*2.01,a=s===1?0:PI;
+  side(shopX,1.775,z,shopWidth,3.55,a,white,wood);
+  side(shopX,2.61,z+s*.013,shopWidth,.52,a,white,fascia);
+  box(shopX,1.35,z+s*.026,1.12,1.88,.05,black);
+  side(shopX,1.35,z+s*.056,1.08,1.84,a,white,display);
+  box(shopX,.07,z,shopWidth,.14,.035,steel)
+ }
+ side(X-2.329,1.775,13.04,4,3.55,H,white,wood);
+ side(X-2.316,2.61,13.04,4,.52,H,white,fascia);
+ const panels=ink(768,352,(g,r)=>{
+  const wash=g.createLinearGradient(0,0,0,352);
+  wash.addColorStop(0,'#a69f96');wash.addColorStop(.24,'#f1eee6');wash.addColorStop(1,'#d2cbc2');
+  r(0,0,768,352,wash);
+  for(let i=0;i<768;i+=96)r(i,0,1.6,352,'#ada79f');
+  r(0,0,768,54,'#514036');r(0,54,768,4,'#fff2d4');r(0,335,768,17,'#675c55')
+ });
+ for(const s of [-1,1]){
+  const a=X+s*(width-.15);
+  side(a,1.77,-4.18,9.6,3.54,-H*s,white,panels);
+  if(s<0)side(a,1.77,5.83,10.4,3.54,H,white,panels);
+  for(const z of [.45,10.92]){
+   if(z===10.92&&s<0)continue;
+   const x=X+s*3.74;
+   post(x,z,.43);
+   box(x,1.78,z,1.14,3.56,1.14,0x684937,lit);block(x,z,1.14,1.14);
+   side(x-.58*s,1.78,z,1.14,3.56,-s*H,white,wood);
+   for(const k of [-1,1]){
+    box(x,1.64,z+.58*k,1.16,2.79,.07,black);
+    side(x,1.64,z+.623*k,.89,1.48,k===1?0:PI,white,display)
+   }
+  }
+ }
+ // East side, from the escalator towards the Yaesu South ticket gates.
+ // Signs and shelf fronts are inset into the wall margin. Nothing
+ // projects past the walk clearance or across the tactile strip.
+ const deliX=X+width-.15;
+ const convenience=ink(960,168,(g,r,t)=>{
+  r(0,0,960,168,'#fffef8');
+  r(0,146,960,15,'#72b338');r(0,161,960,7,'#157545');
+  t('New',131,74,95,201,'#90be29');t('Days',330,74,95,210,'#008443');
+  t('+',489,79,52,48);t('HANAGATAYA',722,79,55,385,'#4b3b36')
+ });
+ const groceries=ink(720,360,(g,r,t,R)=>{
+  r(0,0,720,360,'#5d564e');
+  for(let j=0;j<4;j++){
+   const y=90*j;
+   for(let k=0;k<18;k++){
+    const x=k*40,c=['#8a582d','#78a178','#e7c285','#b63e42','#6296b1','#eae5d7'][Math.floor(R()*6)];
+    r(x+2,y+12,34,62,c);r(x+7,y+22,24,28,'#fff9e5');r(x+10,y+29,18,4,c);r(x+10,y+37,12,4,c);
+    if(j===0)r(x+12,y+2,13,10,c)
+   }
+   r(0,y+74,720,12,'#f5ecdb');
+   for(let x=9;x<720;x+=80)r(x,y+76,40,7,'#b69a60')
+  }
+ });
+
+ // One shallow counter per bay, with different back walls and stock.
+ const stalls=[
+  [16.34,19.52,'Bütz SANDWICH','sandwich','#785743','#fffaf0'],
+  [13.28,16.34,'sakana bacca','seafood','#f6f2e6','#173959'],
+  [10.92,13.28,'魚力海鮮寿司','sushi','#323539','#ffe8cb'],
+  [8.58,10.92,'デイジイ東京','bakery','#906c50','#fffce6'],
+  [6.24,8.58,'東京ミルクチーズ工場','sweets','#24425c','#fffaf0']
+ ];
+ for(const [a,b,label,kind,wallColor,titleColor] of stalls){
+  const z=(a+b)/2,w=b-a;
+  const sandwich=kind==='sandwich';
+  const backdrop=ink(512,512,(g,r,t,R)=>{
+   r(0,0,512,512,wallColor);
+   for(let x=0;x<512;x+=26)r(x,0,2,512,'#14182022');
+   for(let i=0;i<930;i++)r(R()*512,R()*512,1,24,'#fff3e41a');
+   r(0,0,512,65,'#252324');r(0,66,512,6,'#ffebbb');
+   if(kind==='seafood'){
+    t('Tokyo Seafood Shop',230,112,33,397,titleColor);
+    r(45,158,221,174,'#0b4687');t('sakana',156,201,48,164,'#fff');
+    t('bacca',156,247,48,157,'#fff');r(86,279,139,4,'#fff');r(86,289,139,4,'#fff')
+   }else{
+    t(label,256,131,47,446,titleColor);
+    r(44,185,173,106,'#231f1c88');
+    for(let j=0;j<4;j++){
+     r(53+j*41,201,34,51,['#cfa87c','#ebd4b1','#e1a36a','#e9cfa6'][j]);
+     r(53+j*41,260,24,5,'#fffce6')
+    }
+   }
+   r(302,169,175,129,'#252725');
+   for(let y=189;y<280;y+=16){
+    r(317,y,77+35*R(),4,'#eee7d0');r(437,y,29,4,'#ead8bd')
+   }
+  });
+  const caseFront=ink(480,198,(g,r,t,R)=>{
+   r(0,0,480,198,'#262829');
+   r(0,128,480,70,wallColor);
+   for(let y=134;y<198;y+=15)r(0,y,480,2,'#1418202e');
+   for(const y of [8,69]){
+    for(let x=6;x<468;x+=47){
+     r(x,y,43,42,sandwich?'#f8ebcf':'#ebe5d7');
+     const fill=['#f19552','#af4532','#f8cb69','#c58045'][Math.floor(4*R())];
+     if(kind==='bakery'||kind==='sweets'){
+      r(x+2,y+1,39,40,kind==='bakery'?'#cd8749':'#84a3b7');r(x+7,y+12,29,13,'#f6eddc')
+     }else for(let i=0;i<3;i++){
+      if(sandwich)r(x+3,y+10+7*i,36,6,i===1?'#75a443':fill);
+      else r(x+4+12*i,y+5,10,32,i===2?'#96a951':fill)
+     }
+     r(x+9,y+49,27,6,'#fff2da')
+    }
+    r(0,y+41,480,4,'#dfc18d')
+   }
+   const glass=g.createLinearGradient(0,0,480,175);
+   glass.addColorStop(0,'#d0eefe14');glass.addColorStop(.36,'#fffaff47');glass.addColorStop(.38,'#bee7ff1c');
+   r(0,0,480,127,glass)
+  });
+  side(deliX,1.77,z,w,3.54,-H,white,backdrop);
+  box(deliX-.04,.69,z,.076,1.38,w,0x342d26,lit);
+  side(deliX-.088,.69,z,w-.04,1.37,-H,white,caseFront);
+  box(deliX-.07,1.385,z,.088,.034,w,steel,lit);
+  box(deliX-.07,3.03,z,.088,.058,w,0xffefd4,lit)
+ }
+ side(deliX,1.77,3.43,5.62,3.54,-H,0x524739);
+ side(deliX-.06,2.81,3.43,5.55,.81,-H,white,convenience);
+ side(deliX-.06,1.22,3.43,5.52,2.13,-H,white,groceries);
+ for(const z of [.67,2.51,4.35,6.19])box(deliX-.065,1.19,z,.11,2.38,.065,steel);
 }

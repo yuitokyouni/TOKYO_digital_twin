@@ -452,12 +452,21 @@ assert(human.z<67&&Math.cos(human.yaw)>.99)
 // at both speeds, then return via the neighbouring shop under the canopy.
 {
  const previous=pace;
- for(const id of ['nykRolex','nykRolexDoor','mcNaka','mcNakaDoor','mcPlaque','mc231a','nakaBuilding','maruNaka']){
+ for(const id of ['iiyo','iiyoTower','cadeau','bistroDouble','eirakuKoji','nykRolex','nykRolexDoor','mcNaka','mcNakaDoor','mcPlaque','mc231a','nakaBuilding','maruNaka']){
   hash(id);assert(!room&&abs(human.x-views[id].x)<.01&&abs(human.z-views[id].z)<.01,id)
   assert(abs(angleDiff(camYaw,views[id].yaw))<.01,id+' bearing')
  }
  for(const speed of [2.24,5.6]){
   pace=speed;
+  // Enter between the stainless posts, turn after the tables, pass the
+  // planted arch on the bank side, and return through the same gap.
+  visit({id:'bistroDouble',x:-90,z:-277.1,yaw:PI/2})
+  at('east',-57);at('south',-275.6);at('east',-44);at('south',-274)
+  at('east',-2);at('west',-44);at('north',-275.6);at('west',-57)
+  at('north',-277.1);at('west',-90)
+  assert(!room&&human.x<=-89.93,'Eiraku-koji return')
+  assert(isBlocked(-84.74,-277.8,.278)&&isBlocked(-72.83,-281.3,.278),'post and table')
+  assert(isBlocked(-80,-273.5,.278)&&isBlocked(-34.5,-276.15,.278),'planter and arch')
   for(const z of [72.5,75.5,77.2,79,84.5,88,90.2,91.75,95,98]){
    visit({id:'mcNaka',x:-113.75,z,yaw:-PI/2});key.add('KeyW');
    for(let i=0;i<285;i++)walk(1/60);

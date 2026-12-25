@@ -44,15 +44,16 @@ function fantasyShop(texture){
 
 function pharmacy(texture){
  return texture(1024,896,(r,t,grad,d,g)=>{
-  // The illuminated fascia and the small campaign board above the racks.
-  r(0,0,1024,144,grad(0,0,0,144,'#efe6d9','#fffdf8','#fff','#f2e6dc'));
-  const wine='#92213c';
-  for(const y of [0,131])r(0,y,1024,13,wine);
-  r(79,31,28,82,wine);r(52,58,82,28,wine);
-  g.font='bold italic 97px Georgia,serif';g.textBaseline='middle';g.fillStyle=wine;
-  g.fillText('Keiyo Drug',163,74,472);
-  t('くすり・化粧品',814,62,35,295,wine);
-  t('M E D I C I N E    &    C O S M E T I C S',815,99,14,300,wine);
+  // Back-lit letters over a pearl soffit with a burgundy lower band.
+  const wine='#78172c';
+  r(0,0,1024,144,grad(0,0,1024,0,'#725b54','#c6a993','#b49987','#866650'));
+  for(let y=0;y<100;y+=8)r(0,y,1024,2,'#66484547');
+  r(0,99,1024,45,grad(0,98,0,144,'#48071b',wine,'#5b0e23'));
+  r(0,1,1024,6,wine);
+  g.font='bold italic 86px Georgia,serif';g.textBaseline='middle';
+  g.strokeStyle='#4e2730';g.lineWidth=7;g.strokeText('Keiyo Drug',198,54,643);
+  g.fillStyle='#fffef6';g.fillText('Keiyo Drug',197,51,643);
+  t('K O K U M I N',460,122,32,362,'#fffbdc');
   r(0,144,1024,112,'#fffbe3');r(8,151,1008,98,'#b02253');
   t('ポイントキャンペーン',514,184,44,930,'#fff');
   t('開 催 中',514,227,37,480,'#fff59b');
@@ -145,6 +146,7 @@ export function keiyoShops(k,texture,F,h){
  for(let z=left+.56;z<right;z+=1.09)box(z,(h+top)/2,.097,.007,h-top,.008,0xa6a196);
 
  const drug=pharmacy(texture);
+ drug.name='keiyo-drug';
  const shelf=(z,y,p,w,b,v,n,tint=white)=>k.panel(z,F+y,wall+p,w,b,0,tint,drug,.998,(n-2)/896,.001,1-(v+n-1)/896);
  const mid=-6.06;
  // Recessed shop window. Background stock sits behind the aisle so
@@ -158,18 +160,49 @@ export function keiyoShops(k,texture,F,h){
   box(z,2.22,-1.15,1.74,.09,.14,0xfffbe6);
   k.panel(mid+s*1.84,F+1.13,wall-.65,1.13,1.76,-s*Math.PI/2,0xe4decf,drug,.78,638/896,.05,.001)
  }
- box(mid,(top+h)/2,0,3.80,h-top,.18,0xc7bcae);
- box(mid,top-.251,-.44,3.80,.502,1.14,0x691225);
- shelf(mid,top-.245,.135,3.76,.47,0,144);
- box(mid,top-.54,-.38,3.66,.055,.94,0xfffbe3);
- box(mid,top-.576,.047,3.73,.022,.075,white);
- shelf(-5.1,top-.814,-.35,1.30,.193,144,112);
- for(const [z,w,b,p] of [[-7.36,.97,1.23,.15],[-5.02,1.38,1.38,.27]]){
+ // A single shallow bow runs from the end of the passage to the
+ // mosaic pier. Sweep the lit fascia, the cove and the floor inlay
+ // along that same curve. The pharmacy projects into neither aisle.
+ const start=-8,finish=-4.16,steps=20,lip=2.38;
+ const curve=t=>shops.jamb+1.62*t*(1-t);
+ const point=(t,y,p=0)=>[start+t*(finish-start),F+y,wall+curve(t)+p];
+ for(let i=0;i<steps;i++){
+  const a=i/steps,b=(i+1)/steps;
+  const face=(lo,hi,p,col,mat=k.unlit)=>k.quad(point(a,lo,p),point(b,lo,p),point(b,hi,p),point(a,hi,p),
+   col,mat,.998/steps,142/896,.001+a*.998,753/896);
+  face(lip,3.05,0,white,drug);
+  face(3.05,h,0,0x8c7267);
+  face(lip-.042,lip,.006,0x5a0a20);
+  const ribbon=(y,front,rear,col)=>k.quad(point(a,y,front),point(b,y,front),
+   point(b,y,rear),point(a,y,rear),col,k.unlit);
+  ribbon(lip-.041,-.24,.007,0x630d22);
+  ribbon(lip-.03,-.274,-.24,0xfff9da);
+  ribbon(lip-.024,-.54,-.274,0xfcf4e9);
+  ribbon(lip-.033,-.568,-.54,0xa9333b);
+  ribbon(.039,.115,.058,0x575050);
+  ribbon(.038,.058,-.51,0xe9e3d6)
+ }
+ for(const z of [-7.93,-4.23]){
+  box(z,lip/2,shops.jamb-.10,.146,lip,.20,0x660a20);
+  box(z,1.13,.121,.12,.63,.023,0xf6e8d4);
+  box(z,1.31,.135,.098,.18,.012,0xb12639);
+  rack(z,shops.jamb-.10,.146,.20)
+ }
+ for(let i=1;i<=5;i++){
+  const t=i/6;
+  k.slab(start+t*(finish-start),F+lip-.046,wall+curve(t)-.115,.105,.10,k.unlit,1,1,0xfffce5,true)
+ }
+ box(mid,lip-.001,-.96,3.8,.04,1.82,0xf1ecdf);
+ box(mid,(h+lip)/2,-.86,3.8,h-lip,1.66,0xcdbfb0);
+ shelf(-5.1,2.095,-.35,1.30,.193,144,112);
+ // Leave more than a player's radius plus one sprint step between
+ // the first cart and the scene transition at z=-8.
+ for(const [z,w,b,p] of [[-7.04,.92,1.23,.19],[-5.12,1.34,1.38,.26]]){
   rack(z,p-.014,w,.59);
   k.shadow(z,F,wall+p-.014,w+.12,.72);
   box(z,.151+b/2,p-.157,w,b,.266,0xb4aea4);
-  const start=z<mid?.05:.39;
-  k.panel(z,F+.151+b/2,wall+p-.017,w,b,0,white,drug,.56,638/896,start,.001);
+  const u=z<mid?.05:.39;
+  k.panel(z,F+.151+b/2,wall+p-.017,w,b,0,white,drug,.56,638/896,u,.001);
   for(let j=0;j<=4;j++){
    const y=.15+b*j/4;
    box(z,y,p-.05,w+.018,.026,.432,0xc1c2bd);
@@ -179,7 +212,7 @@ export function keiyoShops(k,texture,F,h){
    const side=z+s*(w/2-.023);
    box(side,.111+b/2,p+.125,.023,b+.116,.029,steel);
    box(side,.057,p+.1,.044,.107,.103,0x383537);
-   k.panel(side+s*.03,F+.151+b/2,wall+p-.159,.272,b,s*Math.PI/2,0xe9e6d8,drug,.121,638/896,start,.001)
+   k.panel(side+s*.03,F+.151+b/2,wall+p-.159,.272,b,s*Math.PI/2,0xe9e6d8,drug,.121,638/896,u,.001)
   }
  }
  // A shallow wire display of hanging blister packs on the right cart.

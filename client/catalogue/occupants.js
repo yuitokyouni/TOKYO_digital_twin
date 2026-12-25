@@ -1,6 +1,10 @@
 // A building address is not proof of a street entrance. Keep these distinct
 // from the outdoor viewer's doors. The key is a building, not a shop.
 export const occupants={
+ '丸の内永楽ビルディング':[
+  {label:'CADEAU',alias:'カドー iiyo!!',detail:'1階、丸の内仲通りと永楽小径の角。',source:'https://www.marunouchi.com/tenants/9728/',view:'cadeau'},
+  {label:'BISTRO DOUBLE',alias:'ビストロ ドゥーブル イーヨ',detail:'1階。カドーの角から永楽小径に入って左手のテラス。',source:'https://www.marunouchi.com/tenants/102/',view:'bistroDouble'}
+ ],
  '丸の内仲通りビル':[
   {label:'バンク・オブ・インディア 東京支店',alias:'Bank of India インド銀行',detail:'1階。表示地点はビルの仲通り側です。支店の入口は未確認です。',source:'https://boijapan.com/documents/41580/324450/Tokyo-Map.pdf/a8948717-1270-424e-643c-3dd6a12ef5ab?t=1661788484051'}
  ],

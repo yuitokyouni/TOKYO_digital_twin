@@ -91,3 +91,29 @@ for(const [make,id,marks] of targets){
  assert.deepEqual([...found].sort(),Object.keys(marks).sort())
 }
 console.log('Nakadori signs passed',lines,'sight lines across 3 doorways.');
+
+// Three panels share one atlas. Check the first opaque hit on each approach,
+// including the view under the bistro awning and both sides of the corner.
+import {eiraku,eirakuId} from '../client/world/eiraku.js';
+{
+ const scene=new T.Scene();
+ eiraku(scene,noop,buildings.find(b=>b.id===eirakuId));
+ scene.updateMatrixWorld(true);
+ const base=scene.children[0],world=p=>base.localToWorld(new T.Vector3(...p));
+ let rays=0;
+ for(const [x,y,z,west] of [[-.108,2.84,-1.66,true],[1.845,2.84,.108,false],[13.9,3.751,.374,false]]){
+  for(const shift of [-1.4,0,1.4])for(const h of [1.5,1.8]){
+   const eye=world(west?[-5,h,z+shift]:[x+shift,h,5.4]);
+   for(const u of [-.83,0,.83])for(const v of [-.18,.18]){
+    const target=world(west?[x,y+v,z+u]:[x+u,y+v,z]);
+    const d=eye.distanceTo(target);
+    const ray=new T.Raycaster(eye,target.sub(eye).normalize(),.05,d+.04);
+    const hit=ray.intersectObject(scene,true).find(o=>!o.object.material.transparent);
+    assert(hit?.object.material.map?.name==='eiraku-signs'&&Math.abs(hit.distance-d)<.015,
+     'obscured Eiraku sign at '+[x,y,z,u,v]+' from '+eye.toArray());
+    rays++
+   }
+  }
+ }
+ console.log('Eiraku-koji signs passed',rays,'sight lines across 3 shop panels.')
+}

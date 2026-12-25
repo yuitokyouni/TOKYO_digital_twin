@@ -1,3 +1,4 @@
+import {eiraku,eirakuId} from './eiraku.js';
 import {maruCenter} from './maruCenter.js';
 import {gardenTower} from './gardenTower.js';
 import {taisei,northHall} from './taisei.js';
@@ -74,6 +75,7 @@ export const lots=[
 export function realCity(scene,block,low){for(const _ of realCitySteps(scene,block,low)){} }
 export function* realCitySteps(scene,block,low){
  const exteriors=new Map([
+  [eirakuId,eiraku],
   ['bldg_b4bc92ce-65d1-4697-8d87-368cacf1af2b',maruCenter],
   ['bldg_1a80f7fe-422c-4890-97bc-318e0d3b402e',gardenTower],
   ['bldg_af23d6c8-ba9a-41f2-acc5-a7ab9171003b',taisei],
@@ -137,7 +139,9 @@ export function* realCitySteps(scene,block,low){
  const bespoke=new Set([two,park,gate,smbc,center,east,bank,terrace,...oazo,...parkPodium]);
  const materials=plateauTowers(scene,base.filter(b=>!bespoke.has(b)&&b.id!==clubId&&!mizuhoCanopies.has(b.id)),low);yield
  industrialClub(scene,block);yield
- skyline(scene,base,materials);yield
+ // Keep the surveyed Eiraku roof plant inside the custom tower crown.
+ const eirakuRoof=buildings.find(b=>b.id===eirakuId);
+ skyline(scene,eirakuRoof?[...base,{...streetBase(eirakuRoof),minHeight:139}]:base,materials);yield
  tokiaFins(scene,block);yield
  tokiaGarden(scene,block);yield
  shinNorth(scene,block);yield

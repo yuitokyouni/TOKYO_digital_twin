@@ -1,6 +1,6 @@
 # 東京駅の在来線改札内から京葉線へ
 
-丸の内北口・中央口からは改札内で右に折れ、南通路の案内をたどる。丸の内南口からは改札を入って左へ進む。合流後は南通路を東へ進み、八重洲南口の改札を出る前に右へ。京葉ストリートから下り、動く歩道3区間を通ってもう一度下りる。B2で右へ進み、B3の中間階からB4の両ホームへ分かれる。途中で京葉地下丸の内口・八重洲口の改札を出る必要はない。
+丸の内北口・中央口からは改札内で右に折れ、南通路の案内をたどる。丸の内南口からは改札を入って左へ進む。合流後は南通路を東へ進み、八重洲南口の改札を出る前に右へ。グランスタ東京の京葉ストリートエリアから下り、動く歩道3区間を通ってもう一度下りる。B2で右へ進み、B3の中間階からB4の両ホームへ分かれる。途中で京葉地下丸の内口・八重洲口の改札を出る必要はない。
 
 ## 位置と再現範囲
 
@@ -15,12 +15,12 @@
 
 | 改札内の起点 | 京葉線 | 往復フレーム数 | B2境界の地図上の最大1歩 |
 | --- | --- | ---: | ---: |
-| 南口 | 3・4番線 | 18,068 | 0.112 m |
-| 南口 | 1・2番線 | 18,124 | 0.113 m |
+| 南口 | 3・4番線 | 18,068 | 0.097 m |
+| 南口 | 1・2番線 | 18,124 | 0.097 m |
 | 中央口 | 1・2番線 | 22,193 | 0.085 m |
 | 北口 | 3・4番線 | 24,999 | 0.081 m |
 
-B2開口部は中央と左右2列ずつを往復10視線で確認。移動中は前後の速度・視線・横位置の保持、停止中は動く歩道9列の方向と側道3区間の静止を検査する。`node scripts/audit/station27.mjs /tmp/station` で一人称の画像を描画できる。
+B2開口部は薬局前を含む7か所を両側から計14本の視線で確認。移動中は前後の速度・視線・横位置の保持、停止中は動く歩道9列の方向と側道3区間の静止を検査する。`node scripts/audit/station27.mjs /tmp/station` で一人称の画像を描画できる。
 
 - `#in/jrSouth/125/-16/1.5708/0` は八重洲南口の手前。
 - `#in/jrSouth/138/43/3.14159/0` は最初の動く歩道。
@@ -30,8 +30,21 @@ B2開口部は中央と左右2列ずつを往復10視線で確認。移動中は
 
 [東京ステーションシティの平面図](https://www.tokyostationcity.com/information/pdf/stationyard_b1.pdf)の右側で、改札内の通路の折れ方と、右隅に斜めに付く京葉地下八重洲口を確認できる。店舗案内ではこの階をB1と表記する。模型では既存の階名とホームからの接続を維持し、改札階をB2としている。
 
-- ホーム側から上がったら、正面は[Disney Fantasy Shop by Belle Maison](https://www.gransta.jp/mall/other_mall/disneyfantasyshop/)、左隣は[Keiyo Drug](https://www.gransta.jp/mall/other_mall/keiyodrug/)、右隣は券売機。利用者提供の写真に合わせて、青いシャッターが閉まった場面を描いた。左折して「出口・のりかえ　連絡通路」へ進む。[上りの連続写真](https://1rankup.jp/tokyoeki/ke-s.html)のとおり、ステンドグラスの横を上がり、動く歩道3区間の先で[もう一度上がる](https://1rankup.jp/img/t-ke-s-13.jpg)と[京葉ストリート](https://1rankup.jp/img/t-ke-s-14.jpg)に着く。新幹線発車標は行先の表示例で時刻表には連動しない。
+- ホーム側から上がったら、正面は[Disney Fantasy Shop by Belle Maison](https://www.gransta.jp/mall/other_mall/disneyfantasyshop/)、左隣は[Keiyo Drug](https://www.gransta.jp/mall/other_mall/keiyodrug/)、右隣は券売機。利用者提供の写真に合わせて、青いシャッターが閉まった場面を描いた。左折して「出口・のりかえ　連絡通路」へ進む。[上りの連続写真](https://1rankup.jp/tokyoeki/ke-s.html)のとおり、ステンドグラスの横を上がり、動く歩道3区間の先で[もう一度上がる](https://1rankup.jp/img/t-ke-s-13.jpg)と1Fの京葉ストリートエリアに着く。[旧看板が写る写真](https://1rankup.jp/img/t-ke-s-14.jpg)は上り口の位置の参考にした。新幹線発車標は行先の表示例で時刻表には連動しない。
 - 逆向きは[最後の下り](https://1rankup.jp/img/t-c-ke-15.jpg)で左に階段、中央にエスカレーター3基、右壁に[福沢一郎原画《天地創造》](https://creare-art.com/artworks/aw100001/)。5 m × 9 m の枠に、模型用に描いた抽象柄を配置した。[下り口](https://1rankup.jp/img/t-c-ke-16.jpg)から進むと、左手に薬局、青い店、券売機、改札が並ぶ。右手にホーム方面の下りと[トイレ](https://toilet-pedia.com/jt01/)がある。男女入口と多機能扉の前までを再現。店舗・個室の内部や機器操作は含めない。
 - 改札の3通路は構内図と[2018年の機器記録](https://allnfc.app/jp/gatelist/2d808b1f/816e59be_4a5855eb.html)に合わせた。現行の台数、運用方向は未確認。模型では全通路を双方向に使える。開口幅、最後の上り口から店舗までの距離、移した隣の階段位置、柱や掲示の配置は推定。
 
 確認用の視点はホーム側から順に `#keiyoTurn`、`#keiyoFantasy`、`#keiyoSmallGate`、`#keiyoTransfer`、`#keiyoStreetUp`。逆方向の下りは `#keiyoGlass`、トイレは `#keiyoWc`、改札外からは `#keiyoYaesu`。位置と方向は `client/world/brickWay.js` 参照。 `node tests/keiyo.mjs` で店舗とガラスへの視線、改札の開口、動く歩道から1Fまでの上りの回数を確認する。 `node tests/keiyoMap.mjs` は3段階の表示と案内経路の歩行判定を検査する。
+
+
+## 薬局前と1Fの店並び（2026年12月再確認）
+
+地下では[薬局と青い店を正面から見た写真](https://norikae-annai.jp/photo/tst-450.webp)と[通路を向いた写真](https://norikae-annai.jp/photo/tst-451.webp)、提供された営業中の写真を照合した。側壁の先にえんじ色の枠と曲面看板が続く。従来の模型でこの間を塞いでいた幅3.2 mの壁は撤去し、階段側から店先へ向けて通路を緩やかに広げた。壁の傾き、看板の曲率、商品棚の寸法は推定。改札階と連絡通路の両場面で同じ形状を使い、境界の薬局側でも地図上の横位置が一致するようにした。
+
+1Fの基準方向は京葉線から上がり、八重洲南口へ向かう向き。[2022年の改称発表](https://www.jr-cross.co.jp/info/items/75a3f954c70d82462eb29ef759e35ebc034c3ba5.pdf)で旧エキュート京葉ストリートがグランスタ東京の京葉ストリートエリアになったことを確認した。
+
+- [旧1F図](https://www.tokyostationcity.com/en/information/pdf/stationyard_1f.pdf)で左手は手前から T’sたんたん、雑貨、ユニクロ。[国内ユニクロ出退店情報](https://www.fastretailing.com/jp/ir/monthly/pdf/shop2026.pdf)では旧グランスタ東京店は2026年7月31日閉店、[丸の内地下北口改札内店](https://shop.jr-cross.co.jp/eki/spot/detail?code=1010296)は8月5日開店。
+- [2026年8月1日の構内図の右上](https://www.tokyostationcity.com/information/pdf/stationyard_1fb1.pdf)と[グランスタ公式ガイド9ページ](https://saas.actibookone.com/content/detail?param=eyJjb250ZW50TnVtIjoxODk2NDN9&detailFlg=0&pNo=9)を照合。左側は後継店名が図に載っていないため、模型では無記名のパネルと施設案内を置いた。空室かどうかや壁の実際の仕上げは未確認。
+- 右手は[ブッツサンドウィッチ](https://www.gransta.jp/mall/gransta_tokyo/butz_sandwich/)、[サカナバッカ](https://www.gransta.jp/mall/gransta_tokyo/sakana_bacca/)から[NewDays＋HANAGATAYA](https://www.gransta.jp/mall/gransta_tokyo/nd_hanagataya_keiyostreet/)までの店舗を抜粋。間口、内装、案内板は模式表現。全店の配置を再現したものではない。
+
+再現用の視点は `#keiyoTransfer`（薬局横から階段）、`#in/keiyoGate/164.47/-5.9/1.6/0.026`（薬局正面）、`#in/jrSouth/140.84/271.9/2.963/0.06`（逆方向）、`#in/jrSouth/136.14/21.1/-0.06/0.036`（上り口）、`#in/jrSouth/137.7/17.6/1.33/0.048`（右手の店舗）。`tests/keiyo.mjs` で旧壁の位置、店先の見通しと走行時の棚の余裕を確認する。

@@ -12,6 +12,7 @@ import {maruLinks,onNaka,onSecond} from './maruLinks.js';
 import {b5,streetLinks,passageLinks} from './links.js';
 import {metroExits} from '../world/nijubashi.js';
 import {stationOffsets,shops,gatePoint,transferDoor,northEnd,passage} from '../world/keiyoLayout.js';
+import {southEnd} from '../world/keiyoTransfer.js';
 import {art,jr,toSouth} from '../world/southFrame.js';
 import {yasudaWing,fromYasuda} from '../world/yasudaLink.js';
 import {kitteGrid} from '../world/kitteFloors.js';
@@ -34,7 +35,16 @@ export function facilityGrid(id,x,z){
  if(id==='stationNorth')return [123.38+(x+10.62)*(148.3-123.38)/(9.22+10.62),-116.88+z];
  if(id==='stationCentral')return [128.25+(x+8.75)*(148.3-128.25)/(9.4+8.75),-36.26+z];
  if(id==='southDome')return [134+x,98.88+z];
- if(id==='jrSouth')return [144+x,98.88+z];
+ if(id==='jrSouth'){
+  // Ease the last landing into the compressed east-west scale of B2.
+  // The whole opening must match, including the flank by the pharmacy.
+  const distance=southEnd.z-z;
+  const u=144+x;
+  if(distance>=transferDoor.flare)return [u,98.88+z];
+  const v=sx(jr.x+transferDoor.x+(x-southEnd.x));
+  const t=Math.min(1,(transferDoor.flare-distance)/(transferDoor.flare-1));
+  return [u+(v-u)*t*t*(3-2*t),98.88+z]
+ }
  return [x,z]
 }
 const fit=points=>n=>{
