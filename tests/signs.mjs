@@ -2,6 +2,7 @@
 // Exercise actual meshes (including the separate Marucube frontage), without
 // traffic, vegetation or text rasterization. render.mjs covers the street view.
 import assert from 'node:assert/strict';
+import './maruFacade.mjs';
 import * as T from '../client/lib/three.js';
 import {lots} from '../client/world/realCity.js';
 import {marunouchi} from '../client/world/marunouchi.js';

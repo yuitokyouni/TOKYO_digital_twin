@@ -1010,6 +1010,9 @@ for(const direction of [-1,1]){
  tiltBy(lookDrag(0,280,vertical).pitch);updateCamera(0,true)
  assert(camera.rotation.x*direction<-.5);save()
 }
+// The new exterior view must not shadow the existing BEAMS interior link.
+hash('maruBeamsStreet');assert.equal(room,null)
+assert.equal(human.x,views.maruBeamsStreet.x);assert.equal(human.z,views.maruBeamsStreet.z)
 // A direct interior visit must not build the outdoor scene for a floor
 // transfer. The first actual exit loads it once, then preserves the door.
 const previousCity=buildCity,trafficMock=life
