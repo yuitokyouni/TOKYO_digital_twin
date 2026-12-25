@@ -1,3 +1,5 @@
+import {jaFloor,jaName,jaPath,jaOutline,c2Cut,c6Cut,oazoFloor,oazoName,oazoPath,oazoDoorway,oazoTip,oazoJamb,northViews} from './northPassages.js';
+import {yoiOutline,yoiPaths,yoiFloor,yoiName,yoiViews} from './yoimachi.js';
 import {maruOutline,maruFloor,maruBlocked,maruName,maruWalk,maruEscWalk,maruViews} from './oteMaruPaid.js';
 import {westPaidFloor,westPaidName,westPaidOutline,westPaidBlocked,westPaidWalk,westPaidViews} from './oteWestPaid.js';
 import {northRise,northBlocked,northWalk,northEscWalk,northWest,northEast,northPillar} from './oteNorthBank.js';
@@ -14,6 +16,9 @@ export const railGates=baseGates.map(g=>g[4]==='T09'&&g[5]==='西改札'?[...wes
 const {sin,cos,PI,abs,min,max}=Math,H=PI/2;
 const ramp=(u,a,b)=>min(1,max(0,(u-a)/(b-a)));
 export function railFloor(x,z){
+ if(x< -207&&z< -575.55)return jaFloor(x,z);
+ if(x< -232.8&&z>=-566.1&&z<=-537.55)return yoiFloor(x,z);
+ if(x>=oazoDoorway.west&&x<=oazoDoorway.east&&z>=oazoDoorway.north&&z<=-250)return oazoFloor(z);
  const paid=maruFloor(x,z)??westPaidFloor(x,z);
  if(paid!=null)return paid;
  if(lowerFlight(x,z))return bankY(x);
@@ -83,6 +88,10 @@ export const nichoWalk=[[2.5,-552],[-.65,-551],[-5.5,-551],[-5.5,-556.3],[-8.3,-
 export const nichoStair=[[-5.5,-551],[-7.3,-551.65],[loft.base,-551.65],[loft.head,-551.65],[-14.8,-551.65]];
 export const railLoops=baseLoops.map(loop=>loop.flatMap(([x,z],i)=>{
  const [u,v]=loop[(i+1)%loop.length];
+ if(c2Cut(z,v,u))return [[x,z],...jaOutline];
+ if(c6Cut(x,u,z))return [[x,z],...yoiOutline];
+ if(oazoJamb(x,z))return [[x,z],[x,-250],[oazoDoorway.east,-250]];
+ if(oazoTip([x,z]))return [];
  if(z===-377.41&&(x===-71.05||x===-62.95))return [];
  if(x===-25.82&&z===-382.31)return westPaidOutline;
  if(x===-20.32&&z===-382.12)return [];
@@ -115,7 +124,7 @@ export const railPaths=[
  [[-213,-361],[-213,-387]],
  [[-213,-361],[-214.7,-339],[-215.45,-318],[-214.4,-269],[-213.9,-253],[-214.7,-232],[-214.7,-187],[-210,-178],[-209,-159],[mita.x,mita.z]],
  westPaidWalk,maruWalk,maruEscWalk,northEscWalk,...southLanes,
- kokyoWalk,hanzomonWalk,paidWalk,westEntry,forestWalk,forestCross,d6Walk,d6Stairs,nichoWalk,nichoStair
+ kokyoWalk,[[-223.65,-563.4],yoiPaths[0][0]],hanzomonWalk,paidWalk,westEntry,forestWalk,forestCross,d6Walk,d6Stairs,nichoWalk,nichoStair,jaPath,oazoPath,...yoiPaths
 ];
 const inside=(x,z)=>{
  let hit=false;
@@ -152,6 +161,9 @@ export function railContains(x,z,r=0){
  return !r||(inside(x-r,z-r)&&inside(x+r,z-r)&&inside(x-r,z+r)&&inside(x+r,z+r))
 }
 export function railName(x,z){
+ if(x< -207&&z< -575.55)return jaName(x,z);
+ if(x< -232.8&&z>=-566.1&&z<=-537.55)return yoiName(x,z);
+ if(x>=oazoDoorway.west&&x<=oazoDoorway.east&&z>=oazoDoorway.north&&z<=-250)return oazoName(z);
  const paid=maruName(x,z)??westPaidName(x,z);
  if(paid)return paid;
  if(x>=southBank.west&&x<=southBank.east&&z< -401&&z> -410)
@@ -205,6 +217,7 @@ export function railName(x,z){
 }
 const view=(...a)=>['tokyoOte',...a];
 export const railViews={
+ ...northViews,...yoiViews,
  ...maruViews,oteLanding:view(-.69,-525.47,PI-.16,-.07),oteTozaiHall:view(.9,-489.3,PI,.004),
  oteAtmTurn:view(.37,-418.3,PI+.5,-.047),oteSouthDown:view(-9.65,-412.43,PI,-.22),
  ...westPaidViews,

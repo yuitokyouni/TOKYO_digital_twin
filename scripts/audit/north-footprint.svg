@@ -58,15 +58,13 @@
 <path d="M229.9,159L229.9,145.1" stroke="#00736d" stroke-width="4"/>
 <path d="M190.7,256.8L311.2,256.8" stroke="#00736d" stroke-width="4"/>
 <path d="M311.2,256.8L311.2,215.4" stroke="#00736d" stroke-width="4"/>
-<path d="M311.2,215.4L538,215.4" stroke="#00736d" stroke-width="4"/>
-<path d="M538,215.4L538,238.7" stroke="#00736d" stroke-width="4"/>
-<path d="M538,238.7L538,355.5" stroke="#bf3b24" stroke-width="4"/>
-<path d="M538,355.5L587.4,355.5" stroke="#bf3b24" stroke-width="4"/>
+<path d="M311.2,215.4L585,215.4" stroke="#00736d" stroke-width="4"/>
+<path d="M585,215.4L587.4,215.4" stroke="#bf3b24" stroke-width="4"/>
 <path d="M311.2,256.8L311.2,325.9" stroke="#00736d" stroke-width="4"/>
 <path d="M311.2,325.9L311.2,328.2" stroke="#bf3b24" stroke-width="4"/>
 <path d="M311.2,328.2L324.8,328.2" stroke="#bf3b24" stroke-width="4"/>
 <path d="M587.4,355.5L607.1,355.5" stroke="#bf3b24" stroke-width="4"/>
-<path d="M587.4,355.5L587.4,319.3" stroke="#bf3b24" stroke-width="4"/>
+<path d="M587.4,355.5L587.4,187.2" stroke="#bf3b24" stroke-width="4"/>
 <path d="M587.4,332.9L609.4,332.9" stroke="#bf3b24" stroke-width="4"/>
 <circle cx="84.3" cy="280.9" r="5" fill="white" stroke="#142e45" stroke-width="2"/>
 <text x="45.3" y="270.9" fill="#142e45" font-size="18" font-weight="700" text-anchor="start">M9</text>
@@ -83,10 +81,10 @@
 </g>
 <text x="681" y="136" fill="#142e45" font-size="21" font-weight="700" text-anchor="start">PLATEAU 2023 年度</text>
 <text x="681" y="168" fill="#455f76" font-size="17" font-weight="500" text-anchor="start">丸ノ内線東京駅の対象 123 室</text>
-<text x="681" y="228" fill="#00736d" font-size="44" font-weight="700" text-anchor="start">83.5%</text>
-<text x="681" y="264" fill="#00736d" font-size="18" font-weight="700" text-anchor="start">対象床と重なる　424.3 m</text>
-<text x="681" y="296" fill="#bf3b24" font-size="18" font-weight="700" text-anchor="start">対象床の外　　　83.9 m</text>
-<text x="681" y="328" fill="#142e45" font-size="18" font-weight="700" text-anchor="start">中心線の全長　　508.2 m</text>
+<text x="681" y="228" fill="#00736d" font-size="44" font-weight="700" text-anchor="start">84.8%</text>
+<text x="681" y="264" fill="#00736d" font-size="18" font-weight="700" text-anchor="start">対象床と重なる　429.3 m</text>
+<text x="681" y="296" fill="#bf3b24" font-size="18" font-weight="700" text-anchor="start">対象床の外　　　77.1 m</text>
+<text x="681" y="328" fill="#142e45" font-size="18" font-weight="700" text-anchor="start">中心線の全長　　506.5 m</text>
 <text x="681" y="394" fill="#455f76" font-size="17" font-weight="500" text-anchor="start">区間</text>
 <text x="967" y="394" fill="#455f76" font-size="17" font-weight="500" text-anchor="end">対象床の外</text>
 <text x="681" y="431" fill="#142e45" font-size="17" font-weight="500" text-anchor="start">地下中央口方面</text>
@@ -102,13 +100,13 @@
 <text x="681" y="596" fill="#142e45" font-size="17" font-weight="500" text-anchor="start">M10</text>
 <text x="967" y="596" fill="#142e45" font-size="17" font-weight="500" text-anchor="end">5.4 m</text>
 <text x="681" y="629" fill="#142e45" font-size="17" font-weight="500" text-anchor="start">ギャラリー方面</text>
-<text x="967" y="629" fill="#142e45" font-size="17" font-weight="500" text-anchor="end">35.3 m</text>
+<text x="967" y="629" fill="#142e45" font-size="17" font-weight="500" text-anchor="end">0.5 m</text>
 <text x="681" y="662" fill="#142e45" font-size="17" font-weight="500" text-anchor="start">M11</text>
 <text x="967" y="662" fill="#142e45" font-size="17" font-weight="500" text-anchor="end">3.4 m</text>
 <text x="681" y="695" fill="#142e45" font-size="17" font-weight="500" text-anchor="start">JR地下北口方面</text>
 <text x="967" y="695" fill="#142e45" font-size="17" font-weight="500" text-anchor="end">4.2 m</text>
 <text x="681" y="728" fill="#142e45" font-size="17" font-weight="500" text-anchor="start">オアゾ方面</text>
-<text x="967" y="728" fill="#142e45" font-size="17" font-weight="500" text-anchor="end">7.7 m</text>
+<text x="967" y="728" fill="#142e45" font-size="17" font-weight="500" text-anchor="end">35.8 m</text>
 <text x="681" y="761" fill="#142e45" font-size="17" font-weight="500" text-anchor="start">M12</text>
 <text x="967" y="761" fill="#142e45" font-size="17" font-weight="500" text-anchor="end">4.7 m</text>
 <text x="681" y="838" fill="#142e45" font-size="18" font-weight="700" text-anchor="start">読み方</text>
