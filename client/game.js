@@ -33,7 +33,7 @@ const routeViews={...parkViews,...oazoViews,...railViews};
 import {restoreYasuda,yasudaPosition} from './world/yasudaLink.js';
 import {keiyoRooms} from './world/keiyo.js';
 import {southRoom} from './world/southPassage.js';
-import {descents,routeName} from './world/keiyoTransfer.js';
+import {descents,routeName,clearWalkwayRail} from './world/keiyoTransfer.js';
 import {jrSouthRoom} from './world/jrSouth.js';
 import {domeRoom} from './world/southDome.js';
 import {tokyoRooms} from './world/tokyoMetro.js';
@@ -361,6 +361,7 @@ function enter(place,position=null,elevation=null,continuous=false){
  // A legacy save can coincide with relocated B1 fixtures.
  // Recover on the same side of the same aisle, never at a distant station.
  if(isBlocked(human.x,human.z,.278)){
+  if(place.id==='jrSouth')human.x=clearWalkwayRail(human.x,human.z);
   if(place.id==='stationNorthB1')Object.assign(human,northRecovery(human));
   // Old bookmarks under a menu stand or the projecting repair counter
   // should stay here, facing the same shop, instead of restarting at JR.
