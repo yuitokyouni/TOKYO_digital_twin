@@ -1,6 +1,6 @@
-# 第40版の座標を照合する
+# 第43版の座標を照合する
 
-このブランチには、東京駅・大手町駅の地下床の抽出データと、第40版の描画・歩行判定・現在地・案内図に使うコードを収録した。元の配布ZIPや外部のタイルサーバーなしで検査できる。地上の生成済みデータは既存の `client/data` と共用する。`data/plateau` は開発用で、サイトへの配信対象に含めない。
+このブランチには、東京駅・大手町駅の地下床の抽出データと、第43版の描画・歩行判定・現在地・案内図に使うコードを収録した。元の配布ZIPや外部のタイルサーバーなしで検査できる。地上の生成済みデータは既存の `client/data` と共用する。`data/plateau` は開発用で、サイトへの配信対象に含めない。
 
 ## まず確認するもの
 
@@ -21,7 +21,7 @@ npm run build && npm run validate
 | 地上の基準 | [tokyo.js](../../client/data/tokyo.js)・[skylines.js](../../client/data/skylines.js) | 千代田区2025年度の建物輪郭609件、建物ID608件、道路面1,069件、上層部26棟。加工方法は[地上の抽出手順](../../scripts/plateau/README.md)を参照 |
 | 地下の原典から抽出した床 | [floors](floors/)・[manifest.json](manifest.json) | 2023年度の地下街736室、2025年度の東京駅B1地下通路25室。八重洲で一部重複。室は年度別に管理 |
 | 水平位置合わせ | [変換手順](../../scripts/plateau/register_rail.md)・[計算結果](registration.json) | 2023年度の座標を2025年度の床に合わせて回転・平行移動。高さは変換に使わない |
-| 歩ける床・壁・改札 | [rail.py](../../scripts/plateau/rail.py) → [rail.js](../../client/data/rail.js) | 2023年度の19室を参照して切り出し・除外・補間。`railLoops` は通行範囲、`railWalls` は壁、`railVertices` と `railFaces` は描画用。改札10か所は[gates.json](../../scripts/plateau/gates.json)で別途推定 |
+| 歩ける床・壁・改札 | [rail.py](../../scripts/plateau/rail.py) → [rail.js](../../client/data/rail.js) | 2023年度の19室を参照して切り出し・除外・補間。`railLoops` は通行範囲、`railWalls` は壁、`railVertices` と `railFaces` は描画用。改札11か所（半蔵門線の皇居方面改札を含む）は[gates.json](../../scripts/plateau/gates.json)で別途推定 |
 | 歩行・表示 | [判定と床高](../../client/sim/rail.js)・[描画と接続](../../client/world/railHall.js)・[案内図](../../client/ui/railMap.js) | `tokyoOte` の位置は地上グリッドと共通。`railFloor` はJR東京駅B1基準の相対高。改札裏の見える部分には入れない |
 | 他施設との接続 | [地上入口](../../client/sim/links.js)・[地下投影](../../client/sim/undergroundAtlas.js)・[丸ビル](../../client/sim/maruFrame.js)・[階ごとの登録](../../client/sim/registration.js) | 各室のローカル座標を共通グリッドへ変換してから比較する。手で調整した区間や階の推定を記録する |
 

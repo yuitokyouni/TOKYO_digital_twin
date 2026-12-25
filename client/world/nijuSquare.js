@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // B1, east entrance from the Shin-Tokyo Building. Diagram has west at top:
 // https://tosho-clinic.com/oshirase/kyujitsu_ent.pdf p.1, lower plan.
 // https://ascii.jp/elem/000/004/143/4143250/ route a, photo 2.
@@ -31,7 +32,7 @@ function paint(w,h,draw){
   const r=g.createLinearGradient(x,y,a,b);colors.forEach((k,i)=>r.addColorStop(i/(colors.length-1),k));return r
  };
  draw(rect,text,grad);
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+ const map=canvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
  return new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide})
 }

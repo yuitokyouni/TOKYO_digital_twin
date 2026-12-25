@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // First-floor interpretations. All vertices and graphics are
 // generated locally. Walls, furniture and lettering share batched geometry.
 import {genkan} from './hoshinoya.js';
@@ -51,7 +52,7 @@ export function interior(scene,block,kind){
  }
  function canvas(w,h,paint){
    const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h);
-   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t
+   const t=canvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t
  }
  const shadowMap=canvas(96,96,g=>{
   const d=g.createRadialGradient(48,48,1,48,48,47);

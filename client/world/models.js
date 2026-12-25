@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // Original vehicles and pedestrians. Local forward is -Z.
 import * as T from '../lib/three.js';
 import {mergeGeometries} from '../lib/merge.js';
@@ -108,7 +109,7 @@ function shadow(w,d,person=false){
     const X=i/48-1,Y=j/48-1,r=Math.pow(X**4+Y**4,.25);
     img.data[(j*96+i)*4+3]=Math.round(Math.min(1,Math.max(0,(1-r)*2.8))**2*181);
    }
-   x.putImageData(img,0,0);map=new T.CanvasTexture(c);
+   x.putImageData(img,0,0);map=canvasTexture(c);
   }
   shadowMat=new T.MeshBasicMaterial({color:0x0d1320,transparent:true,map,depthWrite:false,opacity:map?1:.42,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  }
@@ -127,7 +128,7 @@ function numberPlate(){
    x.font='bold 44px sans-serif';x.fillText('と',42,121);
    x.font='bold 104px sans-serif';x.fillText('10-05',220,127,290);
    for(const X of [51,333]){x.beginPath();x.arc(X,36,8,0,pi*2);x.fillStyle='#87968f';x.fill();}
-   texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+   texture=canvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
   }
   heroPlate=new T.MeshBasicMaterial({map:texture,color:0xfdfdf3});
  }

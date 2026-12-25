@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // Tokyo International Forum north landing — JR Tokyo, Keiyo Line.
 // Station plan, entrances and level changes:
 // https://www.t-i-forum.co.jp/img/visitors/facilities/square/131-12-access-02.pdf
@@ -70,7 +71,7 @@ function texture(w,h,draw){
  }
  const disc=(x,y,r,c)=>{g.beginPath();g.arc(x,y,r,0,2*PI);g.fillStyle=c;g.fill()};
  draw(rect,print,grad,disc,g);
- const map=new T.CanvasTexture(canvas);map.wrapS=map.wrapT=T.RepeatWrapping;
+ const map=canvasTexture(canvas);map.wrapS=map.wrapT=T.RepeatWrapping;
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
  return new T.MeshBasicMaterial({vertexColors:true,map})
 }

@@ -1,4 +1,5 @@
 import {northRecovery,northTies} from './sim/northPlan.js';
+import {mobile,profile,frameRatio} from './render/profile.js';
 import {northExitFloor,northExits} from './sim/northExits.js';
 import {oteFloor,oteCamera,oteLanding} from './world/oteC10.js';
 import {northPaving} from './world/shinNorth.js';
@@ -12,7 +13,7 @@ import {avenue} from './world/avenue.js';
 import {landmarks} from './world/landmark.js';
 import * as town from './world/realLayout.js';
 import {views,viewOrder,streetView,comparisonAt,mapAt,geographic,viewHash,parseView,sidewalkNear} from './world/walkViews.js';
-import {realCity} from './world/realCity.js';
+import {realCity,realCitySteps} from './world/realCity.js';
 import {villageMotion} from './world/villageEntry.js';
 import {realStreets,forestFloor} from './world/realStreets.js';
 import {floorButtons,maruMap} from './ui/maruMap.js';
@@ -83,7 +84,7 @@ const restoreChoice=(id,options,fallback)=>{
 pace=restoreChoice('tokyo.pace',speeds,pace);
 wide=restoreChoice('tokyo.fov',[0,1,2],wide);
 vertical=restoreChoice(tiltPref,[-1,0,1],-1);
-let clock=0,last=0,paused=false,muted=true,noticeUntil=0;
+let clock=0,last=0,paused=false,contextLost=false,muted=true,noticeUntil=0;
 const key=new Set(),joy={x:0,y:0,id:null},finger={id:null};
 let autoStairs=true,stairTilt=0;
 let stationLayer=null,oazoLayer=null;
@@ -257,6 +258,25 @@ function restore(s){
  visit({...p,elevation:s.elevation||0});
  cue('保存した場所から再開')
 }
+// On mobile, release the GPU residency of the closed-off street scene before
+// building an interior. Its geometry and low-resolution canvases stay available
+// for a seamless return; Three uploads them again only when rendered.
+function releaseGpu(root){
+ const geometry=new Set(),materials=new Set(),textures=new Set();
+ root.traverse(o=>{
+  if(!o.isMesh)return;
+  geometry.add(o.geometry);
+  if(o.isInstancedMesh)o.dispose();
+  for(const m of Array.isArray(o.material)?o.material:[o.material]){
+   materials.add(m);
+   for(const v of Object.values(m))if(v?.isTexture)textures.add(v);
+   if(m.userData?.skyline)textures.add(m.userData.skyline);
+  }
+ });
+ for(const g of geometry)g.dispose();
+ for(const m of materials)m.dispose();
+ for(const t of textures)t.dispose();
+}
 // Switching floors does not require a street render or traffic reset.
 function releaseHall(){
  scene.remove(person);
@@ -288,6 +308,7 @@ function enter(place,position=null,elevation=null,continuous=false){
   }else if(place.level)place.level.build(hall,record);else if(place.platform)platform(hall,record);else if(place.metro)concourse(hall,record);else interior(hall,record,place.id);
   if(continuous&&hitsBlock(blocks,position.x,position.z,.278)){disposeHall(hall);return false}
   if(room)releaseHall();
+  if(mobile&&!place.metro&&life&&!(renderer instanceof CPU))releaseGpu(scene);
   roomBlocks=blocks;oazoLayer=nextOazo;stationLayer=nextStation;
   outdoor={scene,renderer};scene=hall;room=place;
   if(renderer instanceof CPU){renderer=new CPU(canvas,540000);renderer.capture(scene);onResize()}
@@ -301,10 +322,15 @@ function enter(place,position=null,elevation=null,continuous=false){
  }
  const start=place.level?coords(place.level.start):roomStart(place);
  Object.assign(human,{v:0},start,position||{});
- // A legacy save can coincide with one of the relocated B1 columns.
+ // A legacy save can coincide with relocated B1 fixtures.
  // Recover on the same side of the same aisle, never at a distant station.
  if(isBlocked(human.x,human.z,.278)){
   if(place.id==='stationNorthB1')Object.assign(human,northRecovery(human));
+  // Old bookmarks under a menu stand or the projecting repair counter
+  // should stay here, facing the same shop, instead of restarting at JR.
+  if(place.id==='tokyoOte'&&human.x> -211.4&&human.x< -208.3&&human.z> -359&&human.z< -350.5){
+   for(let i=0;i<15&&isBlocked(human.x,human.z,.278);i++)human.x-=.1
+  }
   // v34 positions in the removed northbound shaft return to the same B1 corner.
   if(place.id==='brickWay'&&abs(human.x+56.02)<=1.76&&human.z>=-42.4&&human.z<=-31){
    human.x=-55.6;human.z=-28.36
@@ -370,15 +396,25 @@ async function loading(message){
 }
 async function init(){
  await loading('大手町・丸の内の街区を準備中');
- const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
+ const gl=canvas.getContext('webgl2',{antialias:profile.antialias,alpha:false,powerPreference:mobile?'low-power':'high-performance'});
 
  const ext=gl?.getExtension('WEBGL_debug_renderer_info');
  low=!gl||!!(ext&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)));
- renderer=!gl?new CPU(canvas,270000):new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:false,powerPreference:'high-performance'});
+ renderer=!gl?new CPU(canvas,270000):new T.WebGLRenderer({canvas,context:gl,antialias:profile.antialias,alpha:false,powerPreference:mobile?'low-power':'high-performance'});
+ if(gl){
+  canvas.addEventListener('webglcontextlost',e=>{
+   e.preventDefault();contextLost=true;$('loading').hidden=false;
+   $('loadtext').textContent='3D描画が中断されました。復旧を待っています。';$('retryload').hidden=false;
+  });
+  canvas.addEventListener('webglcontextrestored',()=>{
+   contextLost=false;last=performance.now()-16;onResize();
+   if(!streetLoading){$('loading').hidden=true;drawWalk()}
+  });
+ }
  renderer.setClearColor(0xc9e7f7);
- renderer.shadowMap.enabled=!low;renderer.shadowMap.type=T.PCFShadowMap;
- scene=new T.Scene();scene.fog=new T.FogExp2(0xc3d9e6,.00255);
- camera=new T.PerspectiveCamera(57,1,.11,660);
+ renderer.shadowMap.enabled=!low&&profile.shadows;renderer.shadowMap.type=T.PCFShadowMap;
+ scene=new T.Scene();scene.fog=new T.FogExp2(0xc3d9e6,mobile?.0045:.00255);
+ camera=new T.PerspectiveCamera(57,1,.11,profile.far);
  scene.add(new T.HemisphereLight(0xe2f1ff,0xe6d8c5,1.86));
  sun=new T.DirectionalLight(0xfff1d4,2.16);
  sun.castShadow=true;
@@ -393,26 +429,34 @@ async function init(){
   ||(!['maru','kitte'].includes(id)&&Object.hasOwn(levels,id))||(part==='lobby'&&Object.hasOwn(entrances,id))
   ||location.hash.startsWith('#in/');
  if(!direct)await buildCity();
+ if(mobile){$('bigmap').width=750;$('bigmap').height=950}
  onResize();controls();saves($,snapshot,restore);
  viewFromLink();
  if(!streetLoading){
   if(!room)life.update(0,0,actor);
   updateCamera(.01,true);updateUI();drawWalk();
-  $('loading').hidden=true
+  if(!contextLost)$('loading').hidden=true
  }
  requestAnimationFrame(frame)
 }
 let streetLoading=false;
 async function buildCity(){
- const root=new T.Group();realCity(root,block,low);root.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transparent;o.receiveShadow=true}});scene.add(root);
+ const root=new T.Group();
+ if(mobile){
+  let start=performance.now();
+  for(const _ of realCitySteps(root,block,true)){
+   if(performance.now()-start>16){await new Promise(resolve=>setTimeout(resolve,0));start=performance.now()}
+  }
+ }else realCity(root,block,low);
+ root.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transparent;o.receiveShadow=true}});scene.add(root);
  await loading('東京駅と皇居のお濠を描画中');
  landmarks(scene,block,true);
- streets=avenue(scene,block,low,realStreets,obstacles);
+ streets=avenue(scene,block,low||mobile,realStreets,obstacles);
  if(renderer instanceof CPU){await loading('端末用の描画データを準備中');renderer.capture(scene)}
  villageDoor=villageMotion(scene);
  await loading('車と歩行者を配置中');
  scene.add(person);
- life=traffic(scene,obstacles);
+ life=traffic(scene,obstacles,profile);
 }
 async function loadStreet(arrive){
  if(streetLoading)return;
@@ -426,12 +470,12 @@ async function loadStreet(arrive){
   streetLoading=false;onResize();arrive();
   if(initialHash!==location.hash&&location.hash.startsWith('#in/'))viewFromLink();
   if(!room)life.update(0,clock,actor);
-  $('loading').hidden=true
+  if(!contextLost)$('loading').hidden=true
  }catch(e){loadError(e)}
 }
 function onResize(){
  const w=canvas.clientWidth,h=canvas.clientHeight;
- renderer.setPixelRatio(min(devicePixelRatio,low?1.02:touch?1.7:1.6,Math.sqrt((low?1320000:2130000)/(w*h)))*detail);
+ renderer.setPixelRatio((mobile?frameRatio(w,h,devicePixelRatio):min(devicePixelRatio,low?1.02:touch?1.7:1.6,Math.sqrt((low?1320000:2130000)/(w*h))))*detail);
  renderer.setSize(w,h,false);
  camera.aspect=w/h;camera.updateProjectionMatrix()
 }
@@ -568,7 +612,7 @@ function showMenu(){
   shinmaru:'東西の地上入口を結ぶ1F通路。B1への昇降設備へ歩けます。',
   shinmaruB1:'東京駅地下・行幸地下通路に接続。通路の距離は概略です。',
   stationNorthB1:'M9は新丸ビル前の地上へ。M12の手前でオアゾ方面へ分岐。東はJR丸の内地下北口・大手町方面。通路の形と距離は推定です。',
-  tokyoOte:'改札外を歩けます。地下の床はPLATEAUを加工。大手町タワー内の接続、改札位置や内装は推定です。',
+  tokyoOte:'皇居方面改札から三田線へ。千代田線から東西線へは大手門方面改札の手前で左折。床はPLATEAUを加工し、連絡部・改札位置・内装は推定。',
   stationConcourse:'JR改札内の北・中央・南口連絡通路。乗車、料金処理は再現対象外。',
   brickWay:parkRise(actor.x,actor.z)!==undefined?'一号館広場側は1F踊り場までです。上で隣の列に移ると地下に戻れます。':
    actor.z< -3&&actor.z>=-10.5&&abs(actor.x-art.x)<art.half?'アートロードから来ると左が京葉線。右折すると次の分岐で右がパークビル、左が新東京ビル・丸の内二重橋ビル方面です。':
@@ -691,8 +735,24 @@ function controls(){
   button.onclick=()=>{maruSpot(id);setLink(id)};
   $('rail').append(button)
  }
+ const viewLabels={
+  oteKokyo:'半蔵門線 皇居方面改札から三田線へ',
+  oteLawson:'皇居方面改札　ナチュラルローソン前',
+  oteC2bSign:'半蔵門線　C2b 案内柱の手前',
+  oteC2b:'C2b 分岐から千代田線・三田線へ',
+  oteHibiyaDori:'千代田線 日比谷通り方面改札前',
+  oteGlass:'千代田線 ガラス沿いの通路',
+  oteChiyoda:'千代田線 大手門方面改札の外から',
+  oteChiyodaInside:'千代田線 大手門方面改札の内側',
+  oteTransfer:'改札内のりかえ　千代田線から東西線へ',
+  oteTozaiTip:'東西線 ホーム西端の階段',
+  oteMita:'大手町駅 I09　三田線 大手町方面改札',
+  oteMitaExit:'大手町方面改札からドトールを見る',
+  oteShops:'大手町駅　ミスターミニットとドトール'
+ };
  for(const [id,[,x,z]] of Object.entries(railViews)){
-  const button=document.createElement('button');button.id=id;button.textContent=id==='oteMitaExit'?'大手町方面改札からドトールを見る':railName(x,z);
+  const button=document.createElement('button');button.id=id;
+  button.textContent=viewLabels[id]||railName(x,z);
   button.onclick=()=>{setLink(id);viewFromLink()};$('oteRoute').append(button)
  }
  for(const [id,level] of Object.entries(levels)){
@@ -1068,6 +1128,7 @@ function updateUI(){
 // rendering the street while the eye is above the retaining wall, or
 // looking back uphill. Both copies of the steps have identical geometry.
 function drawWalk(){
+ if(contextLost)return;
  if(life&&outdoor&&room?.metro&&!room.platform&&mode===2){
   for(const w of streetWells){
    const d=(actor.z-w.v)*w.sign;
@@ -1093,7 +1154,7 @@ function drawWalk(){
 let perfT=0,nFrames=0,stand=0;
 function frame(t){
  requestAnimationFrame(frame);
- if(paused||streetLoading)return;
+ if(paused||streetLoading||contextLost||document.hidden){last=t;return;}
  let rawDt=last?max(0,(t-last)/1000):0,dt=min(.16,rawDt);last=t;
  if(rawDt<.5&&rawDt>0) {perfT+=rawDt;nFrames++}
  if(low){

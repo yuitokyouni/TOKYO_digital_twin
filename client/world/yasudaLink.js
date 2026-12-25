@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // From BRICK SQUARE B2F, west under Naka-dori, through Meiji Yasuda Village.
 // Compare corridor details in 2022 photos 27–29:
 // https://www.tannpouki.jp/東京駅から丸の内マイプラザmy-plaza旧明治安田生命ビ/
@@ -52,7 +53,7 @@ function surface(w,h,paint){
  let seed=619;
  const R=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  paint(g,r,text,R);
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
+ const map=canvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
  return new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide})
 }
 function sign(ja,en,arrow='',bg='#28221c',ink='#fffce7'){

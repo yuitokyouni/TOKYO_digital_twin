@@ -5,19 +5,32 @@ import {railLoops,railGates} from '../data/rail.js';
 const {sin,cos,PI,abs,min,max}=Math,H=PI/2;
 const ramp=(u,a,b)=>min(1,max(0,(u-a)/(b-a)));
 export function railFloor(x,z){
+ // West end of Z08 blends the 98 mm datum change over 25 m.
+ if(z< -550&&x<=-50)return -3.93-.098*ramp(x,-65,-90);
+ if(z<=-410&&x< -103)return -4.028;
+ if(z<=-382.5&&x<=-105)return -4.028-3.25*ramp(x,-205,-197)-3.64*ramp(x,-143,-135)-2.45*ramp(x,-128,-122);
  if(z>-365 && x>90)return -.5*ramp(z,-168,-180)-6.96*ramp(z,-349,-362);
  if(z< -402&&x> -90)return -7.46+3.11*ramp(z,-403,-408.5)+5.54*ramp(z,-518,-527)+.46*ramp(z,-527,-530)-5.58*ramp(x,-7,-16);
  if(x< -195&&z> -370)return -4.028;
  if(x< -103)return -7.46-1.004*ramp(x,-103,-181)+1.42*ramp(x,-181,-184)+1.56*ramp(x,-192,-197)+1.456*ramp(x,-202,-207);
  return -7.46-2.87*(ramp(x,30.4,25.4)-ramp(x,13.6,8.7))
 }
+// Counter fronts (estimated). F projects beyond room 137, towards the
+// public corridor, so the kiosk's left return stays visible from C14.
+export const oteShops={cafe:[-210.46,-353.45],minit:[-209.16,-357.55]};
+// Only the three marked wide passages open into the modelled paid areas.
+export const kokyoWalk=[[-179.75,-571.83],[-184.15,-571.83],[-185.5,-572.35],[-209.75,-572.35],[-213.35,-566.7],[-223.65,-566.7],[-223.65,-560],[-230.5,-555],[-230.5,-407],[-230.5,-386],[-213.55,-386],[-213,-386]];
+export const hanzomonWalk=[[-213.35,-566.7],[-182.5,-566.7],[-132,-569],[-66,-572],[-52.3,-572.2]];
+export const paidWalk=[[-213.55,-386],[-213.55,-395.7],[-205,-395.7],[-197,-395.7],[-192,-395.7],[-177,-387],[-143,-387],[-135,-387],[-128,-387],[-122,-387],[-110,-387]];
+export const westEntry=[[-66,-390],[-67.87,-385],[-67.72,-382.236],[-67.55,-378.85]];
 export const railPaths=[
  [[105,-138.2],[118,-138.2],[128,-133],[131,-136]],
  [[118,-138.2],[123,-147],[132,-165],[136,-174],[141.7,-187],[143.4,-199],[158.5,-231],[163,-244],[171.9,-272],[178.8,-296],[187.4,-331],[190,-343],[193.6,-347],[196.7,-365],[196.7,-374]],
  [[196.7,-371],[191,-373.8],[189,-376.7],[184,-376.7],[179.7,-376.7],[179.5,-380],[174,-388.6],[117,-390.9],[80,-392.8],[33,-393.5],[32.9,-388.4],[25,-388.4],[7,-389.1],[0,-389.1],[-66,-390],[-86,-390],[-98,-379.6],[-129,-377.5],[-176,-377.5],[-181,-376],[-213,-376]],
  [[0,-389.1],[0,-404],[0,-412],[1.5,-500],[.15,-527],[-.65,-544],[-.65,-551],[2.5,-552],[2.5,-564],[-2.45,-568],[-2.45,-573],[-16,-573],[-52.3,-572.2],[-52.3,-580]],
  [[-213,-361],[-213,-387]],
- [[-213,-361],[-214.7,-339],[-215.45,-318],[-214.4,-269],[-213.9,-253],[-214.7,-232],[-214.7,-187],[-210,-178],[-209,-159],[-209,-123]]
+ [[-213,-361],[-214.7,-339],[-215.45,-318],[-214.4,-269],[-213.9,-253],[-214.7,-232],[-214.7,-187],[-210,-178],[-209,-159],[-209,-123]],
+ kokyoWalk,hanzomonWalk,paidWalk,westEntry
 ];
 const inside=(x,z)=>{
  let hit=false;
@@ -35,15 +48,34 @@ export function railContains(x,z,r=0){
  if(!inside(x,z))return false;
  for(const [a,b,yaw,w,id] of railGates){
   const dx=x-a,dz=z-b,d=dx*sin(yaw)+dz*cos(yaw);
-  if(d<1.04+r&&d>(id==='C11'||id==='I09'?-15:-5)&&abs(dx*cos(yaw)-dz*sin(yaw))<w*.5+r+.22)return false
+  const u=dx*cos(yaw)-dz*sin(yaw);
+  if(id==='C11'||(id==='Z08'&&a< -150)||(id==='T09'&&a<0)){
+   const c=id==='C11';
+   if(abs(d)<1.055+r&&abs(u)<w*.5+.9+r&&abs(u-(c?-.95:.72))+r>(c?.655:.54))return false;
+   continue
+  }
+  if(d<1.04+r&&d>(id==='I09'?-15:-5)&&abs(u)<w*.5+r+.22)return false
  }
  return !r||(inside(x-r,z-r)&&inside(x+r,z-r)&&inside(x-r,z+r)&&inside(x+r,z+r))
 }
 export function railName(x,z){
- if(x> -216.3&&x< -205&&z> -355.5&&z< -346)return '大手町駅 I09　ドトール 都営大手町店前';
+ if(x> -215.7&&x< -206&&z> -359.1&&z<= -356.46)return '大手町駅 I09　ミスターミニット前';
+ if(x> -216.3&&x< -205&&z> -356.46&&z< -346)return '大手町駅 I09　ドトール 都営大手町店前';
+ if(x> -71.05&&x< -62.95&&z>=-382.2-.05*(x+67)&&z<=-377.4)return '大手町駅 T09　東西線 西改札内';
  if(z> -170&&x>80)return '東京駅 B1　丸の内地下北口';
  if(z> -346&&x>80)return '東京駅 B1　大手町連絡通路';
  if(z> -365&&x>130)return '東京駅 B1 ↔ 大手町駅 B2　階段';
+ if(z< -550&&x< -70){
+  if(x< -215)return '大手町駅　C2b・千代田線・都営三田線方面';
+  if(x< -175&&z< -570)return '大手町駅 Z08　皇居方面改札'+(x> -182.35?'内':'前');
+  return '大手町駅 Z08　半蔵門線 改札外通路'
+ }
+ if(x< -220&&z< -392)return z< -500?'大手町駅 C11　千代田線 北側連絡通路':z< -460?'大手町駅 C11　日比谷通り方面改札前':'大手町駅 C11　千代田線 改札外通路';
+ if(z<=-382.5&&x<=-105&&(z< -392||x> -192)){
+  if(x>=-121)return '大手町駅 T09　東西線 ホーム西端（部分再現）';
+  if(x> -207.4)return '大手町駅　千代田線・東西線 改札内のりかえ';
+  return '大手町駅 C11　大手門方面改札内'
+ }
  if(z< -568&&x< -7)return x> -16?'大手町駅　半蔵門線への階段':'大手町駅 Z08　サンケイ前交差点方面改札';
  if(z< -526)return '大手町駅 M18　大手町二丁目方面改札';
  if(z< -402&&x> -90)return '大手町駅　丸ノ内線連絡通路';
@@ -62,7 +94,13 @@ export const railViews={
  oteStairs:view(193.4,-346,.17,-.29),oteEast:view(196.7,-368.4,-.08),
  oteCentral:view(77,-393.9,2.48),oteWest:view(-67,-391.5,PI),
  oteMarunouchi:view(-.92,-551.6,H),oteHanzomon:view(-56,-580,H),
- oteChiyoda:view(-213,-381,.03),oteMita:view(-211.7,-356.55,-H),
- oteDoutor:view(-215.92,-353.47,H),oteMitaExit:view(-216.35,-356.5,1.90),
+ oteKokyo:view(-179.75,-571.83,-H,-.035),oteLawson:view(-191.05,-572.9,-H-.34),
+ oteC2bSign:view(-209.48,-571.84,-H-.005),oteC2b:view(-223.65,-565.65,PI+.33),oteNorthWalk:view(-228.7,-505.18,.014),
+ oteHibiyaDori:view(-229.9,-493.1,2.67),oteGlass:view(-228.7,-420,.02),
+ oteChiyoda:view(-212.78,-379.76,0),oteChiyodaInside:view(-212.66,-401.04,PI+.012),
+ oteWestEntry:view(-67.55,-378.85,-.04),oteTransfer:view(-209.33,-395.7,H,-.195),oteTozaiTip:view(-123.72,-387,H,-.145),
+ oteMita:view(-211.7,-356.55,-H),
+ oteDoutor:view(-214.19,-353.82,H,-.047),oteMinit:view(-211.32,-358.91,2.151,-.098),
+ oteShops:view(-214.68,-356.94,1.915,-.06),oteMitaExit:view(-216.35,-356.5,1.90),
  oteMitaMaru:view(-212.9,-238,-H),oteMitaD1:view(-206.5,-159,-H)
 };

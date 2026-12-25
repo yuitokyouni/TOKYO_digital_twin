@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // Public passage construction, hand-modelled. Layout sources:
 // https://www.marunouchi-h-c.jp/_res/pdf/s3/access/floormap_j.pdf
 // https://www.marunouchi.com/building/shinmaru/information-access/
@@ -24,7 +25,7 @@ function texture(w,h,draw){
  const g=c.getContext('2d');
  const r=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
  const txt=(s,x,y,size,colour='#f1e7d1',max=1000,weight='600')=>{g.textAlign='center';g.textBaseline='middle';g.font=`${weight} ${size}px Arial,"Noto Sans CJK JP","Yu Gothic",sans-serif`;g.fillStyle=colour;g.fillText(s,x,y,max)};
- draw(g,r,txt);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;
+ draw(g,r,txt);const map=canvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;
  return new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide})
 }
 function build(scene,id){

@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // C10 — B1 free passage, gates and the two rising links to Mitsubishi B1.
 import * as T from '../lib/three.js';
 import {facadeTools,plain} from './marunouchi.js';
@@ -18,7 +19,7 @@ export function concourse(scene,block){
    g.textAlign=align;g.textBaseline='middle';g.fillStyle=c;g.fillText(s,x,y,max)
   };
   paint(g,r,text);
-  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+  const map=canvasTexture(c);map.colorSpace=T.SRGBColorSpace;
   map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
   return new T.MeshBasicMaterial({vertexColors:true,map})
  }

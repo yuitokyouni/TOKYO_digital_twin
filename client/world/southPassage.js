@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 import {art} from './southFrame.js';
 import {kitteStation as kLink} from './interiorConnections.js';
 // Outside the gates. Based on JR's station plans, JRE Media's C62 exhibit
@@ -26,7 +27,7 @@ function material(w,h,draw){
  const g=c.getContext('2d'),rect=(x,y,a,b,col)=>{g.fillStyle=col;g.fillRect(x,y,a,b)};
  const txt=(s,x,y,n,max,col)=>{g.font='600 '+n+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=col;g.fillText(s,x,y,max)};
  draw(g,rect,txt);
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
+ const map=canvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
  return new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide})
 }
 function build(scene,block){

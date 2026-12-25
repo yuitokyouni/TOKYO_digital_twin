@@ -1,3 +1,4 @@
+import {profile} from '../render/profile.js';
 // World coordinates are local metres. The city sheet is true north up.
 // Keep the inverse tap projection and both renderers on the same transform.
 import {eastStart,eastLimit,eastContext,kkAxis} from '../world/yurakuchoLayout.js';
@@ -7,7 +8,7 @@ const {cos,sin,hypot,min,max,abs,round,PI}=Math;
 const W=750,H=950,scale=.474,cx=-194,cz=-120;
 const paper='#11212e',ink='#10202b',snow='#eef6f9',gold='#ffe4a6',green='#a5f3ce',blue='#aadfef';
 const family='"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",Arial,sans-serif';
-const tile={x:-646,z:-1076,w:1000,h:1910,ratio:1.5};
+const tile={x:-646,z:-1076,w:1000,h:1910,ratio:profile.mapRatio};
 const calloutAreas=[];
 export function pickPoint(u,v){
  const hit=calloutAreas.find(t=>u*W>=t.left&&u*W<=t.right&&v*H>=t.top&&v*H<=t.bottom);

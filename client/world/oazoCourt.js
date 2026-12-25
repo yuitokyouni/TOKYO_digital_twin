@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // Station-side galleria and 〇〇広場. Procedural materials, no web images.
 import * as T from '../lib/three.js';
 const {sin,cos,PI,max,round}=Math,H=PI/2,W=0xffffff,pale=0xe6e3d9,metal=0x838885;
@@ -9,7 +10,7 @@ export function paint(w,h,draw){
  const rect=(x,y,a,b,c)=>{g.fillStyle=c;g.fillRect(x,y,a,b)};
  const text=(s,x,y,size,maxw,c)=>{g.font='600 '+size+'px "Helvetica Neue",Arial,"Noto Sans CJK JP",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=c;g.fillText(s,x,y,maxw)};
  draw(g,rect,text,rand);
- const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
+ const map=canvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
  return new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide})
 }
 const solid=()=>new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true});

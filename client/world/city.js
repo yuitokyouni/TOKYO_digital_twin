@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 import * as T from '../lib/three.js';
 import {hotel} from './hotels.js';
 import {metro} from './metro.js';
@@ -11,7 +12,7 @@ function generator(seed){
 function texture(w,h,painter,repeat=true){
   const c=document.createElement('canvas'); c.width=w;c.height=h;
   const g=c.getContext('2d'); painter(g,w,h);
-  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
+  const t=canvasTexture(c);t.colorSpace=T.SRGBColorSpace;
   if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping;
   t.anisotropy=4;
   return t;

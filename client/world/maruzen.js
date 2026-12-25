@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // MARUZEN Marunouchi. The bays, stock and display typography are drawn
 // here. Compare the lit columns, open frame and central aisle with
 // https://visit-chiyoda.tokyo/app/spot/detail/323
@@ -31,7 +32,7 @@ function texture(name,w,h,paint){
   list.forEach((col,i)=>grad.addColorStop(i/(list.length-1),col));return grad
  };
  paint({g,R,r,print,grade});
- const map=new T.CanvasTexture(c);map.name='丸善 '+name;
+ const map=canvasTexture(c);map.name='丸善 '+name;
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;map.wrapS=map.wrapT=T.RepeatWrapping;
  return new T.MeshBasicMaterial({vertexColors:true,map})
 }

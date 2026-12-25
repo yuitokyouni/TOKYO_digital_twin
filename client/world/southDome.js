@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 import {stationOutlook} from './stationOutlook.js';
 import {inNorthFree,northFree} from './northFree.js';
 // Marunouchi South, outside the JR fare gates. The eight bays, restored
@@ -31,7 +32,7 @@ function paint(w,h,draw){
   g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.font='600 '+size+'px "Noto Sans CJK JP",sans-serif';g.fillText(s,x,y,width)
  };
  draw(g,rect,disc,txt);
- const m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;m.anisotropy=4;
+ const m=canvasTexture(c);m.colorSpace=T.SRGBColorSpace;m.anisotropy=4;
  return new T.MeshBasicMaterial({map:m,side:T.DoubleSide,vertexColors:true})
 }
 function pavement(south){

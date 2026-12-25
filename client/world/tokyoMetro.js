@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // Tokyo Station, western concourse and Marunouchi Line island. Distances
 // compressed. Sources for the circulation, not textures or surveyed dimensions:
 // https://www.tokyometro.jp/station/toppdf/tokyo.pdf#page=3
@@ -44,7 +45,7 @@ function texture(w,h,draw){
   const f=g.createLinearGradient(x,y,X,Y);colors.forEach((c,i)=>f.addColorStop(i/(colors.length-1),c));return f
  };
  draw(g,rect,type,wash);
- const map=new T.CanvasTexture(canvas);
+ const map=canvasTexture(canvas);
  map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
  return new T.MeshBasicMaterial({map,vertexColors:true})
 }

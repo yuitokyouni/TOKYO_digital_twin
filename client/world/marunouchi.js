@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // Street-scale interpretations of five Marunouchi buildings.
 // Origin is the centre of each lot. Public door faces +Z and sits at z=26.
 import * as T from '../lib/three.js';
@@ -14,7 +15,7 @@ function surface(name,w,h,draw,lit=false){
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const rect=(x,y,l,b,col)=>{g.fillStyle=col;g.fillRect(x,y,l,b)};
  draw(g,w,h,rect,rand);
- const map=new T.CanvasTexture(c);map.name=name;map.colorSpace=T.SRGBColorSpace;
+ const map=canvasTexture(c);map.name=name;map.colorSpace=T.SRGBColorSpace;
  map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
  const mat=new (lit?T.MeshLambertMaterial:T.MeshBasicMaterial)({map,vertexColors:true});
  materials.set(name,mat);return mat;

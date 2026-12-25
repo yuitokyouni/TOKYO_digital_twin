@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // Tokyo Station, JR paid side of the Marunouchi South Gate. Orientation,
 // lift sequence and junctions from the JR East plan (west at top).
 // https://www.jreast.co.jp/estation/stations/img/floormap/1039_1f.png
@@ -33,7 +34,7 @@ function ink(w,h,draw){
  let seed=3321;
  const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  draw(g,r,t,R);
- const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+ const map=canvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
  map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
  return new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide})
 }

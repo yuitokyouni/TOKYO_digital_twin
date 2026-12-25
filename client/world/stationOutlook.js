@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // A light, exterior-only view from the two halls. Work in the street frame
 // until the final translation. This does not add links, actors or collisions.
 // Compare realStreets.js (Gyoko-dori + forecourt), stationNorthCanopy,
@@ -11,7 +12,7 @@ const {PI,cos,sin}=Math, white=0xffffff;
 function surface(size,paint,alphaTest=0){
  const c=document.createElement('canvas');c.width=c.height=size;
  paint(c.getContext('2d'));
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+ const map=canvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
  return new T.MeshBasicMaterial({vertexColors:true,map,alphaTest,side:T.DoubleSide})
 }
@@ -26,7 +27,7 @@ export function stationOutlook(scene,north=false){
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const c=document.createElement('canvas');c.width=512;c.height=256;
  skyPixels(c,Float32Array.from({length:65536},rand));
- const sky=new T.CanvasTexture(c);sky.colorSpace=T.SRGBColorSpace;sky.wrapS=T.RepeatWrapping;
+ const sky=canvasTexture(c);sky.colorSpace=T.SRGBColorSpace;sky.wrapS=T.RepeatWrapping;
  const dome=new T.Mesh(new T.SphereGeometry(465,32,16,0,2*PI,0,SKY_THETA),
   new T.MeshBasicMaterial({map:sky,side:T.BackSide,depthWrite:false,toneMapped:false}));
  dome.renderOrder=-2;scene.add(dome);

@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 import {artJunction} from './artJunction.js';
 import {parkFish} from './parkFish.js';
 import {parkShimizu} from './parkShimizu.js';
@@ -102,7 +103,7 @@ function paint(w,h,draw){
   const l=g.createLinearGradient(x,y,u,v);colors.forEach((s,i)=>l.addColorStop(i/(colors.length-1),s));return l
  };
  draw(g,rect,text,grad);
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+ const map=canvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
  return new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide})
 }

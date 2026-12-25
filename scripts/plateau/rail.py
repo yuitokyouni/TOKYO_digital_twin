@@ -1,4 +1,4 @@
-"""Build the walkable public floor outline, not all the BIM rooms.
+"""Build the walkable station floor outline, not all the BIM rooms.
 Usage: python3 scripts/plateau/rail.py 13101_chiyoda-ku_ubld-mlit_2023_citygml_1_op.zip
 Run at checkout root, with Shapely 2.1+, numpy and scipy. See register_rail.md.
 """
@@ -28,30 +28,49 @@ parts=[
     cut(154,182,-365,201,-339),cut(358,30,-397,212,-362).difference(room(263)),
     # T09 central underpass. Mask exit stairs and paid area.
     room(268),room(589),cut(328,-104,-401,10,-375),
+    # First bay after the West Gate. Only the paid concourse immediately
+    # behind this bank is included, not the rest of the B2 mezzanine.
+    cut(327,-71.05,-383,-62.95,-377.41),box(-71.05,-382.7,-62.95,-379.2),
     # Stair landing edges have millimetre to decimetre gaps in source.
     box(24.8,-390.5,25.9,-386.4),box(30,-390.4,31,-386.4),
     # Public link through the tower, missing from 2023 file. Estimated,
     # based on Metro concourse map and the two registered landings.
     box(-3.5,-411,3.5,-397),box(-4,-501,6,-410),
-    room(636),cut(654,-7,-578,5.8,-527),room(369),cut(682,-63,-585,-13,-569),
+    room(636),cut(654,-7,-578,5.8,-527),room(369),room(682),
+    # Z08 western end, bridge to Chiyoda. Visual recesses are separate
+    # from the navigation outline. North/south limits estimated from
+    # rooms 237/411, 211 and the station plan, not a measured survey.
+    box(-232.8,-575.55,-182.35,-564.35),box(-182.5,-575.05,-177.9,-570.04),
+    box(-232.8,-565,-220.35,-550),box(-232.8,-550,-224.8,-391.95),
+    box(-225,-500,-221,-460),box(-232.8,-392,-207.32,-381),
+    # Otemon Gate and the paid transfer to the end of the T09 platform.
+    # Schematic alignment: left before the gate, stairs, diagonal, two flights.
+    box(-217,-405,-207.4,-391.8),box(-209,-398.5,-192,-392.9),
+    Polygon([(-192,-398.5),(-177,-389.8),(-177,-384.2),(-192,-392.9)]),
+    box(-177,-389.8,-120,-384.2),box(-121,-391,-105,-383),
     # M18 dogleg in front of the fare line and branch to Z08.
     box(-2.8,-555,5.8,-548.2),box(-1,-565,3,-553),
     # T09 west to C11 and I09 including the breaks in the mezzanine.
     cut(686,-181,-382,-102,-371),room(64),box(-192.6,-379.95,-183.6,-371.4),
-    box(-220,-381,-207,-369),cut(336,-221,-403,-207,-380),
+    box(-220,-381,-207,-369),cut(336,-221,-392,-207,-380),
     cut(725,-218.45,-370,-202.5,-121.6)
 ]
 # Limit to the concourse connected to the main stair.
 shape=union_all(parts).buffer(.27,join_style=2).buffer(-.27,join_style=2).simplify(.09)
 shape=max(get_parts(shape),key=lambda p:p.area)
-print('Registered public area',round(shape.area),shape.bounds)
+# L-shaped return on the edge of the paid apron. Keep it narrower than
+# the hall posts, but cut *after* buffering so it cannot be filled back in.
+shape=shape.difference(union_all([box(-182.4,-570.20,-177.65,-569.91),
+                                 box(-178,-571.48,-177.65,-569.91)]))
+print('Registered floor area',round(shape.area),shape.bounds)
 assert shape.bounds[0]<-208 and shape.bounds[1]<-578 and shape.bounds[3]>-140
 shape=Polygon(shape.exterior,[l for l in shape.interiors if Polygon(l).area>.5])
 # Subdivide at stair ends so interpolation never crosses an elevation change.
 gates=json.loads(Path(__file__).with_name('gates.json').read_text())
 # Short visual depth beyond the turnstiles. These approximate pockets
 # do not participate in collision or the public floor shown on the map.
-shell=shape
+shell=union_all([shape,box(-201.35,-580.35,-182.35,-575.35),
+                  box(-226,-550,-214,-407)])
 for x,z,a,w,*_ in gates:
     s,c=math.sin(a),math.cos(a)
     shell=shell.union(Polygon([(x+c*u+s*v,z-s*u+c*v)
@@ -70,7 +89,9 @@ for axis,val,a,b in [
  *[('z',z,90,220) for z in (-168,-180,-349,-362)],
  *[('x',x,-406,-360) for x in (30.4,25.4,13.6,8.7,-103,-181,-184,-192,-197,-202,-207)],
  *[('z',z,-12,10) for z in (-403,-408.5,-518,-523,-527,-530)],
- *[('x',x,-590,-568) for x in (-7,-16)]
+ *[('x',x,-590,-568) for x in (-7,-16)],
+ *[('x',x,-593,-550) for x in (-65,-90)],
+ *[('x',x,-407,-382.5) for x in (-205,-197,-143,-135,-128,-122)]
 ]:
     l=LineString([(val,a),(val,b)] if axis=='x' else [(a,val),(b,val)])
     pieces=[q for p in pieces for q in split(p,l).geoms if q.area>1e-6]

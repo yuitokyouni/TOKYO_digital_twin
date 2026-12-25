@@ -65,7 +65,7 @@ assert.equal(ef.sourceDeviationM.heightM,null,'rail height must stay unverified'
 
 for(const x of c.records.filter(x=>x.status==='audited'&&x.closureM!=null))
  assert.ok(['surveyed','estimated','mixed'].includes(x.class),x.boundary+' ungraded');
-assert.equal(r.gates.length,10);
+assert.equal(r.gates.length,11);
 for(const g of r.gates)assert.equal(g.class,'estimated',g.line+' gate not estimated');
 
 // 3+4. A deliberate 10 m move of either previously-missed connection MUST be

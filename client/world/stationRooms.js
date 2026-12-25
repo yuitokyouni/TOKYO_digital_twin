@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // Tokyo Station public entrances and paid 1F corridor, modelled in code.
 // JR East: https://www.jreast.co.jp/estation/stations/1039.html
 // North Gallery: https://www.ejrcf.or.jp/gallery/access.html
@@ -68,7 +69,7 @@ function ink(w,h,draw){
  const t=(str,x,y,size,width,color='#fff')=>{g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';g.font='600 '+size+'px "Noto Sans CJK JP",sans-serif';g.fillText(str,x,y,width)};
  let seed=1029,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  draw(g,r,t,rand);
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
+ const map=canvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
  return new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide})
 }
 function sign(jp,en,arrow='↑',yellow=false){
