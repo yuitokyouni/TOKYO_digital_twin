@@ -1,3 +1,5 @@
+import {jaFloor,jaName,jaPath,jaOutline,c2Cut,c6Cut,oazoFloor,oazoName,oazoPath,oazoDoorway,oazoTip,oazoJamb,northViews} from './northPassages.js';
+import {yoiOutline,yoiPaths,yoiFloor,yoiName,yoiViews} from './yoimachi.js';
 import {mita} from './mitaSeam.js';
 // Metres in the same horizontal frame as the outdoor PLATEAU layer.
 // Heights are relative to JR B1. Fare equipment and public limits are estimates.
@@ -8,6 +10,9 @@ import {railLoops as baseLoops,railGates} from '../data/rail.js';
 const {sin,cos,PI,abs,min,max}=Math,H=PI/2;
 const ramp=(u,a,b)=>min(1,max(0,(u-a)/(b-a)));
 export function railFloor(x,z){
+ if(x< -207&&z< -575.55)return jaFloor(x,z);
+ if(x< -232.8&&z>=-566.1&&z<=-537.55)return yoiFloor(x,z);
+ if(x>=oazoDoorway.west&&x<=oazoDoorway.east&&z>=oazoDoorway.north&&z<=-250)return oazoFloor(z);
  if(lowerFlight(x,z))return bankY(x);
  if(x<=d6.door&&z>=d6.north&&z<=d6Cuts[1])
   return -4.028-d6.drop*ramp(x,d6.top,d6.bottom);
@@ -75,6 +80,10 @@ export const nichoWalk=[[2.5,-552],[-.65,-551],[-5.5,-551],[-5.5,-556.3],[-8.3,-
 export const nichoStair=[[-5.5,-551],[-7.3,-551.65],[loft.base,-551.65],[loft.head,-551.65],[-14.8,-551.65]];
 export const railLoops=baseLoops.map(loop=>loop.flatMap(([x,z],i)=>{
  const [u,v]=loop[(i+1)%loop.length];
+ if(c2Cut(z,v,u))return [[x,z],...jaOutline];
+ if(c6Cut(x,u,z))return [[x,z],...yoiOutline];
+ if(oazoJamb(x,z))return [[x,z],[x,-250],[oazoDoorway.east,-250]];
+ if(oazoTip([x,z]))return [];
  if(x===-1&&z===-564.72)return [[x,z],...hallOutline];
  if(hallCut(x,z))return [];
  if(d6Wall(x,z,u,v)){
@@ -98,7 +107,7 @@ export const railPaths=[
  [[0,-389.1],[0,-404],[0,-412],[1.5,-500],[.15,-527],[-.65,-544],[-.65,-551],[2.5,-552],[2.5,-564],[-2.45,-568],[-2.45,-573],[-16,-573],[-52.3,-572.2],[-52.3,-580]],
  [[-213,-361],[-213,-387]],
  [[-213,-361],[-214.7,-339],[-215.45,-318],[-214.4,-269],[-213.9,-253],[-214.7,-232],[-214.7,-187],[-210,-178],[-209,-159],[mita.x,mita.z]],
- kokyoWalk,hanzomonWalk,paidWalk,westEntry,forestWalk,forestCross,d6Walk,d6Stairs,nichoWalk,nichoStair
+ kokyoWalk,[[-223.65,-563.4],yoiPaths[0][0]],hanzomonWalk,paidWalk,westEntry,forestWalk,forestCross,d6Walk,d6Stairs,nichoWalk,nichoStair,jaPath,oazoPath,...yoiPaths
 ];
 const inside=(x,z)=>{
  let hit=false;
@@ -130,6 +139,9 @@ export function railContains(x,z,r=0){
  return !r||(inside(x-r,z-r)&&inside(x+r,z-r)&&inside(x-r,z+r)&&inside(x+r,z+r))
 }
 export function railName(x,z){
+ if(x< -207&&z< -575.55)return jaName(x,z);
+ if(x< -232.8&&z>=-566.1&&z<=-537.55)return yoiName(x,z);
+ if(x>=oazoDoorway.west&&x<=oazoDoorway.east&&z>=oazoDoorway.north&&z<=-250)return oazoName(z);
  if(lowerFlight(x,z)||x>-9&&x< -4&&Math.abs(z+469)<1.82)return 'OOTEMORI B2　大手町タワー B1 へのエスカレーター（推定）';
  if(x>d6.door&&x< -212&&abs(z-d6.z)<d6.half)return '大手町駅 I09　D6 方面の分岐（推定）';
  if(x<=d6.door&&z>=d6.north&&z<=d6Cuts[1]){
@@ -178,6 +190,7 @@ export function railName(x,z){
 }
 const view=(...a)=>['tokyoOte',...a];
 export const railViews={
+ ...northViews,...yoiViews,
  tokyoJRNorth:view(126.8,-133.6,PI-.47),tokyoToOte:view(136,-174,.4),
  oteStairs:view(193.4,-346,.17,-.29),oteEast:view(196.7,-368.4,-.08),
  oteCentral:view(77,-393.9,2.48),oteWest:view(-67,-391.5,PI),

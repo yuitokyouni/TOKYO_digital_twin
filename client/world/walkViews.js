@@ -27,6 +27,11 @@ add('stationNorthFront','東京駅 丸の内北口外観',113,-116.88,PI/2,.04);
 add('stationCentralFront','東京駅 丸の内中央口外観',116,-36.26,PI/2,.09);
 add('oazo','丸の内オアゾ　東京駅から',137,-173,-.44,.28);
 add('oazoDoor','丸の内オアゾ　正面',115,-195,.12,.40);
+add('oazoKitaguchi','丸の内北口ビル　線路側',178,-360,-2.63,.35);
+add('oazoPilotis','丸の内北口ビル　列柱と玄関',170,-333,-1.61,.19);
+add('oazoNissay','日本生命丸の内ビル',115,-146,-.70,.58);
+add('oazoCenter','新丸の内センタービル　永代通り側',127,-398,-2.60,.54);
+add('oazoHotel','丸ノ内ホテル　曲面の客室棟',174,-210,-.60,.42);
 add('oazoGlass','丸の内オアゾ　ガラスの庇',118,-202,0,.29);
 add('stationNorthDoor','東京駅 丸の内北口入口',121.83,-116.88,PI/2,.12);
 add('stationM12','東京駅 M12 地下入口',121.25,-143,-PI/2,-.04);
@@ -362,7 +367,7 @@ export const viewOrder=[
  'yurakuRail','kotsuSquare','tib','yurakuchoEast','kotsuGarage','yurakuchoOverpass','otemonFoot','sankeiNorth','stationCloser','maruFacing','maruRoad','forestRoad',
  'maruCorner','maruRibs','maruBeamsStreet','maruSky',
  'maruNaka','mcNaka','mcNakaDoor','nykRolex','maruNorth','maruSide','shinEast','shinSouth','urban','tokioWorks',
- 'oazo','oazoDoor','oazoGlass','stationNorthDoor','stationM12','stationCentralDoor','shinmaruEast','shinmaruWest','stationDoor','kitteSide','kitteEntry','kitteWatch','viron','pcm','hibiyaMain','hibiyaAcross','hibiyaNorth','hibiyaLobby','jpMorgan',
+ 'oazo','oazoDoor','oazoGlass','oazoNissay','oazoHotel','oazoKitaguchi','oazoPilotis','oazoCenter','stationNorthDoor','stationM12','stationCentralDoor','shinmaruEast','shinmaruWest','stationDoor','kitteSide','kitteEntry','kitteWatch','viron','pcm','hibiyaMain','hibiyaAcross','hibiyaNorth','hibiyaLobby','jpMorgan',
  'stationEnd','stationTrack','hatobus','tokiaRail','tokia11',
  'maruWest','maruSouth','maruDown','maruFlight','maruStairs','forumSteps',
  'club','station','maruNear','mcHibiya','mc231a','nykEntry','park','parkSouthEast','tokiaTower','tokiaGarden','tokiaBench','mufg','brick','hanahiro','robuchon','garden','maru2','kaneko','tumi','walk','nakadori',

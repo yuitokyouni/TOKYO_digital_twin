@@ -8,25 +8,28 @@ const metro='#81d4ff',jr='#a9df93',maru='#ffafa2';
 // The last two numbers are preferred *label* centres for the overview.
 // The pins themselves always use the same coordinates as the walk.
 const stops=[
- [104,-138,'オアゾ','新丸ビルへ',null,'w',410,695],
- [-209,-122,'二重橋前駅へ','','#86e1cc','e',236,820],
+ [-325.9,-722,'JAビル B1','C2b 経由',null,'n',114,144],
+ [-251.8,-542.6,'C6a よいまち','大手町パークビル',null,'w',104,330],
+ [118,-251,'オアゾ B1','東京駅へ',null,'w',439,662],
+ [104,-138,'地下北口','新丸ビルへ',null,'w',413,739],
+ [-209,-122,'二重橋前駅へ','','#86e1cc','s',230,820],
  ...railGates.map(([x,z,,,code,gate])=>[x,z,...gateLabel(code,gate)]),
- [-221,-478,'C11 千代田線','日比谷通り方面改札','#9ee2b1','e',230,287],
- [-12,-475,'OOTEMORI B2','森のプラザ（推定）',null,'e',514,325]
+ [-221,-478,'C11 千代田線','日比谷通り方面改札','#9ee2b1','w',106,418],
+ [-12,-475,'OOTEMORI B2','森のプラザ（推定）',null,'e',598,461]
 ];
 
 function gateLabel(code,gate){
  switch(code){
-  case 'JR':return ['JR 東京駅',gate,jr,'w',431,811];
+  case 'JR':return ['JR 東京駅',gate,jr,'s',623,819];
   case 'T09':return ['T09 東西線',gate,metro,...({
-   '東改札':['n',642,330],'中央改札':['s',489,531],'西改札':['s',291,531]
+   '東改札':['s',645,603],'中央改札':['s',466,593],'西改札':['s',310,592]
   })[gate]];
-  case 'M18':return ['丸ノ内線・半蔵門線',gate,maru,'e',568,326];
-  case 'Z08':return ['Z08 半蔵門線',gate,'#c8b8ff',...(gate==='皇居方面改札'?['n',134,142]:['n',348,142])];
-  case 'I09':return ['I09 都営三田線',gate,'#9dbdff','e',249,({
-   '大手町方面改札':604,'丸の内方面改札':676,'行幸通り方面改札':748
+  case 'M18':return ['丸ノ内線・半蔵門線',gate,maru,'e',590,392];
+  case 'Z08':return ['Z08 半蔵門線',gate,'#c8b8ff',...(gate==='皇居方面改札'?['n',295,280]:['n',360,145])];
+  case 'I09':return ['I09 都営三田線',gate,'#9dbdff','w',105,({
+   '大手町方面改札':581,'丸の内方面改札':670,'行幸通り方面改札':748
   })[gate]];
-  case 'C11':return ['C11 千代田線',gate,'#9ee2b1','e',223,379]
+  case 'C11':return ['C11 千代田線',gate,'#9ee2b1','w',103,498]
  }
 }
 // Context only. M18 extends from the southern transfer at room 654
@@ -100,7 +103,7 @@ export function railMap(c,x,z,zoom,{line,text,dot,marker,ink,paper,muted,water,g
  // Mark the estimated joins at the tower and both ends of the C11 walk.
  // Clip each to the actual floor outline.
  c.beginPath();
- for(const [x0,z0,w,h] of [[loft.limit,loft.north,-1-loft.limit,loft.south-loft.north],[d6.west,d6.north,d6.door-d6.west,d6.z+d6.half-d6.north],[-27,-501,33,100],[-220,-380,13,10],[-233,-576,25,26],[-233,-406,15,25]]){
+ for(const [x0,z0,w,h] of [[114,-377,11,127],[-335,-745,126,170],[-330,-575,98,64],[loft.limit,loft.north,-1-loft.limit,loft.south-loft.north],[d6.west,d6.north,d6.door-d6.west,d6.z+d6.half-d6.north],[-27,-501,33,100],[-220,-380,13,10],[-233,-576,25,26],[-233,-406,15,25]]){
   const [l,t]=xy([x0,z0]);
   c.rect(l,t,w*scale,h*scale)
  }
@@ -157,7 +160,7 @@ export function railMap(c,x,z,zoom,{line,text,dot,marker,ink,paper,muted,water,g
   const order=new Set([dir,'n','s','e','w']);
   place:for(const gap of [0,24,45,60,76,108,142,180])
   for(const side of gap?order:all?[dir]:[])
-  for(const shift of (shop||gate==='大手町二丁目方面改札'&&gap)?[0,72,-72]:!gap||side==='e'||side==='w'?[0]:[0,-72,72]){
+  for(const shift of (shop||name.startsWith('D6')||gate==='大手町二丁目方面改札'&&gap)?[0,72,-72]:!gap||side==='e'||side==='w'?[0]:[0,-72,72]){
    const sx=side==='e'?1:side==='w'?-1:0,sy=side==='s'?1:side==='n'?-1:0;
    const i=!gap?col:sx?a+sx*(w+gap):Math.max(w+14,Math.min(736-w,a+shift));
    const j=!gap?row:sy?b+sy*(h+gap):Math.max(h+109,Math.min(849-h,b+shift));
@@ -198,11 +201,12 @@ export function railMap(c,x,z,zoom,{line,text,dot,marker,ink,paper,muted,water,g
     }
    }
   }
+  const ja=x< -207&&z< -575.55,arcade=x>=114.84&&x<=124.57&&z<=-250&&z>=-376.79;
   const tokyo=x>80&&z> -350&&z< -155,marunouchi=z< -384&&z> -539&&Math.abs(x)<45;
   const mita=x< -195&&z> -378;
-  const chiyoda=x< -220&&z< -390&&z> -560;
-  if(tokyo||marunouchi||mita||chiyoda){
-   const ends=chiyoda?[[-182,-572,'半蔵門線　皇居方面改札'],[-218,-356,'都営三田線']]:mita?[[-213,-392,'千代田線 大手町駅'],[-209,-122,'二重橋前駅']]:tokyo?[[195,-377,'東西線　東改札'],[131,-125,'東京駅']]:
+  const chiyoda=x< -220&&x>=-232.8&&z< -390&&z> -560;
+  if(ja||arcade||tokyo||marunouchi||mita||chiyoda){
+   const ends=ja?[[-320,-737,'C2b・JAビル'],[-213,-567,'半蔵門線・C6a']]:arcade?[[117,-391,'東西線　大手町駅'],[118,-251,'オアゾ・東京駅']]:chiyoda?[[-182,-572,'半蔵門線　皇居方面改札'],[-218,-356,'都営三田線']]:mita?[[-213,-392,'千代田線 大手町駅'],[-209,-122,'二重橋前駅']]:tokyo?[[195,-377,'東西線　東改札'],[131,-125,'東京駅']]:
     [[5,-551.6,'丸ノ内線・半蔵門線'],[-67,-382,'東西線・千代田線・三田線']];
    for(const [a,b,title] of ends){
     const [,y]=xy([a,b]);

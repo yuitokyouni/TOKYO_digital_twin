@@ -1,5 +1,6 @@
 import {walkEye} from "../client/sim/perspective.js";
 import assert from 'node:assert/strict';
+import {oazoTip} from '../client/sim/northPassages.js';
 import {rooms} from '../scripts/plateau/equipment.mjs';
 import {d6,d6Walk,d6Stairs,railPaths,railViews,railContains,railFloor,railGates,oteShops,railName,paidWalk,kokyoWalk,hanzomonWalk,westEntry,forestWalk,forestCross} from '../client/sim/rail.js';
 import {railVertices,railFaces} from '../client/data/rail.js';
@@ -40,6 +41,7 @@ assert.equal(railFloor(20,-388),-10.33);
 // through each triangle. Unwalkable pockets are for visual depth only.
 for(let i=0;i<railFaces.length;i+=3){
  const tri=railFaces.slice(i,i+3).map(j=>railVertices[j]);
+ if(tri.some(oazoTip))continue; // Replaced by the measured OAZO flight; mesh checked in northConnections.mjs.
  const mean=f=>tri.reduce((sum,v)=>sum+f(...v),0)/3;
  const x=mean(a=>a),z=mean((a,b)=>b);
  if(railContains(x,z))assert(Math.abs(mean(railFloor)-railFloor(x,z))<.012,'floor '+[x,z])

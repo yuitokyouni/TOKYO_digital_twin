@@ -27,7 +27,7 @@ import {jr,art,fromSouth,toSouth,offset} from './world/southFrame.js';
 import {routeViews as parkViews} from './world/brickWay.js';
 import {parkBelt,parkRise,parkLanding,parkPier} from './world/parkCafe.js';
 import {oazoRooms,stackOazo} from './world/oazo.js';
-import {oazoViews} from './world/oazoLayout.js';
+import {oazoViews,oazoStationZ} from './world/oazoLayout.js';
 import {railViews,railName} from './sim/rail.js';
 const routeViews={...parkViews,...oazoViews,...railViews};
 import {restoreYasuda,yasudaPosition} from './world/yasudaLink.js';
@@ -139,7 +139,7 @@ const paidConnection=link=>link?.transfer||
  (room?.id==='jrSouth'&&link?.to==='stationConcourse');
 function manualLink(){
  const link=nearbyLink(linksHere(),actor);
- if(link?.keiyo||link?.oazo||link?.tower||link?.mita||paidConnection(link))return null;
+ if(link?.keiyo||link?.oazoRail||link?.oazo||link?.tower||link?.mita||paidConnection(link))return null;
  if(link&&['brickWay','yasudaB2','keiyoGate'].some(id=>room?.id===id||link.to===id)&&cos(link.yaw-camYaw)<-.1)return null;
  return link&&(link.joint||room&&Object.hasOwn(maruRooms,room.id))&&cos(camYaw-link.yaw)<.22?null:link
 }
@@ -168,7 +168,7 @@ function crossThreshold(link,x,z){
    setLink(shareHash().slice(1));
   return true
  }
- if(from!==north&&link.to!==north)return false;
+ if(!link.oazoRail&&from!==north&&link.to!==north)return false;
  const [gx,gz]=from?grid(from,x,z):[x,z];
  const to=entrances[link.to];
  if(!to){
@@ -270,6 +270,12 @@ function snapshot(){
 }
 function restore(s){
  if(!s||!s.walk||s.room&&!Object.hasOwn(entrances,s.room))throw Error();
+ // The station scene now owns the southern end of the old Oazo link.
+ // Carry legacy bookmarks across the seam without losing their heading.
+ if(s.room==='oazoB1'&&s.walk.z>oazoStationZ&&s.walk.z<=71.7&&abs(s.walk.x)<=4.5){
+  const [x,z]=northTies.oazo;
+  enter(entrances.stationNorthB1,{...s.walk,x:x+s.walk.x,z:z+s.walk.z-oazoStationZ},s.version===2?s.elevation:null);return
+ }
  // A section of the former Shin-Maru east corridor moved into the
  // station scene. Its old saves already have the right grid coordinates.
  if(s.room==='shinmaruB1'&&s.walk.x>northTies.shin[0]&&s.walk.x<=10&&
@@ -787,6 +793,10 @@ function controls(){
   oteBuilding:'大手町ビル　地下2階通路',
   oteKokyo:'半蔵門線 皇居方面改札から三田線へ',
   oteLawson:'皇居方面改札　ナチュラルローソン前',
+  oazoArcade:'オアゾ B1　地下店舗街から大手町へ',oazoMetro:'オアゾ　東西線への下り階段',oazoReturn:'大手町駅からオアゾへ',
+  oteC2North:'大手町駅　C2 出口方面',oteC2Turn:'C2b への左折',oteC2Passage:'C2b・C2c　地下通路',
+  oteC2Rise:'C2b　経団連会館への上り',oteConference:'大手町カンファレンスセンター B1',oteJA:'JAビル B1　入口',
+  oteC6a:'C6a　大手町パークビル方面',oteParkB1:'大手町パークビル B1',oteYoimachi:'よいまち',oteTullys:'タリーズコーヒー　大手町パークビル店',
   oteC2bSign:'半蔵門線　C2b 案内柱の手前',
   oteC2b:'C2b 分岐から千代田線・三田線へ',
   oteHibiyaDori:'千代田線 日比谷通り方面改札前',

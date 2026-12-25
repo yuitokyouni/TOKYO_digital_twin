@@ -13,6 +13,8 @@ import {facadeTools} from './marunouchi.js';
 import {facilityGrid} from '../sim/undergroundAtlas.js';
 import {stationOutlook} from './stationOutlook.js';
 import {northDomeRoom,northThreshold,northPaidThreshold,northGateX} from './southDome.js';
+import {buildLink,linkMaterials} from './oazoLink.js';
+import {oazoStationZ} from './oazoLayout.js';
 import {northExits} from '../sim/northExits.js';
 import {northRects,northRoutes,northTies} from '../sim/northPlan.js';
 import {buildNorthExits,northStairViews} from './northExits.js';
@@ -58,7 +60,7 @@ export const stationRooms={
    ...northExits.map(w=>w.hall),
    {...threshold(northTies.shin),yaw:-H,width:4,to:'shinmaruB1',arrive:[-10.7,-88,-H],label:'新丸ビル 地下連絡口'},
    {...threshold(northTies.central),yaw:PI,width:4.6,to:'tokyoB1',arrive:[7,-23,PI],label:'丸の内地下中央口・南口方面'},
-   {...threshold(northTies.oazo),yaw:0,width:8.1,to:'oazoB1',arrive:[0,69.7,0],label:'丸の内オアゾ・丸善方面へ'},
+   {...threshold(northTies.oazo),yaw:0,width:8.1,to:'oazoB1',arrive:[0,oazoStationZ-1.4,0],label:'丸の内オアゾ・丸善方面へ'},
    {...threshold(northTies.east),yaw:H,width:4.35,to:'tokyoOte',arrive:[106.4,-138.2,H],label:'丸の内地下北口・東西線大手町駅方面'},
    {...threshold(northTies.m12),yaw:H,width:2.6,to:'stationM12',label:'M12 丸の内北口・地上へ'}
   ]}
@@ -80,7 +82,8 @@ function sign(jp,en,arrow='↑',yellow=false){
   t(jp,585,56,65,827);t(en,585,131,38,820)
  })
 }
-function kit(scene,block,name,warm=false){
+function kit(scene,block,name,warm=false,link=null){
+ const gallery=(x,z)=>link&&x>=38&&z< -133;
  const q=facadeTools(scene,block,name,0,0,0),{box,quad,panel}=q;
  const plain=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
  const tiles=ink(768,768,(g,r,t,R)=>{
@@ -123,7 +126,8 @@ function kit(scene,block,name,warm=false){
  }
  function wallAt(x,z,X,Z,h){
   const w=Math.hypot(X-x,Z-z),ang=Math.atan2(z-Z,X-x);
-  panel((x+X)/2,h/2,(z+Z)/2,w,h,ang,white,wall,w/3.6,warm?1:h/3.4);
+  const stone=gallery((x+X)/2,(z+Z)/2);
+  panel((x+X)/2,h/2,(z+Z)/2,w,h,ang,white,stone?link.wall:wall,w/(stone?4.8:3.6),warm||stone?1:h/3.4);
   box((x+X)/2,.085,(z+Z)/2,abs(X-x)||.12,.17,abs(Z-z)||.12,0x545954,plain);
   box((x+X)/2,h-.05,(z+Z)/2,abs(X-x)||.12,.1,abs(Z-z)||.12,0x747975,plain)
  }
@@ -132,9 +136,16 @@ function kit(scene,block,name,warm=false){
   for(let i=0;i<X.length-1;i++)for(let j=0;j<Z.length-1;j++){
    const a=X[i],b=X[i+1],c=Z[j],d=Z[j+1],x=(a+b)/2,z=(c+d)/2;
    if(!area(rs,x,z))continue;
-   if(!cut(x,z))slab(a,b,c,d,0,tiles,warm&&(x<-5.3||x>10.7)?0xcbbdaa:white);
-   slab(a,b,c,d,top(x,z),ceiling,white,true);
-   if(!area(rs,x,c-.001))wallAt(a,c,b,c,h);
+   if(gallery(x,z)&&!cut(x,z)){
+    // World-oriented UVs keep the granite joints continuous across
+    // rectangular strips, including the scene transition at Oazo.
+    const skin=(y,m)=>quad([a,y,d],[b,y,d],[b,y,c],[a,y,c],white,m,(b-a)/4.8,(d-c)/4.8,a/4.8,-d/4.8);
+    skin(0,link.floor);skin(top(x,z),link.ceiling)
+   }else{
+    if(!cut(x,z))slab(a,b,c,d,0,tiles,warm&&(x<-5.3||x>10.7)?0xcbbdaa:white);
+    slab(a,b,c,d,top(x,z),ceiling,white,true)
+   }
+   if(!area(rs,x,c-.001)&&!opening(x,c))wallAt(a,c,b,c,h);
    if(!area(rs,x,d+.001))wallAt(b,d,a,d,h);
    if(!area(rs,a-.001,z)&&!opening(a,z))wallAt(a,d,a,c,h);
    if(!area(rs,b+.001,z)&&!opening(b,z))wallAt(b,c,b,d,h)
@@ -404,17 +415,19 @@ function paidHall(scene,block){
  k.finish()
 }
 function northB1(scene,block){
- const k=kit(scene,block,'東京駅 B1 北連絡通路');
+ const m=linkMaterials(),k=kit(scene,block,'東京駅 B1 北連絡通路',false,m);
  const {box,quad,panel,plain,slab,hang,light,tactile,pier}=k;
  // A single union drives the shell, collision and map. The extra stubs
  // are sight lines into adjoining scenes, never new walkable routes.
  const stairs=northExits.map(w=>w.span(-1,w.seam));
  const high=(x,z)=>z>m12-1.55&&z<m12+1.55&&x>104.99||area(stairs,x,z);
  k.shell([...B1Rects,...stairs,[105,118,m12-1.55,m12+1.55],[104,122,-140.6,-135.7],
-  [117,122,-150,-136],[96,105,-177,northTies.oazo[1]],[-26,-9.9,-90.25,-85.75],
+  [117,122,-150,-136],[-26,-9.9,-90.25,-85.75],
   [axis-4.5,axis+4.5,northTies.central[1],-9.5],[axis-19,axis+5,-9.6,8],
   [axis-18,axis+5,7,18]],
-  3.34,high,(x,z)=>high(x,z)?7.22:3.34);
+  3.34,high,(x,z)=>high(x,z)?7.22:3.34,
+  (x,z)=>x>96&&x<105&&z<northTies.oazo[1]);
+ buildLink(k,plain,m,true);
  northStairViews(scene);
  const daylight=ink(128,256,(g,r)=>{
   const sky=g.createLinearGradient(0,0,0,256);
@@ -441,6 +454,7 @@ function northB1(scene,block){
    const horizontal=x!==u;
    tactile((x+u)/2,(z+v)/2,abs(u-x)||.32,abs(v-z)||.32);
    if(i<points.length-1)tactile(u,v,.49,.49,.019);
+   if(id==='oazo'||(id==='gallery'&&i===points.length-1)||id==='east'||id==='M12')continue;
    const count=Math.max(1,Math.round(length/5.2));
    for(let j=0;j<count;j++){
     const t=(j+.5)/count,a=x+(u-x)*t,b=z+(v-z)*t;
@@ -466,7 +480,6 @@ function northB1(scene,block){
  const jrSign=sign('JR 丸の内地下北口・大手町','JR North Gate / Otemachi');
  const plazaSign=sign('丸ノ内線・新丸ビル','Marunouchi Line / Shin-Marunouchi');
  const northSign=sign('北改札方面・M8〜M12','North Gate / Exits M8–M12');
- const oazoSign=sign('丸の内オアゾ・丸善','Marunouchi oazo / MARUZEN');
  const way=(x,z,a,w,front,reverse)=>hang(x,z,a,w,front,3.34,2.69,reverse);
  way(33,-13.4,-H,5.9,sign('丸の内地下中央口・南口','Central / South Underground Exit','→',true),northSign);
  way(14,-13.4,H,5.8,sign('北改札方面・M8〜M12','North Gate / Exits M8–M12','→'),centralSign);
@@ -497,23 +510,15 @@ function northB1(scene,block){
  way(41.74,-149,PI,3.5,sign('M11 地上','Street','←',true),sign('JR線・M12・オアゾ','JR Lines / Marunouchi oazo','↑'));
  way(41.74,-154,0,3.6,sign('丸ノ内線・M10','Marunouchi Line','←'),sign('M11 地上','Street','↑',true));
  way(41.74,-163.8,0,4.3,sign('JR線・M12・オアゾ','JR Lines / Marunouchi oazo','→'),sign('丸ノ内線・M10','Marunouchi Line','→'));
- way(62,-168,-H,5.4,jrSign,plazaSign);
- way(84,-168,-H,5.4,sign('JR線・M12・オアゾ','JR Lines / Marunouchi oazo','→'),plazaSign);
- way(90,-144,PI,5.5,sign('JR線・M12・オアゾ','JR Lines / Marunouchi oazo','←'),plazaSign);
- way(95.3,-138.2,-H,4.7,sign('M12・オアゾ','Marunouchi North Exit / OAZO','←',true),plazaSign);
- way(100.5,-145.6,0,6.32,oazoSign,sign('東京駅','Tokyo Station'));
- way(105.8,-138.2,-H,4.36,jrSign,plazaSign);
- // Extend the visual cue up to the next scene, with no extra walkable floor.
- tactile(100.5,-161.4,.32,31);tactile(axis,-8.1,.32,4);
- for(let z=-150;z>-177;z-=5)light(100.5,z,0,4.4,3.34);
+ tactile(axis,-8.1,.32,4);
  for(const z of [-6,0,6,12]){
   light(axis,z,0,3.8,3.34);
   for(const s of S)box(axis+s*3,1.67,z,.57,3.34,.57,0x8b8a87,plain)
  }
  way(axis,-3,PI,4.6,centralSign,northSign);
  for(const x of [108,113,118])light(x,-138.2,H,3.5,3.34);
- tactile(111.8,-138.2,13.9,.32);tactile(100.5,-151.6,.32,11.25);
- way(102.8,m12,H,2.8,sign('M12 丸の内北口','Marunouchi North Exit','↑',true),sign('丸ノ内線・JR線','Metro / JR Lines','←'));
+ tactile(111.8,-138.2,13.9,.32);
+ way(104.1,m12,-H,2.8,sign('M12 丸の内北口','Marunouchi North Exit','↑',true),sign('丸ノ内線・JR線','Metro / JR Lines','←'));
  // Ascending from the underground corridor toward its real street exit.
  // Stair dimensions are approximate; smooth actor floor follows treads.
  for(const f of m12Flights)for(let j=0;j<f.n;j++){

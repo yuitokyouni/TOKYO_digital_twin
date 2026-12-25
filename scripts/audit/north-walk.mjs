@@ -129,6 +129,14 @@ function northWalk(assert,obstacleCount){
  through(10,11,[[24.45,-177.8],[30.5,-177.8],[30.5,-166.7],[16.1,-166.7],[16.1,-159.2],[41.74,-159.2],[41.74,-144],[56.8,-144]]);
  through(11,12,[[41.74,-144],[41.74,-159.2],[41.74,-168],[90,-168],[90,-138.2],
   [100.5,-138.2],[100.5,-143],[119.6,-143]]);
+ // The shared landing now belongs to the station. Restoring each of
+ // these old Oazo bookmarks must keep the same point and heading.
+ for(const z of [44,55,68,71]){
+  restore({version:2,room:'oazoB1',walk:{x:1,z,yaw:.7},elevation:0});
+  assert.equal(room.id,hub);assert.equal(human.x,101.5);assert.equal(human.z,z-217);
+  assert(Math.abs(angleDiff(camYaw,.7))<.001);
+  assert(!isBlocked(human.x,human.z,.278))
+ }
  // Old east-connector saves have changed ownership, not location.
  restore({version:2,room:'shinmaruB1',walk:{x:7.5,z:-88,yaw:0},elevation:0});
  assert.equal(room.id,hub);assert.equal(human.x,7.5);assert.equal(human.z,-88);
