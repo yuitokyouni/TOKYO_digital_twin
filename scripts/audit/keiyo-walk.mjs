@@ -16,7 +16,7 @@ function keiyoWalk(assert){
   // cannot detect a panel drawn across the mouth on either side.
   scene.updateMatrixWorld(true);
   const hall=scene.children.filter(o=>o!==person);
-  for(const dx of [-2.25,-1,0,1,2.25])for(const sign of [-1,1]){
+  for(const dx of [-2.25,-1,0,1,2.25,5.5,6.25])for(const sign of [-1,1]){
    const x=door.x+dx,z=door.z-sign*5;
    const eye=new T.Vector3(x,1.65,z);
    const ray=new T.Raycaster(eye,new T.Vector3(0,0,sign),.01,10);

@@ -58,7 +58,8 @@ export function keiyoMap(c,n,x,z,yaw,zoom,{line,text,dot,marker,water,ink,gold,p
   line(water,4,gate(0),exit,[u(passage),exit[1]]);
   // Follow the turn left at the top of the last B3 escalator.
   const {x:join,z:lip,half}=transferDoor;
-  band(join-half,join+half,lip-3,lip+1,paid);
+  band(join-half,shops.x,lip-3,lip+1,paid);
+  across(shops.x,lip,-4.16,'#ae3856',7);
   const turn=join+2.46;
   line(gold,5,[u(0),v(join-5)],[u(0),v(turn-2.06)],[u(-2.06),v(turn)],[u(lip-3),v(turn)]);
   line(gold,4,[u(lip-2),v(turn)-8],[u(lip-3),v(turn)],[u(lip-2),v(turn)+8]);

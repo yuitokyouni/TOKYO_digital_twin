@@ -59,7 +59,7 @@ export function facilityMap(c,room,{x,z},yaw){
    line('#7dded1',project(X,z),project(X,z+walkLength),7);
    mark(z+walkLength/2,'動く歩道 '+(i+1))
   }
-  mark(0,'京葉ストリート');
+  mark(0,'グランスタ東京 京葉ストリートエリア');
   mark(descents[0]+5,'連絡通路へ下る',gold);
   mark(descents[1]+5,'B2 京葉線のりばへ下る',gold)
  }

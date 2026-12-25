@@ -14,7 +14,7 @@ import {facadeTools} from './marunouchi.js';
 
 const {abs,max,min,PI,sin,cos}=Math, H=PI/2, sides=[-1,1], F=1.6;
 const snow=0xffffff,coal=0x21282d,alum=0xa9b4bc,cream=0xfffef1;
-import {decks,islands,yaesu,shops,northEnd,concourse,transferDoor,depth} from './keiyoLayout.js';
+import {decks,islands,yaesu,northEnd,concourse,transferDoor,transferWidth,depth} from './keiyoLayout.js';
 import {southEnd} from './keiyoTransfer.js';
 import {yaesuCorner} from './keiyoYaesu.js';
 import {keiyoRestroom} from './keiyoRestroom.js';
@@ -44,7 +44,7 @@ export const keiyoRooms={
   links:[
    link(-14,13.6,PI,4.45,'forumB1',[0,-4.45,PI],'東京国際フォーラム B1へ'),
    link(-14,-19.6,0,4.45,'tokia7',undefined,'11 東京ビル TOKIA方面へ'),
-   {x:transferDoor.x,z:transferDoor.z,yaw:0,width:2*transferDoor.half-.25,to:'jrSouth',label:'出口・のりかえ　連絡通路',
+   {x:transferDoor.x,z:transferDoor.z,yaw:0,width:transferWidth,to:'jrSouth',label:'出口・のりかえ　連絡通路',
     arrive:[southEnd.x,southEnd.z-.82,0],transfer:true},
    ...decks[2].links]
  },
@@ -810,7 +810,7 @@ export function yaesuPreview(scene){
  k.slab(0,F,-135.5,16,9,k.paving,3,2);
  vault(k,-155.4,-131,3.74,h);
  for(const s of sides)k.slab(s*5.87,F+h,-143.2,4.26,24.4,k.roof,1,5,snow,true);
- for(const [u,a,b] of [[8,131,yaesu.x+yaesu.z-8],[-8,131,transferDoor.x-transferDoor.half],[-8,transferDoor.x+transferDoor.half,shops.x]]){
+ for(const [u,a,b] of [[8,131,yaesu.x+yaesu.z-8],[-8,131,transferDoor.x-transferDoor.half]]){
   k.panel(u,F+h/2,-(a+b)/2,b-a,h,u>0?-H:H,snow,k.wall,(b-a)/4)
  }
  k.panel(0,F+h/2,-131,16,h,PI,0xaaa198,k.wall,4);
@@ -909,7 +909,7 @@ function gate(scene,block){
   // Use the same cut for the collision box, tile faces and trim. Only
   // the north wall beyond the public aisle opens into the transfer.
   const {x,half}=transferDoor;
-  const spans=s<0?[[-4,x-half],[x+half,shops.x]]:[[-4,yaesu.x+yaesu.z-8]];
+  const spans=s<0?[[-4,x-half]]:[[-4,yaesu.x+yaesu.z-8]];
   for(const [from,to] of spans){
    k.solid(s*8,-(from+to)/2,.16,to-from);
    for(let i=max(11,from);i<to;i+=10){

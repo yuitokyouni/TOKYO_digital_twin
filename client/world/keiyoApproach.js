@@ -1,6 +1,6 @@
 // The landing is seen from both jrSouth and the B2 hall. Use one geometry
 // and the same lane spacing right down to the last step on both sides.
-import {transferDoor,depth,run} from './keiyoLayout.js';
+import {transferDoor,landingEast,depth,run} from './keiyoLayout.js';
 import {lastRails,descents,southEnd} from './keiyoTransfer.js';
 import {creationGlass} from './keiyoArt.js';
 const {PI}=Math,H=PI/2,white=0xffffff,black=0x191c20,steel=0x9da6a8;
@@ -53,8 +53,21 @@ export function finalDescent(k,texture,F,h,preview,led,time){
  for(const s of [-1,1]){
   const edge=-x+s*half;
   panel(mid,(cap+F)/2,edge,length,cap-F,s>0?PI:0,s>0?black:white,s>0?k.unlit:mosaic,4,2.5);
-  panel((z+lintel)/2,F+h/2,edge,z-lintel,h,s>0?PI:0,white,mosaic,(z-lintel)/3.5);
-  for(const a of [.095,1.2,2.63])litBox((z+lintel)/2,F+a,edge-.025*s,z-lintel,a<1?.19:.063,.048,0x867e75);
+  // Continue the pharmacy side to the shop jamb. Both room builds
+  // share the same slope and the same walkable footprint.
+  const joints=s<0?[lintel,z-transferDoor.flare,z]:[lintel,z];
+  for(let j=1;j<joints.length;j++){
+   const a=joints[j-1],b=joints[j];
+   const face=u=>s<0?-x-landingEast(z-u):edge;
+   const at=(u,y,p=0)=>[u,F+y,face(u)-s*p];
+   const wall=[at(a,0),at(b,0),at(b,h),at(a,h)];
+   quad(...(s>0?wall.reverse():wall),white,mosaic,Math.hypot(b-a,face(b)-face(a))/3.5);
+   for(const y of [.095,1.2,2.63]){
+    const t=y<1?.095:.032;
+    const strip=[at(a,y-t,.014),at(b,y-t,.014),at(b,y+t,.014),at(a,y+t,.014)];
+    quad(...(s>0?strip.reverse():strip),0x867e75,k.unlit)
+   }
+  }
   for(let i=0;i<4;i++){
    const u=lintel+1.45+2.85*i;
    spot(u,F+h,-x+3.85*s);
@@ -70,7 +83,8 @@ export function finalDescent(k,texture,F,h,preview,led,time){
   for(let j=0;j<6;j++)litBox(start+.32+2.39*j,cap-.173,-x+3.63*s,.06,.376,.63,0x656668)
  }
  litBox(mid,cap-.046,-x,length,.11,.082,0x23252a);
- slab((lintel+z)/2,F+h,-x,z-lintel,half*2,k.roof,1,3,white,true);
+ const extra=landingEast(0)-half;
+ slab((lintel+z)/2,F+h,-x-extra/2,z-lintel,half*2+extra,k.roof,1,4,white,true);
  const art=creationGlass(texture);art.name='keiyo-glass';
  const glassZ=lintel-4.86;
  litBox(glassZ,F+4.99,-x+half-.056,9.51,5.44,.105,0x0c0d12);
@@ -154,7 +168,7 @@ export function finalDescent(k,texture,F,h,preview,led,time){
  }
  tactile(start-1.46,top,-x,.49,9.3);
  const len=z-foot;
- slab((z+foot)/2,F,-x,len,2*half,granite,len/3,3);
+ slab((z+foot)/2,F,-x-extra/2,len,2*half+extra,granite,len/3,4);
  slab((z+foot)/2,F+.004,-x-2.46,len,4.11,k.paving,len/4,1);
  slab((z+foot)/2,F+.004,-x+.74,len,.48,k.unlit,1,1,0xeeeae1);
  tactile(foot+1.48,F+.006,-x,.52,9.27);
