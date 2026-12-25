@@ -1,7 +1,7 @@
 // The station, paths and actor share the same metre grid. True north
 // is 14 degrees west of the top edge of this sheet.
 import {lowerWalk} from '../sim/oteTower.js';
-import {railLoops,railGates,railName,railPaths,paidWalk,oteShops} from '../sim/rail.js';
+import {railLoops,railGates,railName,railPaths,paidWalk,oteShops,d6} from '../sim/rail.js';
 import {gridBearing} from '../sim/survey.js';
 
 const metro='#81d4ff',jr='#a9df93',maru='#ffafa2';
@@ -92,7 +92,7 @@ export function railMap(c,x,z,zoom,{line,text,dot,marker,ink,paper,muted,water,g
  // Mark the estimated joins at the tower and both ends of the C11 walk.
  // Clip each to the actual floor outline.
  c.beginPath();
- for(const [x0,z0,w,h] of [[-27,-501,33,100],[-220,-380,13,10],[-233,-576,25,26],[-233,-406,15,25]]){
+ for(const [x0,z0,w,h] of [[d6.west,d6.north,d6.door-d6.west,d6.z+d6.half-d6.north],[-27,-501,33,100],[-220,-380,13,10],[-233,-576,25,26],[-233,-406,15,25]]){
   const [l,t]=xy([x0,z0]);
   c.rect(l,t,w*scale,h*scale)
  }
@@ -104,7 +104,8 @@ export function railMap(c,x,z,zoom,{line,text,dot,marker,ink,paper,muted,water,g
  const cafe=[...oteShops.cafe,'ドトール 都営大手町店（推定）','',gold,'e'];
  const minit=[...oteShops.minit,'ミスターミニット（推定）','','#5bd7fa','e'];
  const platform=[-110,-387,'T09 東西線','ホーム西端（推定）','#f3a4c3','n'];
- const pins=(detail?[...stops,cafe,minit,platform]:stops).map(([a,b,name,gate,color,dir,col,row])=>({
+ const garden=[d6.door,d6.z,'D6 ガーデンタワー','',gold,'w'];
+ const pins=(detail?[...stops,garden,cafe,minit,platform]:all?stops:[...stops,garden]).map(([a,b,name,gate,color,dir,col,row])=>({
   at:xy([a,b]),name,gate,col,row,shop:name===cafe[2]||name===minit[2],color:color||gold,dir,d:Math.hypot(a-x,b-z)
  })).filter(({at:[a,b]})=>a>9&&a<741&&b>109&&b<849).sort((a,b)=>a.shop-b.shop||a.d-b.d);
  const busy=[[u,v,all?25:35,all?31:38],...pins.map(({at})=>[...at,13,13])];

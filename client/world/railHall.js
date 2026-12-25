@@ -1,7 +1,7 @@
 import {mita,mitaDZ,mitaSouth} from '../sim/mitaSeam.js';
 import {districtFinishes} from './districtFinishes.js';
 import {extendPassages} from './districtPassages.js';
-import {d6,d6Walk,d6Cuts,d6Wall} from '../sim/rail.js';
+import {d6,d6Walk,d6Stairs,d6Cuts,d6Wall} from '../sim/rail.js';
 import {drawD6} from './gardenPassage.js';
 import {canvasTexture} from '../render/texture.js';
 // Station concourse and selected paid transfers. Floor, wall, movement and plan share one XY registration.
@@ -222,16 +222,18 @@ function build(scene,block,mitaOnly=false){
   stripe(a,b,u,v,.39,height-.035,0x737472);
   stripe(a+.07*dx,b+.07*dz,u-.07*dx,v-.07*dz,.302,height-.048,0xfffef4)
  };
- const styled=(x,z)=>(x< -217&&abs(z-d6.z)<d6.half+1.3)||(x>=-27&&x<=6&&z< -410&&z> -501)||(x< -182.3&&z< -561)||(x< -220&&z<=-381)||(x< -206&&z< -381&&z>-410)||(x>=-121&&x<=-105&&z< -382.5&&z> -393);
+ const styled=(x,z)=>(x< -217&&abs(z-d6.z)<d6.half+3.1)||(x>=-27&&x<=6&&z< -410&&z> -501)||(x< -182.3&&z< -561)||(x< -220&&z<=-381)||(x< -206&&z< -381&&z>-410)||(x>=-121&&x<=-105&&z< -382.5&&z> -393);
  for(const points of railPaths)for(let j=1;j<points.length;j++){
   const [x,z]=points[j-1],[u,v]=points[j],l=hypot(x-u,z-v),dx=(u-x)/l,dz=(v-z)/l;
   if(mitaOnly&&!nearMita([x,z])&&!nearMita([u,v]))continue;
+  // Walking directions (2017) explicitly describe no tactile strip on the D6 slope.
+  if(points===d6Walk&&x===d6.top&&u===d6.bottom)continue;
   const n=ceil(l/.44);
   for(let k=0;k<n;k++){
    const a=x+(u-x)*k/n,b=z+(v-z)*k/n;
    if(!onFlight(a,b))stripe(a,b,a+dx*l/n,b+dz*l/n,.305,.024,0xfff9eb,yellow,l/n/.32)
   }
-  if(points===d6Walk)continue; // Own recessed lights, clear of the I09 strip lights.
+  if(points===d6Walk||points===d6Stairs)continue; // Own recessed lights, clear of the I09 strip lights.
   for(let k=1.65;k<l;k+=4.6){
    const X=x+dx*k,Z=z+dz*k;
    if(onFlight(X,Z)||styled(X,Z))continue;
@@ -403,7 +405,7 @@ function build(scene,block,mitaOnly=false){
    panel(a+dx*.06*sign,y,b+dz*.06*sign,1.99,1.47,rot,W,chart)
   }
  }
- drawD6(q,surface,flat,floor,roof,Y(d6.end,d6.z),height);
+ drawD6(q,surface,flat,height);
  drawForest({tools,ink:surface,flat,steel,floor,roof,h:Y(0,-475)});
  const west={tools,ink:surface,flat,steel,h:-4.028};
  drawKokyo({...west,originX:-182.35,originZ:-572.55,yaw:-H});

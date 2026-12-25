@@ -1,6 +1,7 @@
 import {walkEye} from "../client/sim/perspective.js";
 import assert from 'node:assert/strict';
-import {d6,d6Walk,railPaths,railViews,railContains,railFloor,railGates,oteShops,railName,paidWalk,kokyoWalk,hanzomonWalk,westEntry,forestWalk,forestCross} from '../client/sim/rail.js';
+import {rooms} from '../scripts/plateau/equipment.mjs';
+import {d6,d6Walk,d6Stairs,railPaths,railViews,railContains,railFloor,railGates,oteShops,railName,paidWalk,kokyoWalk,hanzomonWalk,westEntry,forestWalk,forestCross} from '../client/sim/rail.js';
 import {railVertices,railFaces} from '../client/data/rail.js';
 import {grid} from '../client/sim/undergroundAtlas.js';
 let n=0,errors=[];
@@ -77,24 +78,54 @@ const [ax,az]=oteShops.cafe,[fx,fz]=oteShops.minit;
 assert(fz<az&&fx>ax,'F on left, recessed from A');
 assert.match(railName(...railViews.oteMinit.slice(1,3)),/ミスターミニット/);
 assert.match(railName(...railViews.oteDoutor.slice(1,3)),/ドトール/);
-assert(railPaths.includes(d6Walk));
+// Compare the side passage with the original room, before rail.py clips it.
+// The candidate opening does not by itself identify the D6 exit number.
+const source725=rooms(2023)[725].rings.flat();
+for(const [x,z] of [[-217.9,d6.z-d6.half],[-218.03,d6.z+d6.half],[-229.28,d6.z-d6.half],[-229.27,d6.z+d6.half]])
+ assert(source725.some(([a,b])=>Math.hypot(a-x,b-z)<.06),'room 725 branch '+[x,z]);
+assert.match(railName(...railViews.oteD6.slice(1,3)),/D6/);
 assert.match(railName(...railViews.oteD6Landing.slice(1,3)),/D6/);
-for(const direction of [1,-1]){
- const [[a,z],[b]]=d6Walk;
- for(let j=0;j<=300;j++){
-  const x=direction>0?a+(b-a)*j/300:b+(a-b)*j/300;
-  assert(!blocked(x,z),'D6 '+x);
+assert.match(railName(d6.lift,d6.z+1.55),/エレベーター/);
+assert.deepEqual(d6Walk.map(([x,z])=>[Math.round(d6.fork-x),z-d6.z]).slice(0,6),
+ [[0,0],[15,0],[22,0],[27,0],[27,1],[29,1]]);
+assert(railFloor(d6.top,d6.z)>railFloor(d6.bottom,d6.z));
+for(const path of [d6Walk,d6Stairs]){
+ assert(railPaths.includes(path));
+ for(let i=1;i<path.length;i++){
+  const [a,b]=path[i-1],[u,v]=path[i];
+  for(let j=0;j<=40;j++){
+   const x=a+(u-a)*j/40,z=b+(v-b)*j/40,h=railFloor(x,z);
+   assert(!blocked(x,z),'D6 '+[x,z]);
+   const ray=new T.Raycaster(new T.Vector3(x,h+walkEye,z),new T.Vector3(0,-1,0),0,2);
+   const hits=ray.intersectObject(scene,true);
+   assert(hits.some(k=>Math.abs(k.point.y-h)<.003),'D6 missing floor '+[x,z]);
+   assert(hits[0].point.y-h<.03,'D6 obstruction '+[x,z]);
+   if(x<d6.top-.05&&x>d6.bottom+.05)
+    assert.equal(hits[0].object.material.map?.name,'d6-slate','D6 tactile gap')
+  }
  }
 }
 assert(blocked(d6.end-.03,d6.z));
-assert(blocked(-219.3,d6.z+1.8));
-assert(blocked(-220,d6.z-d6.half-.1));
-for(const [x,z] of [railViews.oteD6.slice(1,3),[-214,d6.z-1],[-214,d6.z+1]]){
- const eye=new T.Vector3(x,railFloor(x,z)+walkEye,z);
- const target=new T.Vector3(-219.18,railFloor(x,z)+1.64,d6.z+1.913);
- const hit=new T.Raycaster(eye,target.sub(eye).normalize(),.05,8).intersectObject(scene,true)[0];
- assert.equal(hit?.object.material.map?.name,'garden-salesforce','D6 sightline');
+for(const k of [d6.north+.1,(d6.north+d6.stairEdge)/2]){
+ assert(blocked(d6.end+.68,k+.225),'escalator handrail return');
+ assert(!blocked(d6.end+.9,k+.225),'handrail approach')
 }
+assert(!blocked(d6.end+.44,d6.z-3.3),'escalator entrance');
+assert.match(railName(...railViews.oteD6Lift.slice(1,3)),/エレベーター/);
+assert(blocked(-220,d6.z-d6.half-.1));
+assert(blocked(-220,-283),'old D6 opening still passable');
+assert(blocked(d6.lift,d6.z+.26));
+assert(blocked(d6.lift,d6.z+2.24));
+scene.traverse(o=>assert.notEqual(o.material?.map?.name,'garden-salesforce'));
+for(const [dir,sign] of [[1,'d6-northbound'],[-1,'d6-southbound']]){
+ const eye=new T.Vector3(d6.fork,railFloor(d6.fork,d6.z)+walkEye,d6.z+dir*5);
+ for(const dx of [-1.46,0,1.46]){
+  const target=new T.Vector3(d6.fork+dx,railFloor(d6.fork,d6.z)+2.75,d6.z);
+  const hit=new T.Raycaster(eye,target.sub(eye).normalize(),.05,6).intersectObject(scene,true)[0];
+  assert.equal(hit?.object.material.map?.name,sign,'D6 overhead guide')
+ }
+}
+console.log('D6 branch, two approaches, incline and B1/lift turn verified');
 let sightLines=0;
 for(const [name,front,centre,height,view] of [
  ['ote-coffee-sign',ax-.109,az+.397,2.956,'oteDoutor'],
@@ -188,6 +219,15 @@ railMap(mapCtx,mx,mz,1,{line:noop,text:s=>labels.push(s),dot:noop,marker:(x,z)=>
 },localYaw:yaw});
 for(const label of ['← 西改札・千代田線・三田線','中央改札・東改札 →','↑　丸ノ内線・半蔵門線方面']){
  assert(labels.includes(label),label+' missing from fork map')
+}
+
+for(const pose of ['oteD6','oteD6Landing','oteD6Lift']){
+ const [,a,b,angle]=railViews[pose],names=[];
+ railMap(mapCtx,a,b,1,{line:noop,text:t=>names.push(t),dot:noop,marker:(x,z)=>{
+  assert.deepEqual([x,z],railSheet(a,b,1).here)
+ },localYaw:angle});
+ assert(names.includes('D6 ガーデンタワー'),pose+' map');
+ assert(names.includes(railName(a,b)),pose+' location')
 }
 
 // B escalators share the station grid, but the B1 gallery sits immediately
