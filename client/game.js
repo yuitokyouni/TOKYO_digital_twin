@@ -371,6 +371,8 @@ function enter(place,position=null,elevation=null,continuous=false){
    blocks=hall.userData.railBlocks[place.id]
   }else if(place.level)place.level.build(hall,record);else if(place.platform)platform(hall,record);else if(place.metro)concourse(hall,record);else interior(hall,record,place.id);
   if(continuous&&hitsBlock(blocks,position.x,position.z,.278)){disposeHall(hall);return false}
+  // Driven treads in any hall, including the B2 pair in the Park Building scene.
+  hall.userData.animate??=escalatorMotion(hall,villageBelt);
   if(room)releaseHall();
   if(mobile&&!place.metro&&life&&!(renderer instanceof CPU))releaseGpu(scene);
   roomBlocks=blocks;oazoLayer=nextOazo;stationLayer=nextStation;

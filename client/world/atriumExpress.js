@@ -95,7 +95,7 @@ export function atriumExpress({box,quad,panel,solid,beam,surface,opal,shade,lath
   const count=51;
   // Each lane owns its tread material; the animator moves those vertices.
   const moving=typeof steps.clone==='function'?steps.clone():steps;
-  if(moving!==steps)moving.userData.belt={x0:start,y0:base,x1:end,y1:high,pitch:run/count,travel:s};
+  if(moving!==steps)moving.userData.escalator={x0:start,y0:base,x1:end,y1:high,pitch:run/count,travel:s};
   for(let j=-1;j<=count;j++){
    const x=start-j*run/count,u=x-run/count,y=base+j*rise/count,h=y+rise/count;
    panel(x,(h+y)/2,c,R-L,h-y,PI/2,white,moving,1,.494,0,.502);

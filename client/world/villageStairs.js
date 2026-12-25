@@ -288,7 +288,7 @@ function flight(tools,config,z,reverse,dy,travel=0){
  // A driven flight gets its own tread material, so the animator can move
  // just those vertices. travel is +1 towards the upper comb, -1 downwards.
  const moving=travel&&typeof step.clone==='function'?step.clone():step;
- if(moving!==step)moving.userData.belt={x0:reverse?end:start,y0:base+dy,x1:reverse?start:end,y1:high+dy,pitch:(start-end)/25,travel};
+ if(moving!==step)moving.userData.escalator={x0:reverse?end:start,y0:base+dy,x1:reverse?start:end,y1:high+dy,pitch:(start-end)/25,travel};
  // Mirror a complete flight, including the normals, about its midspan.
  const along=x=>reverse?start+end-x:x;
  const at=([x,y,z])=>[along(x),y+dy,z];

@@ -116,6 +116,26 @@ const f1=reach(villageRooms.village1,[origin.x-20,origin.x+8,origin.z-48,origin.
 for(const [u,v,what] of [[-4.6,L.laneN,'down comb'],[-15.0,L.laneS,'up flight exit'],[-16.9,-40.5,'west pocket'],[-5.5,-39.6,'lift doors'],[-2.9,L.S-.2,'opening to the atrium']])
  assert(f1(W(u,v)),'1F cannot reach '+what);
 
+// --- The B2 pair in the Park Building scene is driven by the shared animator
+// and stays apart from the Keiyo belts, which keep their own key and count.
+{
+ const T=await import('../client/lib/three.js');
+ const {stackStation}=await import('../client/world/southDistrict.js');
+ const {escalatorMotion}=await import('../client/world/villageFloors.js');
+ // The continuity harness already provides the stub document the builders need.
+ const scene=new T.Scene();stackStation(scene)('brickWay');
+ const lanes=[];scene.traverse(o=>{if(o.material?.userData?.escalator)lanes.push(o)});
+ assert.equal(lanes.length,2,'B2 pair should be the only village-style escalators in the station stack');
+ const before=lanes.map(o=>o.geometry.attributes.position.array.slice());
+ const animate=escalatorMotion(scene,V.beltSpeed);animate(.37);
+ lanes.forEach((o,i)=>{
+  const now=o.geometry.attributes.position.array;
+  let moved=0;for(let j=0;j<now.length;j+=3)if(Math.abs(now[j]-before[i][j])>1e-6)moved++;
+  assert(moved>now.length/6,'B2 treads did not move');
+  for(let j=0;j<now.length;j+=3)assert(Number.isFinite(now[j])&&Number.isFinite(now[j+1]),'tread vertex is not finite')
+ })
+}
+
 // --- Menu diagrams draw for every floor with a stub context.
 const gradient=()=>({addColorStop(){}}),noop=()=>{};
 const ctx=new Proxy({canvas:{width:750,height:950},createLinearGradient:gradient,createRadialGradient:gradient,measureText:s=>({width:s.length*12})},{get:(o,k)=>k in o?o[k]:noop});

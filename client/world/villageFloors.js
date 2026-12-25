@@ -373,13 +373,13 @@ function westHall(k,{floor,stone,tile,low,y}){
  shade(f.start+1.2,(v0+v1)/2,3,4,y+.004)
 }
 
-// Vertex animation for every driven tread material in a scene, using the
-// comb positions stored on the material. Steps slide along the flight and
-// wrap at both combs, so the band looks continuous.
+// Vertex animation for every driven tread material in a scene (material
+// userData.escalator, distinct from the Keiyo belts), using the comb positions
+// stored on the material. Steps slide along the flight and wrap at both combs.
 export function escalatorMotion(scene,speed){
  const lanes=[];
  scene.traverse(o=>{
-  const belt=o.material?.userData?.belt;
+  const belt=o.material?.userData?.escalator;
   if(!belt||!o.geometry?.attributes?.position)return;
   const attr=o.geometry.attributes.position;
   lanes.push({...belt,attr,base:attr.array.slice()})
