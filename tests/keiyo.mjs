@@ -2,7 +2,7 @@
 // Model-space regression checks only. walk.mjs covers actual key input.
 import assert from 'node:assert/strict';
 import * as T from '../client/lib/three.js';
-import {flights,stationOffsets,depth,run,northEnd,shops,yaesu,gatePoint,passage,gateZone} from '../client/world/keiyoLayout.js';
+import {flights,stationOffsets,depth,run,northEnd,shops,yaesu,gatePoint,passage,gateZone,transferDoor} from '../client/world/keiyoLayout.js';
 import {keiyoRooms} from '../client/world/keiyo.js';
 import {district,stackStation} from '../client/world/southDistrict.js';
 import {jr} from '../client/world/southFrame.js';
@@ -98,6 +98,20 @@ for(const [i,xs] of [[0,[-1.84,0,1.84]],[1,[-3.68,-1.84,0]]]){
 const approach=new T.Scene();
 jrSouthRoom.build(approach,()=>{});
 approach.updateMatrixWorld(true);
+// The granite stair used to be drawn across the three escalators as well.
+// Cast across the exposed front of each step, away from triangle edges.
+// Both renderings of the flight must have exactly one face at that depth.
+for(const [root,x0,y0,z0] of [
+ [approach,southEnd.x,-depth,descents[1]],
+ [scene,X(2,transferDoor.x),depth,transferDoor.z-southEnd.z+descents[1]]
+]){
+ for(const dx of [-3.68,-1.84,0,2.46])for(let i=1;i<=32;i++){
+  const origin=new T.Vector3(x0+dx+.17,y0-i*depth/32,z0+i*run/32+.07);
+  const hits=new T.Raycaster(origin,new T.Vector3(0,0,-1),.01,.115).intersectObjects(root.children,true);
+  assert.equal(hits.length,1,'missing or overlapping Keiyo riser '+[x0,dx,i]);
+  assert.ok(Math.abs(hits[0].distance-.07)<.0001,'misaligned Keiyo riser '+[x0,dx,i])
+ }
+}
 const eye=new T.Vector3(southEnd.x+2.46,-2*depth+4.6,descents[1]+6.8);
 for(const [dir,mat] of [[[-1,0,0],'keiyo-glass'],[[0,0,1],'keiyo-line-board']]){
  const ray=new T.Raycaster(eye,new T.Vector3(...dir),.01,16);

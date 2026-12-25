@@ -5,6 +5,27 @@ import {lastRails,descents,southEnd} from './keiyoTransfer.js';
 import {creationGlass} from './keiyoArt.js';
 const {PI}=Math,H=PI/2,white=0xffffff,black=0x191c20,steel=0x9da6a8;
 
+// Sweep a closed cross-section around both returns. Separate open beams
+// leave triangular slits at every change of angle near the landing.
+function handrail(quad,start,foot,top,F,v){
+ const w=.056,blue=0x17264b;
+ let prev;
+ function section(u,y,du,dy){
+  const next=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([s,t])=>[u+t*du,y+t*dy,v+s*w]);
+  if(prev)for(let i=0;i<4;i++){
+   const j=(i+1)%4;
+   quad(prev[i],prev[j],next[j],next[i],blue)
+  }
+  prev=next
+ }
+ for(const [u,y,s] of [[start,top,-1],[foot,F,1]]){
+  for(let i=0;i<=16;i++){
+   const theta=PI*(s<0?16-i:i)/16,sin=s*Math.sin(theta),cos=Math.cos(theta);
+   section(u+s*.18+.37*sin,y+.63+.37*cos,w*sin,w*cos)
+  }
+ }
+}
+
 function lineBoard(texture){
  return texture(1536,202,(r,t,g,d,c)=>{
   r(0,0,1536,202,g(0,0,0,202,'#e2e1de','#ffffff','#f7f6f6'));
@@ -94,6 +115,10 @@ export function finalDescent(k,texture,F,h,preview,led,time){
   for(const u of [0,124])r(u,0,4,96,'#f4ca47');
   r(0,0,128,6,'#eac45d')
  });
+ const riser=texture(128,32,(r,t,g)=>{
+  r(0,0,128,32,g(0,0,0,32,'#484e50','#34393c','#262a2d'));
+  for(let i=0;i<128;i+=4)r(i,0,1.5,32,'#ffffff17')
+ });
  const granite=texture(512,512,(r,t,g)=>{
   r(0,0,512,512,g(0,0,512,0,'#a28778','#b5988b','#bc9d90','#ad958b'));
   let seed=799;
@@ -109,14 +134,19 @@ export function finalDescent(k,texture,F,h,preview,led,time){
   quad(...face,0xe3d0aa,mosaic,2.8,.37)
  }
  beam([start,top+1.045,lip],[foot,F+1.045,lip],.24,0xcebc99);
+ // Keep the stone confined to the fixed stair. A recessed pan closes
+ // the edges below the metal steps, never sharing a visible riser.
+ quad([start,top-.14,-x+half],[foot,F-.14,-x+half],
+  [foot,F-.14,-x-left],[start,top-.14,-x-left],0x373d40,k.unlit);
  for(let i=0;i<32;i++){
   const u=start+(i+.5)*run/32,y=top-(i+.5)*depth/32;
-  litBox(u,y-.102,-x,run/32,.202,half*2,0xb9afa1);
+  litBox(u,y-.102,-x-(left+half)/2,run/32,.202,stairs,0xb9afa1);
   for(let j=1;j<lastRails.length;j++){
-   const v=-x-lastRails[j]+.92;
-   litBox(u,y-.081,v,run/32,.172,1.82,0x373d40);
-   quad([u+run/64,y+.01,v+.91],[u+run/64,y+.01,v-.91],
-    [u-run/64,y+.01,v-.91],[u-run/64,y+.01,v+.91],white,tread)
+   const a=-x-lastRails[j],b=-x-lastRails[j-1],h=y+.01;
+   const front=u+run/64,back=u-run/64,lower=h-depth/32;
+   quad([front,h,b],[front,h,a],[back,h,a],[back,h,b],white,tread);
+   quad([front,lower,b],[front,lower,a],[front,h,a],[front,h,b],white,riser);
+   if(!i)quad([back,h,b],[back,h,a],[back,top,a],[back,top,b],white,riser)
   }
   litBox(u+.12,y+.006,-x-(left+half)/2,.038,.012,stairs,0xf3d561)
  }
@@ -128,16 +158,11 @@ export function finalDescent(k,texture,F,h,preview,led,time){
    if(s<0)face.reverse();
    quad(...face,0xb1b9b9,k.unlit)
   }
-  for(const [a,w,c] of [[.13,.17,steel],[.79,.045,0xe9e5db],[.926,.158,steel],[1,.112,0x17264b]])
+  for(const [a,w,c] of [[.13,.17,steel],[.79,.045,0xe9e5db],[.926,.158,steel]])
    beam([start-.18,top+a,v],[foot+.18,F+a,v],w,c);
+  handrail(quad,start,foot,top,F,v);
   for(const [u,y] of [[start,top],[foot,F]]){
-   const sign=u===start?-1:1;
    litBox(u,y+.47,v,.42,.94,.19,steel);
-   let a=[u+.18*sign,y+1,v];
-   for(let j=1;j<=10;j++){
-    const theta=PI*j/10,b=[u+sign*(.18+.37*Math.sin(theta)),y+.63+.37*Math.cos(theta),v];
-    beam(a,b,.097,0x17264b);a=b
-   }
    litBox(u,y+.63,v,.425,.24,.196,black);
    litBox(u,y+.68,v,.435,.065,.09,0x71dfac)
   }
