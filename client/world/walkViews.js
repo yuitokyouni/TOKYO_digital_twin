@@ -51,12 +51,20 @@ add('station','東京駅 丸の内口',30,-5,PI*.5+.03,.09);
 for(const [id,{label,foot,tilt}] of Object.entries(scenic)){
  if(!foot)continue;
  const {x,z,yaw}=foot;
- add(id,label,x,z,yaw,({meiji:.158,nakadori:.24,garage:.14,escalator:.155,startup:.087})[id]??(tilt||.04))
+ add(id,label,x,z,yaw,({meiji:.158,walk:.26,nakadori:.24,garage:.14,escalator:.155,startup:.087})[id]??(tilt||.04))
 }
 for(const p of Object.values(doors))add(p.id,p.label,p.x,p.z,p.yaw,.08);
 add('escalator','明治安田ヴィレッジ 1F',-160.5,270.365,-PI/2,-.03);
 add('otemachi','大手町ビル',-105,-494,-.027,.27);
 add('nakadori','丸の内仲通りビル',-145.15,249,.09,.21);
+add('walkNorth','丸仲WALK 北口',-154.46,121,-PI+.03,.125);
+add('walkSouth','丸仲WALK 南口',-157.7,242,0,.203);
+add('walkTerrace','丸仲WALK テラス',-157.7,176,PI,.12);
+add('nykGap','日比谷通り 郵船ビルと三菱商事ビルの間',-214.4,64.05,1.605,.17);
+add('nykPassage','郵船ビル 南側の通路',-204.4,61.52,PI/2+.0107,.07);
+add('nykEast','三菱商事ビル 北側の通路',-139.4,62.2,-PI/2+.0107,.09);
+add('mcMedian','三菱商事ビル前 日比谷通り',-223.45,115.5,.01,.02);
+add('kishimotoNear','日比谷通り 岸本ビル角',-207.6,236.78,-.65,-.135);
 add('atrium','明治安田ヴィレッジ アトリウム',-132,286,-1.58,.294);
 add('passage','北口からアトリウムへ',-161.8,278.3,-2.39,.28);
 add('atriumSouth','アトリウム 南通路',-161.82,309.48,PI-.054,.053);
@@ -369,6 +377,7 @@ export const viewOrder=[
  'shinFromClub','shinGarage','shinCorner','shinAvenue','skyOverhead','renren','byebye','kitteKabanNear','shinTokyoLobb','shinTokyoPilot','shinTokyoPapas','shinTokyoCafe',
  'yurakuRail','kotsuSquare','tib','yurakuchoEast','kotsuGarage','yurakuchoOverpass','otemonFoot','sankeiNorth','stationCloser','maruFacing','maruRoad','forestRoad',
  'maruCorner','maruRibs','maruBeamsStreet','maruSky',
+ 'walkNorth','walkSouth','walkTerrace','mcMedian','kishimotoNear','nykGap','nykPassage','nykEast',
  'maruNaka','mcNaka','mcNakaDoor','nykRolex','maruNorth','maruSide','shinEast','shinSouth','urban','tokioWorks',
  'oazo','oazoDoor','oazoGlass','oazoNissay','oazoHotel','oazoKitaguchi','oazoPilotis','oazoCenter','stationNorthDoor','stationM12','stationCentralDoor','shinmaruEast','shinmaruWest','stationDoor','kitteSide','kitteEntry','kitteWatch','viron','pcm','hibiyaMain','hibiyaAcross','hibiyaNorth','hibiyaLobby','jpMorgan',
  'stationEnd','stationTrack','hatobus','tokiaRail','tokia11',
