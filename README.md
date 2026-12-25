@@ -4,6 +4,8 @@
 
 ![大手町駅の森のプラザ、東京駅の京葉線連絡通路、日比谷駅の出口と乗換階段](docs/station-preview.jpg)
 
+**ベータ版の検証**　分岐・階・向き・距離・帰路を先に確認します。[3駅とPLATEAUの比較結果](scripts/audit/station-alignment.md) は `npm run stations:check` で再計算できます。実際の駅での経路案内には使えません。
+
 **座標照合**　[PLATEAUの床データ・室番号・再現手順](data/plateau/README.md) を参照。リポジトリ直下で `npm run plateau:check` を実行すると、地上と地下のデータをオフラインで確認できます。
 
 東京駅周辺の歩行者向け3D街歩き。国土交通省 Project PLATEAU の千代田区2025年度版の建物・道路を利用する。外装、店舗、内装には推定を含む。現在地は仮想空間の座標で、実際のGPSやライブ交通は使用しない。WebGL 2 が使えない環境では Canvas 2D で描画する。
