@@ -1,6 +1,7 @@
 // I08 / Y18 and the public routes to H08 and C09. Drawn from the B1/B2
 // plans and transfer photographs listed in scripts/audit/underground.md.
 // No photographic textures. Gate fronts delimit the unpaid concourse.
+import {drawHibiyaExits} from './hibiyaExits.js';
 import {hib,y18,flights,hibFloor} from '../sim/hibiya.js';
 const {PI,sin,cos}=Math,Q=PI/2,W=0xffffff,black=0x1f2226,smoke=0x4c5256,steel=0xb1b4b6;
 const lines={
@@ -262,6 +263,16 @@ export function drawHibiya({box,panel,beam,quad,block,slab,inked,paving,light,do
     }))
    }else post(tx,tz,wide?.34:.23,y,!dark);
    if(s>0&&dark)plate(s*pier,1.52,.822,.35,.52,W,notice);
+   if((code==='C'||code==='H')&&s<0){
+    const color=lines[code][2];
+    plate(-pier,1.54,.713,.38,1.42,W,cached('post-'+code,200,730,(g,r,t)=>{
+     r(0,0,200,730,'#f7f6f1');r(0,0,200,113,'#1f374b');t('Metro',100,56,42,163,'white','center');
+     t('日比谷駅',100,211,42,186,'#152739','center');t('Hibiya',100,287,41,172,'#152739','center');
+     circle(g,100,448,84,color);circle(g,100,448,62,'white');
+     t(code,100,418,48,88,'#172736','center');t(lines[code][3],100,475,53,104,'#172736','center');
+     r(0,595,200,135,color)
+    }))
+   }
    if(metro&&s>0&&!eastGate){
     plate(pier,1.69,wide?.817:.708,.47,1.53,W,cached('Y18',225,732,(g,r,t)=>{
      r(0,0,225,732,'#f7f6f1');r(0,0,225,146,'#1f374b');t('Metro',112,75,48,185,'#fff','center');
@@ -574,7 +585,7 @@ export function drawHibiya({box,panel,beam,quad,block,slab,inked,paving,light,do
   for(const [y,c] of [[.55,0x78a7c3],[.98,0x97bbcc],[1.4,0xe4d1b1],[1.81,0xbbccb2]])
    panel(-3.23,y,(a+b)/2,b-a,.043,Q,c,light);
  }
- side(3.25,342,448,-1);side(3.25,452,465,-1);
+ for(const [a,b] of [[342,364.4],[367.6,417.385],[420.215,448],[452,465]])side(3.25,a,b,-1);
  for(const z of [374,386])end(-7,-3.25,z,z===374?1:-1);
  gate(-7,park,Q,0,'I','日比谷公園方面改札','Hibiya Park Gate',12,5);
  guide(2.48,342,462.66);across(1.35,2.48,462.66);guide(1.35,462.66,464.6);warning(2.48,462.66,.55,.55);warning(1.35,462.66,.55,.55);across(-5.26,2.48,381.26);warning(2.48,381.26,.62,.62);
@@ -585,7 +596,7 @@ export function drawHibiya({box,panel,beam,quad,block,slab,inked,paving,light,do
    post(-.95,z,.386);
    if(i%3===1)for(const s of [-1,1])panel(-.95,1.55,z+s*.394,.396,.238,s>0?0:PI,W,keepLeft);
   }
-  if(i%4===0&&z<440){
+  if(i%4===0&&z<440&&Math.abs(z-366)>4&&Math.abs(z-418.8)>4){
    for(const k of [-1,1]){
     const p=z+1.32*k;
     box(3.218,1.53,p,.045,1.76,1.305,smoke,light);
@@ -599,28 +610,31 @@ export function drawHibiya({box,panel,beam,quad,block,slab,inked,paving,light,do
    slab(x,3.097,z,.303,3,smoke,light,1,1,true);
    slab(x,3.084,z,.238,2.948,0xfffffc,light,1,1,true)
   }
-  if(j%4===1&&Math.abs(z-380)>5)box(0,2.99,z,6.49,.24,.45,0xe6e5dd,light)
+  if(j%4===1&&Math.abs(z-380)>5&&Math.abs(z-418.8)>1.6)box(0,2.99,z,6.49,.24,.45,0xe6e5dd,light)
  }
  for(const z of [375.4,378,381,384.6])strip(-7,-3.25,z);
  const toMita=[['↑','I'],['↑','Y']];
  sign(0,371.4,PI,0,5.24,[['↑','H'],['↑','C'],['→','I']],toMita);
  sign(0,388.4,0,0,5.26,[['←','I'],['↑','Y']],onward);
- sign(0,413,PI,0,4.08,onward,toMita);
+ sign(0,361,PI,0,5.8,[['←','exit','出口 B2','Exit'],['↑','I'],['↑','H']],toMita);
+ sign(0,369.6,0,0,5.8,[['↑','I'],['↑','Y'],['→','exit','出口 B2','Exit']]);
+ sign(0,413,PI,0,5.8,[['←','exit','出口 B1','Exit'],...onward],toMita);
+ sign(0,423.8,0,0,5.8,[...toMita,['→','exit','出口 B1','Exit']],onward);
  sign(0,444.4,PI,0,6.22,[['←','H'],['←','exit','A0–A8','出口  Exit'],['↑','exit','A9–A14','出口  Exit'],['↑','C']],toMita);
  // Continuous floor height for walking, stepped geometry with matching
  // risers. Back faces of the steps are hidden in both directions.
  function stair(f){
-  const {start,n,y,s,at,w,axis,step=.32}=f,wide=axis==='z',stop=start+n*step,y2=y+n*s*.16;
+  const {start,n,y,s,at,w,axis,step=.32,rise=.16}=f,wide=axis==='z',stop=start+n*step,y2=y+n*s*rise;
   const a=wide?0:Q;
   const pt=(u,v,t)=>wide?[at+u,v,t]:[t,v,at-u];
   const tread=(u,v,t,b,d,c,m=light,U=1,V=1)=>{
    const [x,,z]=pt(u,v,t);slab(x,v,z,wide?b:d,wide?d:b,c,m,U,V)
   };
   for(let i=0;i<n;i++){
-   const t=start+i*step,base=y+s*i*.16,Y=base+(s>0?.16:0);
+   const t=start+i*step,base=y+s*i*rise,Y=base+(s>0?rise:0);
    tread(0,Y,t+step/2,w,step,0x969696,paving,wide?1:.08,wide?.08:1);
    const [x,,z]=pt(0,Y,t+(s<0?step:0));
-   panel(x,Y-.08,z,w,.16,a+(s>0?PI:0),0x72706b,light);
+   panel(x,Y-rise/2,z,w,rise,a+(s>0?PI:0),0x72706b,light);
    tread(0,Y+.004,t+(s<0?step-.049:.049),w,.036,0x32363d);
    for(const k of [-1,1])tread(k*(w/2-.42),Y+.005,t+step/2,.132,.061,0xf1c655)
   }
@@ -641,7 +655,7 @@ export function drawHibiya({box,panel,beam,quad,block,slab,inked,paving,light,do
   // The roof follows the incline. The stair-end bulkheads stay above the sightline.
   quad(pt(-w/2,y+h,start),pt(w/2,y+h,start),pt(w/2,y2+h,stop),pt(-w/2,y2+h,stop),W,ceiling,2,3);
   for(let i=1;i<n;i+=6){
-   const t=start+step*i,Y=y+i*s*.16;
+   const t=start+step*i,Y=y+i*s*rise;
    const [x,,z]=pt(0,Y,t);
    box(x,Y+h-.11,z,wide?w-.45:.17,.08,wide?.17:w-.45,0xfffffa,light)
   }
@@ -651,24 +665,30 @@ export function drawHibiya({box,panel,beam,quad,block,slab,inked,paving,light,do
  const landing=hibFloor(elbow,turn),lower=hibFloor(elbow,h08);
  floor(3.25,4.2,448,452);floor(6.44,13.25,448,452,landing);
  end(3.25,4.2,448,1);end(3.25,4.2,452,-1);
- end(6.44,13.25,448,1,landing);end(6.44,8.75,452,-1,landing);
+ end(6.44,9.5,448,1,landing);end(12.5,13.25,448,1,landing);end(6.44,8.75,452,-1,landing);
  strip(6.7,13.2,449.45,landing);strip(6.7,13.2,451.65,landing);
  across(2.48,3.86,450);warning(2.48,450,.64,.64);
  across(6.85,11.83,450,landing);warning(11.83,450,.64,.64,landing);
- side(13.25,448,465,-1,landing);side(8.75,452,465,1,landing);
- floor(8.75,13.25,452,465,landing);guide(11.83,450,464.45,landing);
- sign(elbow,453.16,PI,landing,3.85,[['↑','H'],['↑','exit','A0–A7','出口  Exit']],[['←','I'],['←','Y']]);
- for(const z of [453,456,459,462,464.5])strip(8.9,13.18,z,landing);
+ side(13.25,448,455,-1,landing);side(13.25,458,463.5,-1,landing);side(8.75,452,463.5,1,landing);
+ floor(8.75,13.25,452,463.5,landing);guide(11.83,450,462.94,landing);
+ const mid=hibFloor(elbow,467);
+ floor(8.75,13.25,466.7,468.2,mid);strip(8.95,13.05,467.45,mid);
+ for(const s of [-1,1]){
+  side(elbow+s*2.25,466.7,468.2,-s,mid);
+  for(const dy of [.73,.976])beam([elbow+s*2.115,mid+dy,467.02],[elbow+s*2.115,mid+dy,467.88],.06,steel)
+ }
+ sign(elbow,453.16,PI,landing,3.85,[['↑','H'],['←','exit','A7','Exit']],[['←','I'],['↑','exit','A8','Exit']]);
+ for(const z of [453,456,459,462])strip(8.9,13.18,z,landing);
  panel(13.21,landing+1.62,450,4-.12,.363,-Q,W,directions([['←','exit','A8','出口 Exit'],['→','H'],['→','exit','A0–A7','出口  Exit']]));
  floor(8.75,13.25,471.4,472,lower);side(8.75,471.4,472,1,lower);
- floor(5,13.25,472,480,lower);side(13.25,471.4,480,-1,lower);
+ floor(5,13.25,472,480,lower);side(13.25,471.4,474,-1,lower);side(13.25,478,480,-1,lower);
  end(5,8.75,472,1,lower);end(5,13.25,480,-1,lower);
  for(const z of [472.8,475.7,478.9])strip(5.35,13.02,z,lower);
  guide(11.83,472,477.38,lower);across(6.74,11.83,477.38,lower);
  warning(11.83,477.38,.62,.62,lower);
  gate(5,h08,Q,lower,'H','日比谷公園方面改札','Hibiya Park Gate',8,2.64);
- panel(10.49,lower+1.74,479.976,3.97,.548,PI,W,directions([['→','H'],['→','exit','日比谷公園','Hibiya Park']]));
- sign(11,472.44,0,lower,3.76,toMita,[['→','H'],['→','exit','改札','Gate']]);
+ panel(10.49,lower+1.74,479.976,3.97,.548,PI,W,directions([['→','H'],['←','exit','A6 地上行EV','Street elevator']]));
+ sign(11,472.44,0,lower,4.28,[['↑','I'],['↑','Y'],['↑','exit','A7・A8','Exit']],[['→','H'],['←','exit','A6','Exit']]);
  // Through branch: dip beneath the crossing and come back up to C09 B1.
  end(-3.25,-2.25,465,-1);end(2.25,3.25,465,-1);
  sign(0,459,PI,0,3.88,[['↑','C'],['↑','exit','A9–A14','出口  Exit']],toMita);
@@ -680,7 +700,7 @@ export function drawHibiya({box,panel,beam,quad,block,slab,inked,paving,light,do
  floor(-2.25,2.25,488.96,489);floor(-6.5,3.25,489,501);
  for(const k of [-1,1])side(k*2.25,488.96,489,-k);
  end(-6.5,-2.25,489,1);end(2.25,3.25,489,1);
- side(-6.5,489,526,1);side(3.25,489,501,-1);end(-.5,3.25,501,-1);
+ side(-6.5,489,494,1);side(-6.5,498,526,1);side(3.25,489,501,-1);end(-.5,3.25,501,-1);
  floor(-6.5,-.5,501,526);side(-.5,501,526,-1);
  for(let z=490.5;z<501;z+=3)strip(-6.32,3.1,z);
  for(const x of [-4.56,2.43])post(x,491.73,.364,0,true);
@@ -688,7 +708,7 @@ export function drawHibiya({box,panel,beam,quad,block,slab,inked,paving,light,do
  guide(1.35,489.56,496);across(-4.76,1.35,496);
  for(const x of [1.35,-4.76])warning(x,496,.63,.63);
  guide(-4.76,496,524.26);
- sign(-.45,493.12,PI,0,4.08,[['↗','C'],['↗','exit','日比谷交差点','Hibiya Crossing']],toMita);
+ sign(-.45,493.12,PI,0,4.9,[['↗','C'],['→','exit','A10','Exit']],toMita);
  panel(1.36,1.58,500.98,3.52,.5,PI,W,directions([['→','C'],['→','exit','改札','Gate']]));
  const pattern=inked(512,320,(g,r)=>{
   r(0,0,512,320,'#edeae1');
@@ -703,5 +723,6 @@ export function drawHibiya({box,panel,beam,quad,block,slab,inked,paving,light,do
  for(let z=502;z<526;z+=3)strip(-6.16,-.8,z);
  for(const z of [505,514,520])panel(-6.47,1.59,z,1.32,1.76,Q,W,notice);
  sign(-3.5,510,PI,0,4.14,[['↑','C'],['↑','exit','改札','Gate']],toMita);
- gate(-3.5,c09,PI,0,'C','日比谷交差点方面改札','Hibiya Crossing Gate',6,4.68)
+ gate(-3.5,c09,PI,0,'C','日比谷交差点方面改札','Hibiya Crossing Gate',6,4.68);
+ drawHibiyaExits({box,panel,beam,block,light,sign,floor,strip,side,end,warning,guide,across,cached,enamel,glass,landing,lower})
 }

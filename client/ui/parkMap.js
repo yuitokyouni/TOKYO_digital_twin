@@ -16,7 +16,7 @@ import {kitteRooms} from '../world/kitteFloors.js';
 import {shinmaruRooms} from '../world/shinmaruRooms.js';
 import {stationRooms} from '../world/stationRooms.js';
 import {kitteStation as kLink,shinGyoko} from '../world/interiorConnections.js';
-import {hib,y18,hibLevel,flights} from '../sim/hibiya.js';
+import {hib,y18,hibLevel,flights,hibSpurs} from '../sim/hibiya.js';
 import {roomLimit} from '../sim/access.js';
 export const parkPlan=mapped;
 const outlines=buildings.filter(b=>b.p.some(([x,z])=>x>=-410&&x<=350&&z>=-360&&z<=890)&&!b.far);
@@ -79,8 +79,9 @@ const stops=[
  [M,y18.central+.55,y18.east,'中央改札','n',2],
  [M,y18.jr+.55,y18.east,'JR有楽町駅方面改札','n',2],
  [M,-6.5,hib.park,'I08  三田線','w',2,'日比谷公園方面改札'],
- [M,5.7,hib.h08,'H08  日比谷線','e',1,'日比谷公園方面改札'],
+ [M,5.7,hib.h08,'H08  日比谷線','w',1,'日比谷公園方面改札'],
  [M,-3.5,hib.c09-.5,'C09  千代田線','w',1,'日比谷交差点方面改札'],
+ ...hibSpurs.map(({points,label,dir})=>[M,...points.at(-1),label,dir,3]),
  [M,0,47.9,'1','w',2],[M,14,-230,'三菱商事','s',2],[M,96,-230,'ジャックポット','n',2],
  ...Object.values(stores).map(([x,z,name])=>[B,x,z,name,'n',3]),
  [B,-151.5,19,'EV前','n',3],[B,-151.5,41,'クリニック側','s',3],[B,-90,-12,'別館','w',3],
