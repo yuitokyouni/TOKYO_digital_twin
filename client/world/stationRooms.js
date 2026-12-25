@@ -50,7 +50,7 @@ export const stationRooms={
   links:[
    {x:148.3,z:north,yaw:-H,width:7.8,to:'stationNorth',arrive:[8.05,0,-H],manual:true,label:'丸の内北口改札を出る'},
    {x:148.3,z:central+1.24,yaw:-H,width:3.62,to:'stationCentral',arrive:[8.12,0,-H],manual:true,label:'丸の内中央口改札を出る'},
-   {x:149.5,z:60.38,yaw:PI,width:4.7,to:'jrSouth',arrive:[5.5,-36,PI],label:'南通路・丸の内南口方面'}
+   {x:149.5,z:60.38,yaw:PI,width:4.7,to:'jrSouth',arrive:[5.5,-36,PI],label:'南通路・京葉線方面'}
   ]},
  stationNorthB1:{
   label:'東京駅 B1　北側地下連絡通路',start:[7.6,-88,0],contains:within(B1Rects),floor:m12floor,build:northB1,
@@ -356,7 +356,7 @@ function paidPassage(k,z,end=205){
  const {panel,hang,light,tactile,pier}=k;
  for(let x=151;x<end;x+=4)for(const s of S)light(x,z+s*2.1,H,2.1,3.72);
  for(let x=164;x<end;x+=9)for(const s of S)pier(x,z+s*3.6,.36,3.72);
- hang(151.6,z,H,7.6,sign(z===north?'丸の内北口':'丸の内中央口',z===north?'Marunouchi North Exit':'Marunouchi Central Exit','↑',true),3.72,2.89,sign('JR線 1–10番線','JR Lines 1–10'));
+ hang(151.6,z,H,7.6,sign(z===north?'丸の内北口':'丸の内中央口',z===north?'Marunouchi North Exit':'Marunouchi Central Exit','↑',true),3.72,2.89,sign('JR線 1–10番線　京葉線 →','JR Lines 1–10    Keiyō Line →'));
  tactile((151+end)/2,z,end-151,.32);
  if(z===central){
   tactile(148.99,central+1.24,3.89,.32);tactile(151,central+.62,.32,1.56)
@@ -398,8 +398,9 @@ function paidHall(scene,block){
  }
  tactile(158,(north+53.5)/2,.32,53.5-north);
  tactile(153.75,51.5,8.5,.32);tactile(149.5,58,.32,16);
- for(let z=-100;z<48;z+=26)hang(158,z,0,5.7,sign('北通路・丸の内北口','North Passage / North Exit','↑',true),3.72,2.9,sign('南通路・丸の内南口','South Passage / South Exit','↑',true));
- hang(149.5,54.5,PI,4.7,sign('南通路','South Passage'),3.72,2.9,sign('中央通路・北通路','Central / North Passage'));
+ for(let z=-100;z<48;z+=26)hang(158,z,0,5.7,sign('北通路・丸の内北口','North Passage / North Exit','↑',true),3.72,2.9,sign('南通路・京葉線','South Passage / Keiyō Line','↑'));
+ hang(158,47.4,PI,5.7,sign('南通路・京葉線','South Passage / Keiyō Line','→'),3.72,2.9,sign('中央通路・北通路','Central / North Passage'));
+ hang(149.5,54.5,PI,4.7,sign('南通路・京葉線','South Passage / Keiyō Line'),3.72,2.9,sign('中央通路・北通路','Central / North Passage'));
  k.finish()
 }
 function northB1(scene,block){

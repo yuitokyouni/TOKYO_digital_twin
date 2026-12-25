@@ -31,6 +31,7 @@ const routeViews={...parkViews,...oazoViews,...railViews};
 import {restoreYasuda,yasudaPosition} from './world/yasudaLink.js';
 import {keiyoRooms} from './world/keiyo.js';
 import {southRoom} from './world/southPassage.js';
+import {descents,routeName} from './world/keiyoTransfer.js';
 import {jrSouthRoom} from './world/jrSouth.js';
 import {domeRoom} from './world/southDome.js';
 import {tokyoRooms} from './world/tokyoMetro.js';
@@ -130,9 +131,12 @@ function maruSpot(id){
 }
 const linksHere=()=>!room?streetLinks:room.level?.links||(room.metro&&!room.platform?b1Links:[]);
 // Do not offer the escalator behind the player as the next destination.
+const paidConnection=link=>link?.transfer||
+ (room?.id==='stationConcourse'&&link?.to==='jrSouth')||
+ (room?.id==='jrSouth'&&link?.to==='stationConcourse');
 function manualLink(){
  const link=nearbyLink(linksHere(),actor);
- if(link?.keiyo||link?.oazo)return null;
+ if(link?.keiyo||link?.oazo||paidConnection(link))return null;
  if(link&&['brickWay','yasudaB2','keiyoGate'].some(id=>room?.id===id||link.to===id)&&cos(link.yaw-camYaw)<-.1)return null;
  return link&&(link.joint||room&&Object.hasOwn(maruRooms,room.id))&&cos(camYaw-link.yaw)<.22?null:link
 }
@@ -140,8 +144,18 @@ const coords=([x,z,yaw])=>({x,z,yaw});
 // The two sides of each north B1 opening have parallel, unit-scale grid
 // axes near the threshold. Carry the proposed step (including its lateral
 // offset) through the matching reverse door. 'arrive' is for manual visits.
-function crossNorth(link,x,z){
+function crossThreshold(link,x,z){
  const north='stationNorthB1',from=room?.id;
+ // The B2 overview is compressed. Preserve physical lane and stride in
+ // local metres around its door, rather than scaling a step via the map.
+ if(paidConnection(link)){
+  const dest=entrances[link.to==='keiyoGate'?'brickWay':link.to];
+  const door=dest.level.links.find(p=>link.transfer?p.transfer:p.to===from);
+  const target={x:door.x+x-link.x,z:door.z+z-link.z};
+  if(dest.level.contains(target.x,target.z,.278)&&enter(dest,target,null,true))
+   setLink(shareHash().slice(1));
+  return true
+ }
  if(from!==north&&link.to!==north)return false;
  const [gx,gz]=from?grid(from,x,z):[x,z];
  const to=entrances[link.to];
@@ -521,6 +535,7 @@ function locationName(){
   if(actor.z>=12)return actor.z<31?'丸ビル 1F 館内通路':'丸ビル 1F 東京駅側';
   if(actor.x>=7&&actor.z>-.5&&actor.z<8)return '丸ビル 1F ビームス ハウス横'
  }
+ if(room?.id==='jrSouth')return routeName(actor.x,actor.z);
  if(room?.id==='maruF2'&&actor.z>=12)return '丸ビル 2F ショップ';
  if(room?.id==='brickWay'){
   const {id,point}=fromSouth(actor);
@@ -601,6 +616,7 @@ function showMenu(){
  $('copyurl').hidden=$('feedback').hidden=true;
  const p=localAddress().place||view(),{lat,lon}=geographic(p.x,p.z);
  const floorInfo={
+  jrSouth:'南通路の赤い案内を八重洲側へ進み、八重洲南口の手前を右へ。動く歩道を3本通った先でB2に下り、右の階段からB3・B4へ。',
   oazoB1:'東京駅から地下を北へ。案内板手前の左にあるエスカレーターでアトリウムへ。大手町駅側の接続は未再現です。',
   oazo1:'東京駅側から見て、右が丸善、正面奥が〇〇広場。上階では空中通路を渡って書店に入れます。',
   keiyoGate:'丸の内口の改札を正面に見て右は国際フォーラムと八重洲口、左は東京ビルと3番方面。左右の通路は改札外です。1〜3番出口の地上接続は未再現です。',
@@ -905,7 +921,7 @@ function walk(dt){
   }
   let nx=human.x+sin(yaw)*stride,nz=human.z-cos(yaw)*stride;
   const link=nearbyLink(linksHere(),human,{x:nx,z:nz});
-  if(link&&!link.manual){if(!crossNorth(link,nx,nz))passDoor(link);return}
+  if(link&&!link.manual){if(!crossThreshold(link,nx,nz))passDoor(link);return}
   const door=room?.level?null:crossing(room,human,nx,nz);
   if(door){passDoor(door);return}
   const hit=(x,z)=>isBlocked(x,z,.278)||(!room&&(life.cars.some(c=>nearCar(x,z,c,.34))));
@@ -914,7 +930,7 @@ function walk(dt){
  }
  // Keep carrying the player when they release the controls on an escalator.
  const dx=(room?.id==='brickWay'&&parkBelt(human.x,human.z))||(stationLayer&&beltAt(room.id,human.x,human.z));
- const ride=oazoLayer?room.level.belt(human.x,human.z):dx?[dx,0]:null;
+ const ride=oazoLayer||room?.id==='jrSouth'?room.level.belt(human.x,human.z):dx?[dx,0]:null;
  if(ride){
   const x=human.x+ride[0]*dt,z=human.z+ride[1]*dt;
   const seam=nearbyLink(linksHere(),human,{x,z});
@@ -1037,6 +1053,10 @@ function updateCamera(dt,snap=false){
    if(autoStairs&&easeView&&abs(camPitch)<.12)aim=descent*(descent>0?.49:.28)
   }
  }
+ if(mode===2&&room?.id==='jrSouth'&&descents.some(a=>actor.z>=a-1.5&&actor.z<=a+11)){
+  nearStairs=true;
+  if(autoStairs&&easeView&&abs(camPitch)<.12)aim=-cs*(cs<0?.46:.25)
+ }
  if(mode===2&&room?.id==='brickWay'&&parkBelt(actor.x,actor.z)){
   nearStairs=true;
   if(autoStairs&&easeView&&abs(camPitch)<.12)aim=sn*(sn>0?.46:.24)
@@ -1115,7 +1135,7 @@ function updateUI(){
  ):entry?.metro?'地下通路へ':entry?.id==='maru'?'丸ビル 1F に入る':entry?.label+' に入る');
  if((room||entry||link)&&$('doorAction').textContent!==label)$('doorAction').textContent=label;
  const landing=!room&&oteLanding(actor.x,actor.z);
- const edge=room?.id==='brickWay'&&(actor.x>jr.x+192||actor.z< -8&&actor.x>jr.x+northEnd-2);
+ const edge=room?.id==='brickWay'&&(actor.x>jr.x+192||actor.z< -8&&actor.x>jr.x+northEnd-2&&actor.x<jr.x+northEnd+1);
  const limit=landing||edge||room?.level?.edge?.(actor.x,actor.z);
  if(limit&&!atLimit)cue(edge?'この先の地上出口は未再現です。改札外の通路を戻れます。':landing?'この先の地下通路は未再現です。階段を戻ると永代通りです。':
    room?.id==='stationNorth'?'北自由通路はここまでの再現です。戻ると丸の内北口です。':'この先は未再現です。南口へ戻れます。',3.6);
@@ -1170,6 +1190,7 @@ function frame(t){
  const n=max(1,Math.ceil(dt/.0167));
  for(let i=0;i<n;i++){clock+=dt/n;walk(dt/n);if(streetLoading)return}
  if(!room)life.update(dt,clock,actor);
+ else if(room?.id==='jrSouth'&&!(renderer instanceof CPU))scene.userData.moveWalks?.(clock);
  else if((stationLayer||oazoLayer)&&!(renderer instanceof CPU))(stationLayer||oazoLayer).animate(clock);
  updateCamera(dt);updateUI();drawWalk()
 }
