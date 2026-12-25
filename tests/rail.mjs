@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {railPaths,railViews,railContains,railFloor,railGates,oteShops,railName,paidWalk,kokyoWalk,hanzomonWalk,westEntry} from '../client/sim/rail.js';
+import {railPaths,railViews,railContains,railFloor,railGates,oteShops,railName,paidWalk,kokyoWalk,hanzomonWalk,westEntry,forestWalk,forestCross} from '../client/sim/rail.js';
 import {railVertices,railFaces} from '../client/data/rail.js';
 import {grid} from '../client/sim/undergroundAtlas.js';
 let n=0,errors=[];
@@ -111,3 +111,62 @@ for(const [pose,name,x,z,y,span] of [
  }
 }
 console.log('C11 inside / outside signs visible')
+
+
+// Both plaza openings lie on the estimated B2 level. The retail island and
+// upper-floor preview must never act as shortcuts through a closed facade.
+assert.match(railName(...railViews.oteForest.slice(1,3)),/森のプラザ（推定）/);
+assert.match(railName(...railViews.oteArcade.slice(1,3)),/店舗通路（推定）/);
+assert.match(railName(...railViews.oteTowerSplit.slice(1,3)),/中央改札・西改札/);
+for(const [x,z] of [[-12,-469],[-18,-469],[-11,-444],[-25,-484],[-28,-455],[-8,-424]]){
+ assert(!railContains(x,z),'outside tower circulation '+[x,z])
+}
+for(const path of [forestWalk,forestCross]){
+ assert(railPaths.includes(path));
+ for(let i=1;i<path.length;i++){
+  const [a,b]=path[i-1],[u,v]=path[i];
+  for(let k=0;k<=120;k++){
+   const x=a+(u-a)*k/120,z=b+(v-b)*k/120;
+   assert(!blocked(x,z),'blocked B2 path '+[x,z]);
+   assert.equal(railFloor(x,z),-4.35)
+  }
+ }
+}
+for(const [x,z] of [[-24,-451],[-12,-478],[-14,-464],[-14,-428],[-5,-477]]){
+ const ray=new T.Raycaster(new T.Vector3(x,-3,z),new T.Vector3(0,-1,0),0,2);
+ const hits=ray.intersectObject(scene,true);
+ // The tactile paving sits 24 mm above the tiled floor.
+ assert(hits.some(hit=>Math.abs(hit.point.y-railFloor(x,z))<.003),'B2 mesh height '+[x,z]);
+ assert(hits[0].point.y-railFloor(x,z)<.025,'B2 obstruction '+[x,z])
+}
+for(const z of [-478,-464,-428]){
+ const ray=new T.Raycaster(new T.Vector3(-6,-2.7,z),new T.Vector3(1,0,0),0,5);
+ assert.equal(ray.intersectObject(scene,true).length,0,'B2 wall across passage '+z)
+}
+for(const [pose,name,x,z,h,w,a] of [
+ ['oteTower','ote-forest-sign',-3.891,-475,-4.35+2.66,5.05,Math.PI/2],
+ ['oteTowerSplit','ote-tower-split',0,-394.014,-7.46+2.64,6.36,Math.PI]
+]){
+ const [,u,v,yaw]=railViews[pose],eye=new T.Vector3(u,railFloor(u,v)+1.65,v);
+ for(const r of [-.47,-.25,0,.25,.47])for(const dy of [-.17,.17]){
+  const end=new T.Vector3(x+r*w*Math.cos(a),h+dy,z-r*w*Math.sin(a));
+  const offset=yaw-Math.atan2(end.x-u,v-end.z);
+  assert(Math.abs(Math.atan2(Math.sin(offset),Math.cos(offset)))<.89,pose+' outside view');
+  const ray=new T.Raycaster(eye,end.sub(eye).normalize(),.05,11);
+  const hit=ray.intersectObject(scene,true)[0];
+  assert.equal(hit?.object.material.map?.name,name,pose+' obscured '+[r,dy])
+ }
+}
+console.log('OOTEMORI B2 mesh, aisles, 3 crossings and 20 guide-sign rays verified')
+
+// When both T09 gates are outside the detail sheet, all three arms still
+// need labels. This is a north-up plan, the overhead sign faces south.
+import {railMap,railSheet} from '../client/ui/railMap.js';
+const [,mx,mz,yaw]=railViews.oteTowerSplit,labels=[];
+const mapCtx=new Proxy({measureText:s=>({width:s.length*20})},{get:(o,k)=>o[k]??noop});
+railMap(mapCtx,mx,mz,1,{line:noop,text:s=>labels.push(s),dot:noop,marker:(x,z)=>{
+ assert.deepEqual([x,z],railSheet(mx,mz,1).here)
+},localYaw:yaw});
+for(const label of ['← 西改札・千代田線・三田線','中央改札・東改札 →','↑　丸ノ内線・半蔵門線方面']){
+ assert(labels.includes(label),label+' missing from fork map')
+}

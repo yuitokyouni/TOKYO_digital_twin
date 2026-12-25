@@ -1,7 +1,6 @@
 // The station, paths and actor share the same metre grid. True north
 // is 14 degrees west of the top edge of this sheet.
-import {railLoops} from '../data/rail.js';
-import {railGates,railName,railPaths,paidWalk,oteShops} from '../sim/rail.js';
+import {railLoops,railGates,railName,railPaths,paidWalk,oteShops} from '../sim/rail.js';
 import {gridBearing} from '../sim/survey.js';
 
 const metro='#81d4ff',jr='#a9df93',maru='#ffafa2';
@@ -12,7 +11,7 @@ const stops=[
  [-209,-122,'二重橋前駅へ','','#86e1cc','e',236,820],
  ...railGates.map(([x,z,,,code,gate])=>[x,z,...gateLabel(code,gate)]),
  [-221,-478,'C11 千代田線','日比谷通り方面改札','#9ee2b1','e',230,287],
- [1,-451,'大手町タワー','連絡通路（推定）',null,'e',484,325]
+ [-12,-475,'OOTEMORI B2','森のプラザ（推定）',null,'e',514,325]
 ];
 
 function gateLabel(code,gate){
@@ -91,7 +90,7 @@ export function railMap(c,x,z,zoom,{line,text,dot,marker,ink,paper,muted,water,g
  // Mark the estimated joins at the tower and both ends of the C11 walk.
  // Clip each to the actual floor outline.
  c.beginPath();
- for(const [x0,z0,w,h] of [[-4,-501,10,100],[-220,-380,13,10],[-233,-576,25,26],[-233,-406,15,25]]){
+ for(const [x0,z0,w,h] of [[-27,-501,33,100],[-220,-380,13,10],[-233,-576,25,26],[-233,-406,15,25]]){
   const [l,t]=xy([x0,z0]);
   c.rect(l,t,w*scale,h*scale)
  }
@@ -145,12 +144,32 @@ export function railMap(c,x,z,zoom,{line,text,dot,marker,ink,paper,muted,water,g
  // Off-screen wayfinding for the long north-south links. These
  // directions run alongside the passage and never mark extra exits.
  if(!all){
-  const tokyo=x>80&&z> -350&&z< -155,marunouchi=z< -403&&z> -539&&Math.abs(x)<45;
+  // The tower fork sits between the two T09 gates. At the nearest zoom
+  // both can be outside the viewport, leaving the three arms unlabelled.
+  if(detail&&x>=-28&&x<=42&&z>=-442&&z< -375){
+   const [,junctionY]=xy([0,-389]);
+   for(const [a,b,label,side] of [
+    [-67,-382,'← 西改札・千代田線・三田線',-1],
+    [80,-393,'中央改札・東改札 →',1]
+   ]){
+    const [p,q]=xy([a,b]);
+    if(p>9&&p<741&&q>109&&q<849)continue;
+    const w=width(label,20)/2+7;
+    const i=side<0?20+w:730-w;
+    const candidates=[junctionY+78,junctionY-88,junctionY+121,junctionY-128];
+    for(const j of candidates){
+     if(j<122||j>834||busy.some(([u,v,s,t])=>Math.abs(i-u)<w+s+5&&Math.abs(j-v)<20+t))continue;
+     if(avoid.some(([u,v])=>Math.abs(i-u)<w+5&&Math.abs(j-v)<20))continue;
+     labels.push([label,i,j,20,muted]);busy.push([i,j,w,18]);break
+    }
+   }
+  }
+  const tokyo=x>80&&z> -350&&z< -155,marunouchi=z< -384&&z> -539&&Math.abs(x)<45;
   const mita=x< -195&&z> -378;
   const chiyoda=x< -220&&z< -390&&z> -560;
   if(tokyo||marunouchi||mita||chiyoda){
    const ends=chiyoda?[[-182,-572,'半蔵門線　皇居方面改札'],[-218,-356,'都営三田線']]:mita?[[-213,-392,'千代田線 大手町駅'],[-209,-122,'二重橋前駅']]:tokyo?[[195,-377,'東西線　東改札'],[131,-125,'東京駅']]:
-    [[5,-551.6,'丸ノ内線'],[-67,-382,'東西線　西改札']];
+    [[5,-551.6,'丸ノ内線・半蔵門線'],[-67,-382,'東西線・千代田線・三田線']];
    for(const [a,b,title] of ends){
     const [,y]=xy([a,b]);
     if(y>109&&y<849)continue;

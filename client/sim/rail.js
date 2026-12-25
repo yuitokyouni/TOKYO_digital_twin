@@ -1,7 +1,7 @@
 // Metres in the same horizontal frame as the outdoor PLATEAU layer.
 // Heights are relative to JR B1. Fare equipment and public limits are estimates.
 export {railGates} from '../data/rail.js';
-import {railLoops,railGates} from '../data/rail.js';
+import {railLoops as baseLoops,railGates} from '../data/rail.js';
 const {sin,cos,PI,abs,min,max}=Math,H=PI/2;
 const ramp=(u,a,b)=>min(1,max(0,(u-a)/(b-a)));
 export function railFloor(x,z){
@@ -10,7 +10,11 @@ export function railFloor(x,z){
  if(z<=-410&&x< -103)return -4.028;
  if(z<=-382.5&&x<=-105)return -4.028-3.25*ramp(x,-205,-197)-3.64*ramp(x,-143,-135)-2.45*ramp(x,-128,-122);
  if(z>-365 && x>90)return -.5*ramp(z,-168,-180)-6.96*ramp(z,-349,-362);
- if(z< -402&&x> -90)return -7.46+3.11*ramp(z,-403,-408.5)+5.54*ramp(z,-518,-527)+.46*ramp(z,-527,-530)-5.58*ramp(x,-7,-16);
+ if(z< -402&&x> -90){
+  // Apply the westward descent only to the M18–Z08 stair, not to B2 shops.
+  const north=-7.46+3.11*ramp(z,-403,-408.5)+5.54*ramp(z,-518,-527)+.46*ramp(z,-527,-530);
+  return z< -550?north-5.58*ramp(x,-7,-16):north
+ }
  if(x< -195&&z> -370)return -4.028;
  if(x< -103)return -7.46-1.004*ramp(x,-103,-181)+1.42*ramp(x,-181,-184)+1.56*ramp(x,-192,-197)+1.456*ramp(x,-202,-207);
  return -7.46-2.87*(ramp(x,30.4,25.4)-ramp(x,13.6,8.7))
@@ -23,6 +27,24 @@ export const kokyoWalk=[[-179.75,-571.83],[-184.15,-571.83],[-185.5,-572.35],[-2
 export const hanzomonWalk=[[-213.35,-566.7],[-182.5,-566.7],[-132,-569],[-66,-572],[-52.3,-572.2]];
 export const paidWalk=[[-213.55,-386],[-213.55,-395.7],[-205,-395.7],[-197,-395.7],[-192,-395.7],[-177,-387],[-143,-387],[-135,-387],[-128,-387],[-122,-387],[-110,-387]];
 export const westEntry=[[-66,-390],[-67.87,-385],[-67.72,-382.236],[-67.55,-378.85]];
+// Estimated B2 retail loop inside the gap between 2023 rooms 328 and 636.
+// The two openings replace part of the long straight west wall of that gap.
+// Render floor strips, wall cuts, walkable outline and plan use the same bounds.
+const [west,east,north,south]=[-27,-4,-483,-425],island=[-21,east,-461,-431];
+export const forestFloors=[[west,east,north,island[2]],[west,island[0],island[2],island[3]],[west,east,island[3],south]];
+export const forestOpenings=forestFloors.filter(r=>r[1]===east).map(r=>r.slice(2));
+export const forestEscalator=[-20,-9,-471,-467]; // B, preview of the ascent only
+const ring=([a,b,c,d])=>[[a,c],[b,c],[b,d],[a,d]];
+export const railLoops=baseLoops.map(loop=>loop.flatMap(([x,z],i)=>{
+ const [u,v]=loop[(i+1)%loop.length];
+ if(x!==east||u!==east||Math.min(z,v)>north||Math.max(z,v)<south)return [[x,z]];
+ const extension=[[east,north],[west,north],[west,south],[east,south]];
+ return [[x,z],...(z<v?extension:extension.reverse())]
+}));
+railLoops.push(ring(island),ring(forestEscalator));
+const trunkAt=z=>[1.5*(-z-412)/88,z];
+export const forestWalk=[trunkAt(-428),[-24,-428],[-24,-464],[-24,-478],trunkAt(-478)];
+export const forestCross=[[-24,-464],trunkAt(-464)];
 export const railPaths=[
  [[105,-138.2],[118,-138.2],[128,-133],[131,-136]],
  [[118,-138.2],[123,-147],[132,-165],[136,-174],[141.7,-187],[143.4,-199],[158.5,-231],[163,-244],[171.9,-272],[178.8,-296],[187.4,-331],[190,-343],[193.6,-347],[196.7,-365],[196.7,-374]],
@@ -30,7 +52,7 @@ export const railPaths=[
  [[0,-389.1],[0,-404],[0,-412],[1.5,-500],[.15,-527],[-.65,-544],[-.65,-551],[2.5,-552],[2.5,-564],[-2.45,-568],[-2.45,-573],[-16,-573],[-52.3,-572.2],[-52.3,-580]],
  [[-213,-361],[-213,-387]],
  [[-213,-361],[-214.7,-339],[-215.45,-318],[-214.4,-269],[-213.9,-253],[-214.7,-232],[-214.7,-187],[-210,-178],[-209,-159],[-209,-123]],
- kokyoWalk,hanzomonWalk,paidWalk,westEntry
+ kokyoWalk,hanzomonWalk,paidWalk,westEntry,forestWalk,forestCross
 ];
 const inside=(x,z)=>{
  let hit=false;
@@ -78,6 +100,12 @@ export function railName(x,z){
  }
  if(z< -568&&x< -7)return x> -16?'大手町駅　半蔵門線への階段':'大手町駅 Z08　サンケイ前交差点方面改札';
  if(z< -526)return '大手町駅 M18　大手町二丁目方面改札';
+ if(z< -410&&z> -501&&x>=-27&&x<=6){
+  if(x< -4)return z< -461?'OOTEMORI B2　森のプラザ（推定）':'OOTEMORI B2　店舗通路（推定）';
+  return '大手町タワー B2　東西線・丸ノ内線連絡通路（推定）'
+ }
+ if(x>=-3.5&&x<=3.5&&z> -410&&z<=-402)return '大手町駅　東西線・大手町タワー連絡階段';
+ if(x>=-6&&x<=6&&z> -402&&z< -384)return '大手町駅 T09　中央改札・西改札 分岐';
  if(z< -402&&x> -90)return '大手町駅　丸ノ内線連絡通路';
  if(x< -200&&z> -375){
   if(z> -190)return '大手町駅 I09　行幸通り方面改札';
@@ -93,6 +121,8 @@ export const railViews={
  tokyoJRNorth:view(126.8,-133.6,PI-.47),tokyoToOte:view(136,-174,.4),
  oteStairs:view(193.4,-346,.17,-.29),oteEast:view(196.7,-368.4,-.08),
  oteCentral:view(77,-393.9,2.48),oteWest:view(-67,-391.5,PI),
+ oteForest:view(-5.6,-473.6,-H-.22,.24),oteArcade:view(-24,-432,0),
+ oteTower:view(1,-471.2,-H+.12,.13),oteTowerSplit:view(0,-399,Math.PI,.11),
  oteMarunouchi:view(-.92,-551.6,H),oteHanzomon:view(-56,-580,H),
  oteKokyo:view(-179.75,-571.83,-H,-.035),oteLawson:view(-191.05,-572.9,-H-.34),
  oteC2bSign:view(-209.48,-571.84,-H-.005),oteC2b:view(-223.65,-565.65,PI+.33),oteNorthWalk:view(-228.7,-505.18,.014),

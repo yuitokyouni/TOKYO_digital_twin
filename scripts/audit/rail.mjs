@@ -24,6 +24,9 @@ const W=1024,H=576,scene=new T.Scene(),can=createCanvas(W,H),ren=new CPU(can,540
 const blocks=[];
 railRoom.build(scene,(...part)=>blocks.push(part));ren.setPixelRatio(1);ren.setSize(W,H);ren.capture(scene);
 for(const [name,[id,x,z,yaw,elevation=0]] of Object.entries({...railViews,
+ forestSouth:['tokyoOte',0,-420,0],forestNorth:['tokyoOte',1.3,-492,Math.PI],
+ forestPlaza:['tokyoOte',-6,-474.5,-1.34,.28],forestBack:['tokyoOte',-24,-475,1.68,.18],
+ forestAisle:['tokyoOte',-5,-428,-Math.PI/2],forestTransfer:['tokyoOte',0,-410,Math.PI,-.06],
  cafeNear:['tokyoOte',-212.8,-353.47,Math.PI/2,.09],
  cafeSide:['tokyoOte',-213.7,-347,.48],cafeNorth:['tokyoOte',-214.3,-359,2.56],
  railReturn:['tokyoOte',112,-138.2,-Math.PI/2],eastSide:['tokyoOte',185,-376.4,1.32],
@@ -32,6 +35,7 @@ for(const [name,[id,x,z,yaw,elevation=0]] of Object.entries({...railViews,
  eastToCentral:['tokyoOte',173,-389,-1.56],junction:['tokyoOte',191,-373,-1.1],
  westApproach:['tokyoOte',-138,-377.5,-1.57],entrance:['tokyoOte',117,-138.2,.59]
 })){
+ if(process.argv[3]&&!name.match(process.argv[3]))continue;
  cam.position.set(x,1.65+railFloor(x,z),z);cam.rotation.set(elevation,-yaw,0,'YXZ');cam.updateMatrixWorld();
  ren.render(scene,cam);writeFileSync(join(out,name+'.jpg'),can.toBuffer('image/jpeg',91));
  for(const zoom of [0,1,2]){
