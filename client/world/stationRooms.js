@@ -13,7 +13,8 @@ import {facilityGrid} from '../sim/undergroundAtlas.js';
 import {stationOutlook} from './stationOutlook.js';
 import {northDomeRoom,northThreshold,northPaidThreshold,northGateX} from './southDome.js';
 import {northExits} from '../sim/northExits.js';
-import {buildNorthExits} from './northExits.js';
+import {northRects,northRoutes,northTies} from '../sim/northPlan.js';
+import {buildNorthExits,northStairViews} from './northExits.js';
 import {m12Rise,m12Flights,buildM12Street} from './stationM12.js';
 const {abs,PI,cos,sin,min,max}=Math,H=PI/2,S=[-1,1];
 const white=0xffffff, dark=0x232b30, metal=0x939c9f, pale=0xd4d4cc;
@@ -21,15 +22,8 @@ const north=-116.88,central=-36.26,axis=39.2,m12=-143;
 const area=(rs,x,z)=>rs.some(([a,b,c,d])=>x>a&&x<b&&z>c&&z<d);
 // The union rule has no internal collision seams.
 const within=rs=>(x,z,r=0)=>S.every(i=>S.every(j=>area(rs,x+i*r,z+j*r)));
-const B1Rects=[
- ...northExits.map(w=>w.recess),
- [27.3,35,-126.5,-120.5],   // M8 spur
- [9,axis+4.5,-92,-84],           // M9/new Marunouchi Building
- [axis-4.5,axis+4.5,-140.2,-8.8], // Free corridor alongside Metro island
- [axis-4.5,105,-141.5,-135.3],   // JR and M11–M14 branch
- [96,105,-146.5,-135.3],
- [103.8,118,-144.55,-141.45]     // M12 stair flight, from B1 eastwards
-];
+const B1Rects=northRects;
+const threshold=([x,z])=>({x,z});
 const paidRects=[
  [147,205,north-5.3,north+5.3],
  [154,162,north-5.3,53.5],
@@ -58,14 +52,14 @@ export const stationRooms={
    {x:149.5,z:60.38,yaw:PI,width:4.7,to:'jrSouth',arrive:[5.5,-36,PI],label:'南通路・丸の内南口方面'}
   ]},
  stationNorthB1:{
-  label:'東京駅 B1　北側地下連絡通路',start:[41,-88,0],contains:within(B1Rects),floor:m12floor,build:northB1,
+  label:'東京駅 B1　北側地下連絡通路',start:[7.6,-88,0],contains:within(B1Rects),floor:m12floor,build:northB1,
   links:[
    ...northExits.map(w=>w.hall),
-   {x:10.3,z:-88,yaw:-H,width:4,to:'shinmaruB1',arrive:[7.5,-88,-H],label:'M9 新丸ビル方面'},
-   {x:axis,z:-10.1,yaw:PI,width:4.6,to:'tokyoB1',arrive:[7,-23,PI],label:'丸の内地下中央口・南口方面'},
-   {x:100.5,z:-145.9,yaw:0,width:8.1,to:'oazoB1',arrive:[0,69.7,0],label:'丸の内オアゾ・丸善方面へ'},
-   {x:104.3,z:-138.2,yaw:H,width:4.35,to:'tokyoOte',arrive:[106.4,-138.2,H],label:'丸の内地下北口・東西線大手町駅方面'},
-   {x:104.3,z:m12,yaw:H,width:2.6,to:'stationM12',label:'M12 丸の内北口・地上へ'}
+   {...threshold(northTies.shin),yaw:-H,width:4,to:'shinmaruB1',arrive:[-10.7,-88,-H],label:'新丸ビル 地下連絡口'},
+   {...threshold(northTies.central),yaw:PI,width:4.6,to:'tokyoB1',arrive:[7,-23,PI],label:'丸の内地下中央口・南口方面'},
+   {...threshold(northTies.oazo),yaw:0,width:8.1,to:'oazoB1',arrive:[0,69.7,0],label:'丸の内オアゾ・丸善方面へ'},
+   {...threshold(northTies.east),yaw:H,width:4.35,to:'tokyoOte',arrive:[106.4,-138.2,H],label:'丸の内地下北口・東西線大手町駅方面'},
+   {...threshold(northTies.m12),yaw:H,width:2.6,to:'stationM12',label:'M12 丸の内北口・地上へ'}
   ]}
 };
 function ink(w,h,draw){
@@ -410,107 +404,114 @@ function paidHall(scene,block){
 function northB1(scene,block){
  const k=kit(scene,block,'東京駅 B1 北連絡通路');
  const {box,quad,panel,plain,slab,hang,light,tactile,pier}=k;
- // Leave the traversable recesses and transfers at the landing. Only the
- // sightline through each opening extends to the top of the street stairs.
- const stairs=northExits.map(({hall:{x,z},width,length})=>[x-width/2,x+width/2,z-length-1,z]);
+ // A single union drives the shell, collision and map. The extra stubs
+ // are sight lines into adjoining scenes, never new walkable routes.
+ const stairs=northExits.map(w=>w.span(-1,w.seam));
  const high=(x,z)=>z>m12-1.55&&z<m12+1.55&&x>104.99||area(stairs,x,z);
- k.shell([...B1Rects,...stairs,[104,122,-140.6,-135.7],[117,122,-150,-136],[96,105,-158,-146.5],[7,9.1,-92,-84],[axis-4.5,axis+4.5,-8.9,1.5],[axis-4.5,axis+15,-.6,1.5]],3.34,high,(x,z)=>high(x,z)?7.22:3.34);
- const landingNames={8:'Marunouchi Station Plaza',9:'Shin-Marunouchi Building',10:'Marunouchi oazo',11:'Marunouchi North Plaza'};
+ k.shell([...B1Rects,...stairs,[105,118,m12-1.55,m12+1.55],[104,122,-140.6,-135.7],
+  [117,122,-150,-136],[96,105,-177,northTies.oazo[1]],[-26,-9.9,-90.25,-85.75],
+  [axis-4.5,axis+4.5,northTies.central[1],-9.5],[axis-19,axis+5,-9.6,8],
+  [axis-18,axis+5,7,18]],
+  3.34,high,(x,z)=>high(x,z)?7.22:3.34);
+ northStairViews(scene);
  const daylight=ink(128,256,(g,r)=>{
   const sky=g.createLinearGradient(0,0,0,256);
-  sky.addColorStop(0,'#b3d3ec');sky.addColorStop(.72,'#eef5ee');sky.addColorStop(1,'#cecec4');
+  sky.addColorStop(0,'#a6d2f5');sky.addColorStop(.7,'#eef5ee');sky.addColorStop(1,'#cecec4');
   r(0,0,128,256,sky)
  });
- const returnSign=sign('丸ノ内線・JR線','Marunouchi Line / JR Lines');
- for(const {n,hall:{x,z},width,length,flights,label} of northExits){
-  const b=width/2,far=z-length-1,front=z+.44,approach=n===9?-88:n===8?-124:-138.4;
-  const warning=z+.69;
-  tactile(x,(warning+approach)/2,.32,approach-warning);
-  tactile(x,warning,width-.36,.36,.018);
-  tactile(x,approach,.48,.48,.018);
-  hang(x,front,0,width-.14,sign('M'+n+' '+label+'　地上',landingNames[n],'↑',true),3.34,2.69,returnSign);
-  box(x,5.28,z,width,3.88,.14,0xc4c7c5,plain);
-  box(x,3.26,z,width,.16,.19,metal,plain);
-  panel(x,5.52,far+.04,width,3.43,0,white,daylight);
-  light(x,z-.83,0,width-.48,7.22);
-  light(x,z-length+.25,0,width-.48,7.22);
+ const names={8:'North Bus Stop',9:'Shin-Marunouchi Building',10:'Marunouchi oazo',11:'North Bus Stop'};
+ const back=sign('丸ノ内線・JR線','Marunouchi Line / JR Lines');
+ for(const w of northExits){
+  const {n,width,label,yaw,axis:dir}=w;
+  const [x,z]=w.at(w.seam+.78),[u,v]=w.at(-.84);
+  const horizontal=dir==='x',face=PI-yaw;
+  const [fx,fz]=w.at(w.seam+1.16);
+  tactile(fx,fz,horizontal ? .36:width-.36,horizontal?width-.36:.36,.02);
+  hang(x,z,face,width-.16,sign('M'+n+' '+label+'　地上',names[n],'↑',true),3.34,2.7,back);
+  panel(u,5.5,v,width,3.48,face,white,daylight);
+ }
+ // At the public junctions, keep the centre line and its turn markers
+ // clear of piers. All stations on the same line share the same grid.
+ const lit=[];
+ for(const [id,width,points] of northRoutes){
+  for(let i=1;i<points.length;i++){
+   const [x,z]=points[i-1],[u,v]=points[i],length=Math.hypot(u-x,v-z);
+   const horizontal=x!==u;
+   tactile((x+u)/2,(z+v)/2,abs(u-x)||.32,abs(v-z)||.32);
+   if(i<points.length-1)tactile(u,v,.49,.49,.019);
+   const count=Math.max(1,Math.round(length/5.2));
+   for(let j=0;j<count;j++){
+    const t=(j+.5)/count,a=x+(u-x)*t,b=z+(v-z)*t;
+    if(lit.some(([l,m])=>Math.hypot(a-l,b-m)<2.4))continue;
+    lit.push([a,b]);light(a,b,horizontal?H:0,Math.min(3.65,width-1.1),3.34)
+   }
+  }
+ }
+ for(let z=-78;z< -20;z+=6.8)for(const s of S)pier(7.6+s*3.36,z,.35,3.34);
+ for(let z=-149;z< -94;z+=8.65)for(const s of S){
+  if(abs(z+123.4)>5)pier(7.6+s*3.21,z,.36,3.34)
+ }
+ // At the long west arcade, alternating stone reveals and lit wall bays
+ // mark the direction back to the building, leaving the whole aisle open.
+ for(let z=-142;z< -94;z+=6.8){
   for(const s of S){
-   box(x+s*(b-.035),5.28,(far+z)/2,.071,3.88,z-far,0xc1c6c7,plain);
-   box(x+s*(b-.055),1.65,z,.117,3.3,.13,metal,plain)
-  }
-  // Mirror the two twelve-riser flights defined top-down in northExits.
-  const here=d=>z-length+d;
-  function rails(a,ha,c,hc){
-   for(const s of S){
-    const rail=x+s*(b-.135);
-    k.beam([rail,ha+.84,a],[rail,hc+.84,c],.069,0x606f77);
-    k.beam([rail,ha+.88,a],[rail,hc+.88,c],.035,0xcdd6d6);
-    k.beam([rail,ha+.81,a],[x+s*b,ha+.72,a],.043,metal)
-   }
-  }
-  let last=far;
-  for(const {a,b:end,start} of flights){
-   const y=3.8-start,pitch=(end-a)/12;
-   slab(x-b,x+b,last,here(a),y,k.tiles);rails(last,y,here(a),y);
-   rails(here(a),y,here(end),y-1.9);
-   for(let j=0;j<12;j++){
-    const step=here(a+(j+1)*pitch),level=y-1.9*(j+1)/12;
-    box(x,level-.161,step-pitch/2,width,.322,pitch+.002,j%2?0xb0b4b5:0xaab0b1,plain);
-    box(x,level+.006,step-.029,width-.02,.012,.05,0x344347,plain);
-    for(const s of S)box(x+s*(b-.13),level+.008,step-.029,.22,.017,.047,0xeee5c6,plain)
-   }
-   last=here(end)
-  }
-  slab(x-b,x+b,last,z,0,k.tiles);rails(last,0,z,0)
- }
- for(let z=-137;z<-11;z+=5.8){
-  for(const s of S)light(axis+s*2.15,z,0,3.7,3.34);
-  if(z>-133&&z<-94||z>-81&&z<-15){if(abs(z+124)>3.5)pier(axis-3.38,z,.38,3.34);pier(axis+3.38,z,.38,3.34)}
- }
- light(31.25,-124,H,3.41,3.34);
- tactile((29.4+axis)/2,-124,axis-29.4,.32);
- tactile(axis,-124,.5,.5,.018);
- hang(axis,-120,0,6.1,sign('M8 丸の内駅前広場','Marunouchi Station Plaza','←',true),3.34,2.68,sign('M9 新丸ビル・丸の内地下中央口','Shin-Marunouchi / Underground Central Exit'));
- hang(axis,-128,PI,6.1,sign('M8 丸の内駅前広場','Marunouchi Station Plaza','→',true),3.34,2.68,sign('M10 丸の内オアゾ前　地上','Marunouchi oazo','↑',true));
- for(let x=12;x<axis;x+=5.4)light(x,-88,H,3.5,3.34);
- const guide=ink(640,512,(g,r,t)=>{
-  r(0,0,640,512,'#f4f4e8');r(0,0,640,95,'#244044');
-  t('東京駅　丸の内地下通路',320,49,47,610);
-  for(const [i,n,e] of [[0,'M8 丸の内駅前広場',landingNames[8]],[1,'M9 新丸ビル前',landingNames[9]],[2,'M10 丸の内オアゾ前',landingNames[10]],[3,'M11・M12 丸の内北口','Marunouchi North Exit'],[4,'丸の内地下中央口','Underground Central Exit']]){
-   const y=95+i*83;r(22,y,596,1,'#9aaba6');t(n,320,y+23,34,565,'#26333b');t(e,320,y+59,26,580,'#3e535b')
-  }
- });
- for(let z=-126;z<-17;z+=24){
-  if(abs(z+88)<8||abs(z+124)<5)continue;
-  for(const u of S){
-   const x=axis+u*4.41;
-   box(x,1.69,z,.11,1.79,2.29,0x4d5354,plain);
-   panel(x-u*.065,1.69,z,2.19,1.69,-u*H,white,guide)
+   const x=-2.1+s*2.04;
+   box(x,1.62,z,.105,3.24,.33,0xb0a697,plain);
+   box(x-s*.058,2.93,z+2.99,.035,.095,5.68,0xffebce,plain)
   }
  }
-
- for(let x=43;x<103;x+=5.1)light(x,-138.4,H,3.5,3.34);
- tactile(axis,-68.7,.32,139.4);tactile(25,-88,29.5,.32);tactile(69.7,-138.4,62.6,.32);tactile(101,-140.7,.32,5);
- panel(27.38,1.77,-124,3.33,.6,H,white,sign('M8 丸の内駅前広場',landingNames[8],'→',true));
- hang(16,-88,H,4.3,sign('新丸ビル　地下連絡口',landingNames[9],'↑',true),3.34,2.68,sign('M9 地上・新丸ビル前',landingNames[9],'←',true));
- hang(24,-88,H,4.3,sign('M9 地上・新丸ビル前',landingNames[9],'→',true),3.34,2.68,sign('東京駅・丸ノ内線','Tokyo Station / Marunouchi Line'));
- hang(54,-138.4,-H,4.5,sign('M11 丸の内北口広場',landingNames[11],'←',true),3.34,2.68,sign('M10 丸の内オアゾ前',landingNames[10],'↑',true));
- hang(63,-138.4,H,4.5,sign('M11 丸の内北口広場',landingNames[11],'→',true),3.34,2.68,sign('M12・丸の内オアゾ','Exit M12 / Marunouchi oazo','↑',true));
- hang(axis,-76,0,6.3,sign('北改札・M11–M14','North Gate / Exits M11–M14','↑',true),3.34,2.64,sign('丸の内地下中央口・南口','Marunouchi Underground Central / South','↑',true));
- hang(axis,-84,0,6.2,sign('M9 新丸ビル','Shin-Marunouchi Building','←',true),3.34,2.68,sign('丸の内地下中央口','Marunouchi Underground Central Exit'));
- hang(axis,-92,PI,6.2,sign('M9 新丸ビル','Shin-Marunouchi Building','→',true),3.34,2.68,sign('北改札・M11–M14','North Gate / Exits M11–M14'));
- hang(axis,-135,0,6.3,sign('JR線・M11・M12 丸の内北口','JR Lines / Exits M11, M12','→',true),3.34,2.68,sign('丸の内地下中央口','Marunouchi Underground Central Exit'));
- hang(axis,-16,PI,5.6,sign('丸の内地下中央口・南口','Marunouchi Underground Central / South','↑',true),3.34,2.68,sign('北改札・M9 新丸ビル','North Gate / Shin-Marunouchi Bldg.'));
- for(const z of [-144.8,-150,-155])light(100.5,z,0,4.4,3.34);
- hang(100.5,-145.6,0,6.32,sign('丸の内オアゾ・丸善','Marunouchi oazo / MARUZEN','↑',true),3.34,2.76,sign('東京駅','Tokyo Station'));
- tactile(101,-150.3,.32,14.4);
- hang(98,-138.4,-H,5.05,sign('M12・オアゾ','Marunouchi North Exit / OAZO','←',true),3.34,2.68,sign('丸ノ内線・新丸ビル','Marunouchi Line / Shin-Marunouchi Bldg.'));
- hang(105.8,-138.2,-H,4.36,sign('JR 地下北口・東西線','JR North Gate / Tozai Line','↑'),3.34,2.68,sign('丸ノ内線・オアゾ','Marunouchi Line / OAZO'));
+ const centralSign=sign('丸の内地下中央口・南口','Central / South Underground Exit','↑',true);
+ const jrSign=sign('JR 丸の内地下北口・大手町','JR North Gate / Otemachi');
+ const plazaSign=sign('丸ノ内線・新丸ビル','Marunouchi Line / Shin-Marunouchi');
+ const northSign=sign('北改札方面・M8〜M12','North Gate / Exits M8–M12');
+ const oazoSign=sign('丸の内オアゾ・丸善','Marunouchi oazo / MARUZEN');
+ const way=(x,z,a,w,front,reverse)=>hang(x,z,a,w,front,3.34,2.69,reverse);
+ way(33,-13.4,-H,5.9,sign('丸の内地下中央口・南口','Central / South Underground Exit','→',true),northSign);
+ way(14,-13.4,H,5.8,sign('北改札方面・M8〜M12','North Gate / Exits M8–M12','→'),centralSign);
+ way(7.6,-20,PI,5.9,sign('丸の内地下中央口・南口','Central / South Underground Exit','←',true),northSign);
+ way(7.6,-78,0,6.1,sign('新丸ビル・M9 地上','Shin-Marunouchi Building','←',true),centralSign);
+ way(2.3,-88,H,3.9,sign('M9 地上・新丸ビル前','Shin-Marunouchi / Street','→',true),sign('M8・M10〜M12　JR線','JR Lines / North Bus Stop','←',true));
+ way(-9,-88,-H,3.94,sign('M9 地上・新丸ビル前','Shin-Marunouchi / Street','←',true),sign('新丸ビル　地下連絡口','Shin-Marunouchi Building'));
+ way(-6.53,-149.6,PI,3.6,sign('新丸ビル・丸ノ内線','Shin-Marunouchi / Metro','←'),sign('M9  地上','Street','↑',true));
+ way(-2.1,-140,0,3.6,sign('M9 地上','Street','←',true),plazaSign);
+ way(-2.1,-127,PI,3.7,sign('新丸ビル・丸ノ内線','Shin-Marunouchi / Metro'),sign('M9 新丸ビル前 地上','Shin-Marunouchi / Street','↑',true));
+ way(-2.1,-98,PI,3.7,sign('新丸ビル 地下連絡口','Shin-Marunouchi Building','→'),sign('M9  地上','Street','↑',true));
+ way(-2.1,-93,PI,3.65,sign('丸ノ内線・JR線','Marunouchi Line / JR','←'),sign('M9  地上','Street','↑',true));
+ way(7.6,-94,PI,5.9,sign('M9 新丸ビル・地上','Shin-Marunouchi / Street','→',true),northSign);
+ way(7.6,-116,0,5.9,sign('M8 北口バスのりば','North Bus Stop','→',true),centralSign);
+ way(7.6,-129,PI,5.9,sign('M8 北口バスのりば','North Bus Stop','←',true),sign('M10・JR線・オアゾ','JR Lines / Marunouchi oazo','↑'));
+ panel(29.4,1.9,-120.76,3.8,.74,PI,white,sign('丸ノ内線・JR線','Marunouchi Line / JR','→'));
+ way(22,-123.4,-H,4.2,sign('M8 北口バスのりば','North Bus Stop','←',true),plazaSign);
+ panel(7.6,1.85,-163.29,4.7,.76,0,white,sign('M10・M11・M12・JR線','JR Lines / Marunouchi oazo','→'));
+ way(7.6,-153,0,6.1,sign('M10・M11・M12・JR線','JR Lines / Marunouchi oazo','→'),plazaSign);
+ way(11.8,-159.2,-H,5.3,sign('M10 オアゾ前 地上','Marunouchi oazo / Street','←',true),sign('丸ノ内線・新丸ビル','Marunouchi Line','←'));
+ way(20.4,-159.2,H,5.3,sign('M10 オアゾ前 地上','Marunouchi oazo / Street','→',true),jrSign);
+ way(16.1,-164,0,4.1,sign('M10 地上','Street','→',true),sign('JR線・オアゾ','JR Lines / Marunouchi oazo','←'));
+ way(25,-166.7,-H,4,sign('M10 地上','Street','←',true),sign('丸ノ内線・JR線','Marunouchi Line / JR','←'));
+ way(30.5,-172,0,4,sign('M10 地上','Street','←',true),sign('丸ノ内線・JR線','Marunouchi Line / JR','→'));
+ panel(24.45,1.9,-175.26,3.8,.74,PI,white,sign('丸ノ内線・JR線','Marunouchi Line / JR','←'));
+ way(36.2,-159.2,-H,5.3,sign('M11 北口バスのりば','North Bus Stop','→',true),plazaSign);
+ way(39.5,-144,H,3.1,sign('丸ノ内線・JR線','Marunouchi Line / JR','→'),sign('M11 地上','Street','↑',true));
+ way(41.74,-149,PI,3.5,sign('M11 地上','Street','←',true),sign('JR線・M12・オアゾ','JR Lines / Marunouchi oazo','↑'));
+ way(41.74,-154,0,3.6,sign('丸ノ内線・M10','Marunouchi Line','←'),sign('M11 地上','Street','↑',true));
+ way(41.74,-163.8,0,4.3,sign('JR線・M12・オアゾ','JR Lines / Marunouchi oazo','→'),sign('丸ノ内線・M10','Marunouchi Line','→'));
+ way(62,-168,-H,5.4,jrSign,plazaSign);
+ way(84,-168,-H,5.4,sign('JR線・M12・オアゾ','JR Lines / Marunouchi oazo','→'),plazaSign);
+ way(90,-144,PI,5.5,sign('JR線・M12・オアゾ','JR Lines / Marunouchi oazo','←'),plazaSign);
+ way(95.3,-138.2,-H,4.7,sign('M12・オアゾ','Marunouchi North Exit / OAZO','←',true),plazaSign);
+ way(100.5,-145.6,0,6.32,oazoSign,sign('東京駅','Tokyo Station'));
+ way(105.8,-138.2,-H,4.36,jrSign,plazaSign);
+ // Extend the visual cue up to the next scene, with no extra walkable floor.
+ tactile(100.5,-161.4,.32,31);tactile(axis,-8.1,.32,4);
+ for(let z=-150;z>-177;z-=5)light(100.5,z,0,4.4,3.34);
+ for(const z of [-6,0,6,12]){
+  light(axis,z,0,3.8,3.34);
+  for(const s of S)box(axis+s*3,1.67,z,.57,3.34,.57,0x8b8a87,plain)
+ }
+ way(axis,-3,PI,4.6,centralSign,northSign);
  for(const x of [108,113,118])light(x,-138.2,H,3.5,3.34);
- tactile(108.8,-138.35,20.4,.32);tactile(119,-143.7,.32,10.7);
- // Same direction marker as the visible B1 landing preview from M12 street.
- light(101,m12,H,3.3,3.34);
- hang(99.2,m12,H,2.66,sign('丸ノ内線・JR線','Metro / JR Lines','←',true),3.34,2.72,sign('M12 丸の内北口','Marunouchi North Exit','↑',true));
+ tactile(111.8,-138.2,13.9,.32);tactile(100.5,-151.6,.32,11.25);
+ way(102.8,m12,H,2.8,sign('M12 丸の内北口','Marunouchi North Exit','↑',true),sign('丸ノ内線・JR線','Metro / JR Lines','←'));
  // Ascending from the underground corridor toward its real street exit.
  // Stair dimensions are approximate; smooth actor floor follows treads.
  for(const f of m12Flights)for(let j=0;j<f.n;j++){

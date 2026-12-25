@@ -1,3 +1,4 @@
+import {northPaths,northTies} from './northPlan.js';
 import {hib,y18,flights,hibB2} from './hibiya.js';
 import {floorFor} from '../world/oazoLayout.js';
 import {oazoDoor} from '../world/oazoExteriorLayout.js';
@@ -22,7 +23,9 @@ export const mapped=id=>['tokyoOte','brickWay','keiyoGate','keiyoB3','keiyoB4','
 export const facilityMapped=id=>Object.hasOwn(floorFor,id)||['kitte','shinmaru','stationNorth','stationCentral','stationConcourse','southDome','jrSouth'].includes(id);
 export function facilityGrid(id,x,z){
  if(Object.hasOwn(floorFor,id)){
-  const t=Math.max(0,Math.min(1,z/71.1));
+  // Finish the small eastward bend before the south doorway. Both sides
+  // of the shared threshold then preserve heading and lateral offset.
+  const t=Math.max(0,Math.min(1,z/64));
   return [oazoDoor.x+x+(100.5-oazoDoor.x)*t,oazoDoor.z+z]
  }
  if(id==='kitte'||id==='kitteB1')return kitteGrid(x,z);
@@ -41,8 +44,8 @@ const fit=points=>n=>{
 const westX=fit([[-20,-238],[0,xWest],[8,-210],[18,-194],[132,-100],[141,-94.2],[149,-67],[154,-52],[175,-24],[222.8,4.8]]);
 const streetExit=sign=>metroExits.find(p=>p.id===(sign<0?'niju3':'niju1'));
 const westZ=fit([[-400,-117],[-288,4],[-246,32],[-234.95,76.5],[-230,90],[-225.05,108],[c10.z,zWest+c10.z],[-47.9,streetExit(-1).z],[47.9,streetExit(1).z],[b5.metro.z,425]]);
-const stationX=fit([[-40,westX(154)],[-11.45,westX(222.8)],[0,29],[7,39.2],[33.75,78],[53,108]]);
-const stationZ=fit([[-26,-11],[-25.4,-10.1],[-18,westZ(-288)],[0,westZ(-234.95)],[14.5,89]]);
+const stationX=fit([[-40,westX(154)],[-11.45,westX(222.8)],[0,29],[4,36.2],[7,39.2],[10,42.2],[33.75,78],[53,108]]);
+const stationZ=fit([[-26,-10.7],[-25.4,-10.1],[-19.7,-4.4],[-18,westZ(-288)],[0,westZ(-234.95)],[14.5,89]]);
 const sx=fit([[b5.building.x,xWest+b5.metro.x],[-157,-191],[-151.5,-178],[-126,-124],[-103,-96],
  [-90,-84],[-56,-48],[-34,-27],[-18,-6],[art.x,0],[jr.west,93],[jr.x+jr.axis,elevenX],[47,123],[63,155],
  // East of the original station diagram, compress the extended platforms
@@ -173,13 +176,8 @@ export const paths=[
  ['tokyoB1',1,[[-40,0],[33.75,0],[46,0]]],['tokyoB1',1,[[33.75,0],[33.75,14.5]]],
  ['tokyoB1',1,[[-11.45,-18],[0,-18],[0,0]]],
  ['kitteB1',1,[[4.3,11.6],[4.3,9.9],[13.9,9.9],[13.9,8.15],[13.4,8.15]]],
- ['shinmaruB1',1,[[-23,.543],[-23,-88],[9.7,-88]]],
- ['stationNorthB1',1,[[10.3,-88],[39.2,-88],[39.2,-10.1]]],
- ['stationNorthB1',1,[[39.2,-88],[39.2,-138.4],[101,-138.4],[101,-143],[104.3,-143]]],
- ['stationNorthB1',1,[[19.7,-88],[19.7,-93]]],
- ['stationNorthB1',1,[[39.2,-124],[29.4,-124],[29.4,-127.45]]],
- ['stationNorthB1',1,[[39.2,-138.4],[38.4,-138.4],[38.4,-142.45]]],
- ['stationNorthB1',1,[[58.4,-138.4],[58.4,-142.45]]],
+ ['shinmaruB1',1,[[-23,.543],[-23,-88],northTies.shin]],
+ ...northPaths.map(points=>['stationNorthB1',1,points]),
  ['forumB1',1,[[0,-5.6],[0,0],[0,10.6]]]
 ];
 export function* samples([id,level,points]){

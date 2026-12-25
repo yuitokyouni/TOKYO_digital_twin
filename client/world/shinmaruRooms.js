@@ -10,7 +10,8 @@ import * as T from '../lib/three.js';
 import {facadeTools} from './marunouchi.js';
 import {shinCeiling,stoneInlay} from './shinmaruCeiling.js';
 import {shinRetail} from './shinmaruRetail.js';
-import {upperFlight,shinCenterZ,shin1Rects,shinB1Rects,shinEsc,shinWell,shinGroundY,shinB1Y,shin1Links,shinB1Links,shinContains,shinFloor,shinCells} from './shinmaruLayout.js';
+import {upperFlight,shinCenterZ,shin1Rects,shinB1Rects,shinEsc,shinWell,shinGroundY,shinB1Y,shin1Links,shinB1Links,shinContains,shinFloor,shinCells,shinStationGate,shinStationEnd,shinPassageHalf} from './shinmaruLayout.js';
+import {northArcade} from '../sim/northPlan.js';
 const {PI,sin,cos,abs}=Math,H=PI/2,S=[-1,1],white=0xffffff;
 const bronze=0x302c26,iron=0x272626,brass=0x9b8763;
 const room=id=>({contains:(x,z,r=0)=>shinContains(id,x,z,r),floor:(x,z)=>shinFloor(id,x,z),build:(scene,block)=>build(scene,id)});
@@ -150,7 +151,8 @@ function build(scene,id){
   }
  }
  const exits1=[{x:-85.92,z:shinCenterZ,yaw:H,width:6.5},{x:-9.98,z:shinCenterZ,yaw:-H,width:6.5}];
- const exitsB=[{x:10.12,z:-88,yaw:-H,width:4},{x:-23,z:1.14,yaw:PI,width:4},{x:-18.2,z:-109.5,yaw:-H,width:7.1}];
+ const stationDoor={x:shinStationEnd,z:shinStationGate.z,yaw:-H,width:shinPassageHalf*2};
+ const exitsB=[stationDoor,{x:-23,z:1.14,yaw:PI,width:4},{x:-18.2,z:-109.5,yaw:-H,width:7.1}];
  function edges(rects,doors,y,is1){
   const {edges}=shinCells(rects);
   for(const e of edges){
@@ -264,13 +266,24 @@ function build(scene,id){
  for(const r of shinCells(shinB1Rects).cells)tile(r,shinB1Y,floorB);
  for(const r of shinCells(shinB1Rects,[shinWell]).cells)tile(r,shinB1Y+3.48,lit,0xe6dfd3,true);
  edges(shinB1Rects,exitsB,shinB1Y,false);
- // Past the room thresholds the next scene starts. Render a short matching
- // hallway reveal, not a gap in the building.
- for(const r of [[10.12,15.2,-90.0,-86.0],[-25, -21,1.14,6.3]]){
-  tile(r,shinB1Y,floorB);tile(r,shinB1Y+3.48,lit,0xe6dfd3,true)
+ // The station owns the crossing and M9 spur. Keep the same line of sight
+ // from the building without adding this preview to its collision or map.
+ const {westX:mx,spineX:axis}=northArcade,cz=stationDoor.z;
+ const view=shinCells([[shinStationEnd,axis+4.5,cz-shinPassageHalf,cz+shinPassageHalf],
+  [mx-2.1,mx+2.1,cz-15,cz],[axis-4.5,axis+4.5,cz-12,cz+12]]);
+ for(const r of view.cells){
+  tile(r,shinB1Y,floorB);tile(r,shinB1Y+3.34,lit,0xdddeda,true)
  }
- for(const z of [-90,-86])panel(12.66,shinB1Y+1.74,z,5.08,3.48,z< -88?0:PI,white,ash,2,2);
- panel(15.22,shinB1Y+1.74,-88,4.03,3.48,-H,white,ash);
+ for(const e of view.edges){
+  if(e.x===shinStationEnd&&e.yaw===H)continue;
+  wall(e,-e.w/2,e.w/2,shinB1Y,3.34,false)
+ }
+ panel(shinStationEnd,shinB1Y+3.41,cz,stationDoor.width,.14,-H,0x747975,lit);
+ for(let x=mx;x<axis;x+=5.4)box(x,shinB1Y+3.21,cz,.19,.04,3.29,0xfff9e1,light);
+ slab(shinStationGate.x,axis,cz-.16,cz+.16,shinB1Y+.012,lit,0xe5b73b);
+ slab(mx-.16,mx+.16,cz-15,cz-.16,shinB1Y+.012,lit,0xe5b73b);
+ const southView=[-25,-21,1.14,6.3];
+ tile(southView,shinB1Y,floorB);tile(southView,shinB1Y+3.48,lit,0xe6dfd3,true);
  for(const x of [-25,-21])panel(x,shinB1Y+1.74,3.77,5.26,3.48,x< -23?H:-H,white,ash,2,2);
  panel(-23,shinB1Y+1.74,6.31,4.03,3.48,PI,white,ash);
  // Confirmed B1 tenant on the east, adjacent to the entrance area on the
@@ -306,7 +319,7 @@ function build(scene,id){
  // as reconstruction boundaries, rather than navigable imaginary portals.
  plaque(-74,-164.9,shinB1Y+2.56,0,6.4,'隣接ビル方面　再現範囲外','MODEL LIMIT — north');
  plaque(-84.42,-120.5,shinB1Y+2.56,H,6.0,'大手町駅方面　再現範囲外','MODEL LIMIT — Otemachi');
- hang(-5,-88,shinB1Y+2.80,-H,4.1,['JR東京駅　丸の内北口','Marunouchi North Entrance'],['新丸ビル B1','Shin-Marunouchi B1'],shinB1Y+3.48);
+ hang(shinStationGate.x-1.25,cz,shinB1Y+2.80,-H,4.1,['← M9　　JR東京駅 丸の内北口 ↑','M9 / Marunouchi North Entrance'],['新丸ビル B1','Shin-Marunouchi B1'],shinB1Y+3.48);
  hang(-23,-70.5,shinB1Y+2.8,PI,4.3,['行幸地下通路・丸ビル','Gyoko Gallery / Marubiru'],['新丸ビル B1','Shin-Marunouchi B1'],shinB1Y+3.48);
  hang(-23,-38,shinB1Y+2.8,PI,4.3,['↑　行幸地下通路','Gyoko Underground Gallery'],['↑　新丸ビル','Shin-Marunouchi Building'],shinB1Y+3.48);
  hang(-44.2,-93.5,shinB1Y+2.8,H,5.1,['B1 商業通路','Shopping Passage'],['東京駅・1Fへ','Tokyo Station / 1F'],shinB1Y+3.48);

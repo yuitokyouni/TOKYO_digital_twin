@@ -9,14 +9,14 @@ node tests/coordinates.mjs                     # 完全性・ID対応・誤差�
 
 ## 場面一覧は共通定義から取得（B0）
 
-場面の集合は [client/sim/scenes.js](../../client/sim/scenes.js) の `levels`（＝game.js が使う定義）と `b1Links` から列挙する。以前の手書き部分集合でオアゾ全5階・southDome・jrSouth・tokyoOte・stationConcourse が漏れていた問題を解消。現在28場面＋地上グリッドを対象。
+場面の集合は [client/sim/scenes.js](../../client/sim/scenes.js) の `levels`（＝game.js が使う定義）と `b1Links` から列挙する。以前の手書き部分集合でオアゾ全5階・southDome・jrSouth・tokyoOte・stationConcourse が漏れていた問題を解消。投影と証拠の区分は30フレームについて報告する。
 
 ## 接続のペアは距離に依存しない固有IDで対応
 
 逆方向リンクは「同じ frame ペアで互いの場面を指し、各自の接続中心（`arrive`）が相手の扉に一致する」構造条件で対応付ける。1対1の frame ペアは一意、複数（エスカレーター束）は `arrive` で特定する。座標が大きくずれても対応は保たれ、閉合が増えるだけで未検証へは落ちない。`tests/underground.mjs` 52〜75行と同じ両側接続中心の比較。
 
 10mずらす実験（`tests/coordinates.mjs` で回帰）：
-- 東京駅地下北側 ↔ 大手町連絡通路（stationNorthB1↔tokyoB1）→ 最大シーム **10.0 m** に増加、検知成功。
+- 東京駅地下北側 ↔ 地下中央口方面（stationNorthB1↔tokyoB1）→ 最大シーム **10.0 m** に増加、検知成功。
 - 丸ビルB1 ↔ 東京駅地下中央口（tokyoB1↔maruB1）→ 最大シーム **19.9 m** に増加、検知成功（以前は未検証へ逃げて合格していた）。
 
 重複と欠落の修正：
@@ -29,11 +29,11 @@ node tests/coordinates.mjs                     # 完全性・ID対応・誤差�
 | 区分 | 数 |
 |---|---|
 | 宣言リンク総数 | 189 |
-| 物理境界（重複排除後） | 94 |
-| 監査済み | 88 |
+| 物理境界（重複排除後） | 95 |
+| 監査済み | 89 |
 | ├ 場面間シーム | 71 |
-| ├ 地上出口（地上出口と地下扉の距離） | 17 |
-| └ 丸ビル内部（landing-report が担当） | 19 |
+| └ 地上出口（地上出口と地下扉の距離） | 18 |
+| 別枠の丸ビル内部（landing-report が担当） | 19 |
 | 未検証 | 6 |
 
 ### 未検証6件と理由
@@ -41,29 +41,20 @@ node tests/coordinates.mjs                     # 完全性・ID対応・誤差�
 | 境界 | 理由 |
 |---|---|
 | tokyoMetro↔tokyoB1（2方向×2） | ホームが水平投影を持たない場面 |
-| brickWay→niju3 | 八重洲地下街側の別名境界（相互の逆リンクが別frameペア） |
+| brickWay→niju3 | 逆方向の場面名と接続中心を未照合 |
 | brickWay→forumB1 | 片側のみ（forumB1 からの逆リンク未登録） |
 
 ## 位置差・方位差のランキング（上位）
 
-地上出口は `streetReturn()` の復帰インセットを除外し、生の歩道座標と比較。M9・M10・M11 は同じ階段断面で位置と方位を比較する。
+地上出口は復帰用のインセットを除き、切替点を比較する。扉の後退量と地理的な誤差は区別する。[北側の更新と平面図](north-network.md) では、M8〜M12、地下中央口方面、新丸ビル、オアゾ、地下北口方面の9境界が 0 m、0°。同じ定義から計算した水平座標の一致であり、実測精度の検証は別に必要。
 
-| 境界 | 位置差 | 方位差 | 種別 |
+| 接続 | 位置差 | 方位差 | 区分 |
 |---|---:|---:|---|
-| stationNorthB1→stationM9 | **66.46 m** | 180° | 地上出口 |
-| stationNorthB1→stationM10 | **42.84 m** | 180° | 地上出口 |
-| stationNorthB1→stationM11 | **13.86 m** | 90° | 地上出口 |
-| southDome→stationDoor（丸の内南口↔JR） | 3.17 m | 90° | 地上出口 |
-| stationNorthB1→stationM8 | 3.09 m | 180° | 地上出口 |
-| brickWay→southDome | 2.65 m | 0° | 場面間 |
-| kitte→kitteEntry | 2.24 m | 180° | 地上出口 |
-| southDome→jrSouth | 1.61 m | 0° | 場面間 |
-| stationNorthB1→stationM12 | 0.90 m | 180° | 地上出口 |
-| shinmaruB1→stationNorthB1 | 0.60 m | 0° | 場面間 |
-| stationNorthB1→tokyoOte（大手町連絡通路） | 0.40 m | 0° | 場面間(原典床) |
-| stationNorthB1↔oazoB1 | 0 m | — | 場面間 |
-
-**M9〜M11 の数十mが最優先**。地下通路を圧縮したため地上出口と地下扉が大きく離れ、地下から地上へ出た瞬間に現在地が飛ぶ。南口の 3.17 m は改札奥行き・階段長を含む可能性があり個別確認要。
+| southDome→stationDoor（2扉） | 3.172 m | 90° | 地上出口 |
+| brickWay→southDome | 2.651 m | 0° | 場面間 |
+| kitte→kitteEntry | 2.240 m | 0° | 地上出口 |
+| southDome→jrSouth | 1.610 m | 0° | 場面間 |
+| oazo1→oazoDoor | 0.500 m | 0° | 地上出口 |
 
 ## 3種類の誤差を分離
 
@@ -80,6 +71,6 @@ evidence で判定。`control-fit` でも独立検証点が0件なら **unverifi
 
 改札10か所はすべて推定（PLATEAUに改札属性なし）。`atlas-interp` の通路は区間長が実測でない。
 
-## B1以降の移行順（再提出）
+## 次の照合
 
-[coordinates-migration.md](coordinates-migration.md) 参照。最優先は **M9〜M11 の地上出口と地下扉の約66m不連続**（現在地が飛ぶ問題に直結）。次に未検証6件の解消、鉛直基準の照合。0.60m級のシームは後回し。
+[移行計画](coordinates-migration.md) に沿って、南口2扉の判定点、地下中央口と原典床の対応、残る未検証の境界を調べる。

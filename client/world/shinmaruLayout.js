@@ -29,9 +29,15 @@ export const shin1Rects=[
 // South link is to Gyoko Underground Gallery; east link to the JR north gate
 // public concourse. The north and west connectors terminate at the modeled
 // extent, until the real adjacent spaces can be surveyed.
+export const shinStationGate={x:-10.05,z:-88,yaw:H,width:4,to:'stationNorthB1',arrive:[-9.4,-88,H],label:'JR東京駅 丸の内北口 地下通路'};
+// Leave room for the walker radius and one step beyond the plane. The
+// estimated station passage and M9 branch belong to stationNorthB1.
+export const shinStationEnd=shinStationGate.x+.42;
+export const shinPassageHalf=2.25;
 export const shinB1Rects=[
  [-84.5,-25,-98,-89],[-78,-69,-165,-89],[-84.5,-69,-125,-116],
- [-28,-18.2,-151,-72],[-29,-10.5,-105,-82.7],[-26,10.12,-90.25,-85.75],
+ [-28,-18.2,-151,-72],[-29,-10.5,-105,-82.7],
+ [-26,shinStationEnd,shinStationGate.z-shinPassageHalf,shinStationGate.z+shinPassageHalf],
  [-25.5,-20.5,-75.1,1.14],[-35.8,-25,-96.8,-88.25]
 ];
 export const shinEsc={bottom:-35.1,top:-21.9,mid:-28.5,z0:-94.5,z1:-89.7,lanes:[-93.24,-90.96],half:1.0};
@@ -60,7 +66,7 @@ export const shin1Links=[
  ...laneLinks(1)
 ];
 export const shinB1Links=[
- {x:9.7,z:-88,yaw:H,width:4,to:'stationNorthB1',arrive:[12.5,-88,H],label:'JR東京駅 丸の内北口 地下通路'},
+ shinStationGate,
  {x:-23,z:.543,yaw:Math.PI,width:4,to:'niju3',arrive:[176.66,-292.8,Math.PI],label:'行幸地下通路・丸ビルへ'},
  ...laneLinks(0)
 ];
