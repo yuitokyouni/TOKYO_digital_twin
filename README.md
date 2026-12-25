@@ -37,6 +37,7 @@
 
 ## 東京駅を歩く
 
+- 改札内1F（南通路、京葉線連絡通路の東半分、北通路・中央通路）は下がり天井と広告枠、黒い案内帯、壁に食い込む売店、新幹線のりかえ口（北通路東端と南通路に JR東日本の緑、中央通路東端と南通路に JR東海の青、JR東海側は御影石の段を上がった先）で作り込んである。のりかえ口は改札機の手前で止まり、新幹線の改札内には入れない。売店名・間口・設備の位置は推定（[資料](scripts/audit/station-finish.md)）。
 - #stationDoor のアーチを東へ進むと #southDome。南改札へ進んでボタンか F を押すと #jrSouth の南通路。地上の在来線ホームには上がれません。京葉線へは南通路から進めます。ドームの西側に戻り左右で駅前、直進で地下へ。
 - #tokyoSouth は動輪の広場。北で #tokyoB1 の丸の内地下中央口、西で丸ノ内線の #tokyoMetro、丸ビル方面へ。南へ下り、右手の出口12を過ぎて #artReturn で左折すると #keiyoGate。京葉線は #keiyoB3、#keiyoB4 まで。
 - #kitteSide は旧郵便局の斜めの面、#stationEnd は反対の歩道から見る駅舎、#hatobus は営業所とバス。#tokiaRail と #jpMorgan は東京ビルの東面。会社への受付経路は未確認。
@@ -78,6 +79,7 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory dist-vercel
 | client/world/avenue.js、realStreets.js | 舗装、街路樹、信号、街路標識 |
 | client/world/interiors.js | 4施設の1階と家具の衝突 |
 | client/world/villageLayout.js、villageLevels.js、villageFloors.js | 明治安田ヴィレッジの B1・1F・3F、敷居とエスカレーターの継ぎ目、搬送と踏段の動き |
+| client/world/stationFinish.js | 東京駅改札内の共通部品：下がり天井とライン照明、広告枠、黒い案内帯、出口標識、売店の凹み、新幹線のりかえ口 |
 | client/world/southFrame.js、southDistrict.js | 地下南部の共通座標、床の高さ、出入口と歩行範囲 |
 | client/sim/undergroundAtlas.js、client/ui/parkMap.js | 地下の位置・方位を街区に合わせ、案内図を描画 |
 | client/sim/realTraffic.js | 通過車両、歩行者、交差点 |
