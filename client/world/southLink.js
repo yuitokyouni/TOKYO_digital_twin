@@ -23,12 +23,12 @@ function build(scene,block,{panel,box,quad,beam,solid,lit,stone,ceiling,wood,lif
   r(0,0,768,512,l(0,0,0,512,'#252526','#454344','#282827'));
   for(const [i,a,name,en] of [[0,'→','丸の内パークビル','Marunouchi Park Bldg.'],[1,'←','新東京・丸の内二重橋ビル','Shin-Tokyo  /  Nijubashi Bldg.']]){
    const y=i*256;
-   t(a,76,y+122,98,119,'#ffdc8e');t(name,447,y+97,60,591,'#fffcf3');t(en,447,y+175,36,590,'#d3e6e2','400')
+   t(a,76,y+122,114,124,'#ffdc8e');t(name,447,y+97,67,597,'#fffcf3');t(en,447,y+175,36,590,'#d3e6e2','400')
   }
   r(27,254,714,2,'#f0e6cd')
  });
  box(-92.48,1.635,0,.94,3.27,1.53,dark,lit);solid(-92.48,0,.94,1.53);
- panel(-92,1.71,0,1.5,1,H,W,post);
+ panel(-92,1.71,0,1.525,1.11,H,W,post);
  for(const s of [-1,1]){
   const face=paint(480,640,(g,r,t,l)=>{
    r(0,0,480,640,l(0,0,0,640,'#242524','#413d39','#282827'));

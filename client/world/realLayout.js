@@ -1,3 +1,9 @@
+import {oazoRing} from './oazoExteriorLayout.js';
+import {mizuhoId,mizuhoCanopies,mizuhoFootprint} from './mizuhoLayout.js';
+import {squareHall,hallFootprint} from './firstSquareLayout.js';
+import {shinTokyoId,shinTokyoFootprint} from './shintokyoLayout.js';
+import {kitteReturn,kitteFootprint} from './kitteLayout.js';
+import {firstId,hibiyaFootprint,hibiyaAxis} from './hibiyaLayout.js';
 // Metric frame centred near Tokyo Station, local north aligned to the street grid.
 import {eastLimit,eastStart,eastStreets,eastContext} from './yurakuchoLayout.js';
 import {buildings as plateau, streets as sourceStreets, graph} from '../data/tokyo.js';
@@ -17,6 +23,15 @@ export const formerMarine=new Set([
 export const marineSite={id:'tokio-works',name:'東京海上 新本店工事',h:69,
  p:[[-198,-173.5],[-111,-173.5],[-111,-70.5],[-198,-70.5]]};
 export const buildings=plateau.filter(b=>!formerMarine.has(b.id)).concat(marineSite).map(b=>b.id===urbanScreen?{...b,p:b.p.slice(1,5),h:6.75}:b);
+const first=hibiyaAxis(buildings.find(b=>b.id===firstId).p);
+export function firstFloor(x,z){
+ if(x< -185||x> -153||z<645||z>723)return null;
+ const dx=x-first.x,dz=z-first.z,a=first.rotation;
+ const d=-dx*Math.sin(a)-dz*Math.cos(a),s=Math.abs(dx*Math.cos(a)-dz*Math.sin(a));
+ if(d<36||d>63.3||s>35.1)return null;
+ if(s>34.98)return .152;
+ return .152+.11*Math.min(3,Math.max(0,(34.98-s)/.36))
+}
 export const streets=[...sourceStreets,...eastStreets];
 import {gridBearing as bearing} from '../sim/survey.js';
 export {bearing};
@@ -63,10 +78,24 @@ export const forumBridgeIds=new Set(['bldg_255deeea-8f50-4549-b404-571b83f971eb'
 // The low LOD1 silhouette west of the South Dome covers the taxi rank
 // and the footpath. Only its supports have a footprint at walking level.
 export const southCanopy='bldg_48fab8e2-9b16-43c2-8f67-4d8c0b64bd63';
+export const northCanopy='bldg_368795e4-4ea5-4aad-92d8-1524d8463f4a';
 // Street-level cut only. Keep Mitsubishi's surveyed ring for the upper
 // floors and map. Both closed doors are recessed behind the east piers.
 export const mcPilotis={depth:5.27,span:30};
 function streetFootprints(b){
+ // The links across Wadakura Koji, the south drive and East Tower canopy are overhead.
+ if(mizuhoCanopies.has(b.id)||b.id==='bldg_af522b82-e98e-4452-8d29-16b04b1674b2')return [];
+ if(b.id===mizuhoId)return mizuhoFootprint(b);
+ if(b.id==='bldg_92135098-81f8-4d64-824a-9ba234530f6f'){
+  const p=b.p.slice();
+  // Full-height surveyed outline, inset east doors at street level only.
+  p.splice(6,0,[-261.88,-455.67],[-265.01,-455.67],[-265.05,-443.67],[-261.96,-443.67]);
+  return [{p}]
+ }
+ if(b.id===squareHall)return hallFootprint();
+ if(b.id===shinTokyoId)return shinTokyoFootprint(b);
+ if(b.custom==='kitte')return kitteFootprint();
+ if(b.id===firstId)return hibiyaFootprint(b);
  if(b.id===brickId)return shops(b).map(p=>({p}));
  if(b.id!=='bldg_e910fbe9-acc8-4f69-8366-bee646e919e4')return [b];
  const [nw,ne,se,sw]=b.p,len=Math.hypot(se[0]-ne[0],se[1]-ne[1]);
@@ -76,9 +105,10 @@ function streetFootprints(b){
  const n=(len-mcPilotis.span)/2,s=len-n,back=mcPilotis.depth-.46;
  return [{p:[nw,ne,at(0,-.19),at(n,-.19),at(n,back),at(s,back),at(s,-.19),at(len,-.19),se,sw]}]
 }
-export const inside=index(buildings.filter(o=>o.custom==='kitte'||!o.custom&&o.id!==southCanopy&&!forumBridgeIds.has(o.id))
- .flatMap(streetFootprints).concat(eastContext),.48);
+export const inside=index(buildings.filter(o=>o.custom==='kitte'||!o.custom&&o.id!==southCanopy&&o.id!==northCanopy&&!forumBridgeIds.has(o.id))
+ .flatMap(streetFootprints).concat(eastContext,{p:oazoRing}),.48);
 export const onPaving=index(sidewalks,0);
+export const onMedian=index(streets.filter(o=>o.kind==='M'),0);
 export const outside=(x,z,r=0)=>x<-575+r||x>eastEdge(z,r)-r||z<-1000+r||z>760-r||((z> -176&&x< -248+r)||(z<=-176&&z> -548&&x< -451+r))&&!onRoad(x,z)&&!onPaving(x,z);
 const ids=new Map();
 export const nodes=[],links=[];
@@ -134,14 +164,14 @@ export function directions(user,target){
 }
 export const doors={};
 for(const [id,label,x,z,yaw] of [
- ['kitte','KITTE 丸の内',66,127,Math.PI],['maru','丸ビル',-7.2,56,-Math.PI/2],
+ ['kitte','KITTE 丸の内',kitteReturn.x,kitteReturn.z,kitteReturn.yaw],['maru','丸ビル',-7.2,56,-Math.PI/2],
  ['hoshinoya','星のや東京',-110.1,-689,-Math.PI/2],['palace','パレスホテル東京',-400,-268,Math.PI/2]
 ]){
  const {x:cx,z:cz}=roadAt({x,z},true);doors[id]={id,label,x,z,yaw,curb:{x:cx,z:cz}}
 }
 export const goals=[
  {x:5.2,z:-7,label:'東京駅 丸の内口',r:15},
- {x:50,z:118,label:'KITTE 丸の内',r:15},
+ {x:92.32,z:124.82,label:'KITTE 丸の内',r:15},
  {x:-222,z:-33,label:'和田倉門',r:25},
  {x:-73,z:-453,label:'大手町の森',r:7,foot:true}
 ];
@@ -169,10 +199,12 @@ for(const [id,label,x,z,yaw,tilt=0] of [
  scenic[id]={x:q.x,z:q.z,yaw:q.link.yaw,angle:yaw,label,tilt,foot:{x,z,yaw}}
 }
 export function district({x,z}){
+ if(x>=-226&&x< -122&&z>=649&&z<=719)return '有楽町一丁目';
  if(z>600&&x>277-.278*(z-650))return '銀座一丁目方面';
  if(z>645&&x>102&&z>648+.033*(x-180))return '有楽町二丁目';
  if(x>-101&&x<=-65&&z>340&&z<376)return '丸の内ブリックスクエア';
  if(x>-80&&x< -30&&z>331&&z<361)return '三菱一号館美術館 中庭';
+ if(x>-163.43&&x< -160.17&&z>=297.8&&z<371.2)return '明治安田ヴィレッジ 南通路';
  if(x>-206.2&&x< -122.5&&z>275.45&&z<297.8)return '明治安田ヴィレッジ アトリウム';
  if(x>-178&&x< -157&&z>255.35&&z<275.5)return '明治安田ヴィレッジ 1F';
  if(x>-153.1&&x< -117&&z>227.9&&z<=237)return '丸の内仲通りビル';

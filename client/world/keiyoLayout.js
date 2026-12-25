@@ -1,0 +1,93 @@
+// Same x axis as the Marunouchi free passage. Platforms at B4 are the ruler.
+// JR diagram: https://www.jreast.co.jp/estation/stations/img/floormap/1039_b4-b2.png
+// https://wadattsu261.com/content/tokyo-keiyohome-no1-2-3-4-info/
+// Relative order from diagrams; spans, clearances, number and direction of
+// individual belts within a bank are estimates for this walkthrough.
+import {jr} from './southFrame.js';
+const {abs,PI}=Math;
+export const islands=[-9.6,9.6],run=9.6,depth=4.8,shift=28.4,platformOrigin=89.6;
+export const stationOffsets={
+ brickWay:[0,0],keiyoB3:[jr.x+shift,-depth],keiyoB4:[jr.x+shift+platformOrigin,-2*depth]
+};
+export const flights=[];
+function bank(lower,x,z,dir,belts){
+ const upper=lower===4?3:2,dx=lower===4?platformOrigin:shift;
+ const lanes=[{center:z,width:2.36,belt:0}];
+ for(const side of belts)lanes.push({center:z+side*1.98,width:1.6,belt:lower===4?1:side*dir});
+ const edges=lanes.flatMap(l=>[l.center-l.width/2,l.center+l.width/2]);
+ const left=Math.min(...edges),right=Math.max(...edges);
+ const side=(start,sign)=>({start,sign,mid:start+sign*run/2,end:start+sign*run});
+ const bottom=side(x,dir),top=side(x+dx+dir*run,-dir);
+ flights.push({lower,upper,z,lanes,left,right,bottom,top})
+}
+// The uninterrupted middle floor distributes people from either island to
+// both gates. Avoid two overlapping shafts, or a west-end-only interchange.
+for(const [x,dir] of [[-10.8,-1],[33,1],[76,1],[117,1],[146,-1]])bank(3,x,0,dir,[-1,1]);
+for(const z of islands)for(const [x,dir,belt] of [[-78,-1,1],[-47,1,-1],[9,1,1],[50,-1,-1],[92,-1,0]])
+ bank(4,x,z,dir,belt?[Math.sign(z)*belt]:[]);
+export const decks={};
+for(const n of [2,3,4]){
+ const wells=flights.filter(b=>n===b.lower||n===b.upper).map(b=>{
+  const up=n===b.lower;
+  return {...b,...(up?b.bottom:b.top),up}
+ });
+ const links=wells.flatMap(w=>w.lanes.map(l=>{
+  const dest=w.up?n-1:n+1;
+  const next=w.up?w.top:w.bottom,yaw=w.sign*PI/2;
+  const to=dest===2?'keiyoGate':'keiyoB'+dest;
+  const landing=next.mid+w.sign*.09;
+  const label=dest===2?(landing<50?'京葉地下丸の内口':'京葉地下八重洲口')+' B2':
+   dest===3?'京葉線　中間階 B3':(w.z<0?'3・4':'1・2')+'番線 B4';
+  return {x:w.mid,z:l.center,yaw,to,label,width:l.width-.16,arrive:[landing,l.center,yaw],keiyo:true,reach:.45}
+ }));
+ function incline(x,z){
+  for(const w of wells){
+   const t=(x-w.start)*w.sign;
+   if(z>w.left&&z<w.right&&t>=0&&t<=run)return (w.up?1:-1)*t*depth/run
+  }
+  return 0
+ }
+ // Mirror the steel dividers on both sides of the halfway level change.
+ // The back of a flight cannot be entered from the floor above/below.
+ function free(x,z){
+  for(const w of wells){
+   const t=(x-w.start)*w.sign;
+   if(t<-.87||t>run+.14||z<w.left-.11||z>w.right+.11)continue;
+   if(t>run/2+.54||!w.lanes.some(l=>abs(z-l.center)<l.width/2-.16))return false
+  }
+  return true
+ }
+ decks[n]={wells,links,incline,free}
+}
+export const eastGate=181,northEnd=62,paidWidth=8,sideWidth=14,passage=11;
+export function concourse(x,z){
+ if(x>=-19&&x<=194&&abs(z)<=8)return true;
+ if(x>=-11.75&&x<=194&&z>=8&&z<=sideWidth)return true;
+ if(x>=-11.75&&x<=northEnd&&z<=-8&&z>=-sideWidth)return true;
+ return abs(x+14)<2.25&&z> -20.5&&z<14.5
+}
+export function gateZone(x,z){
+ if(x< -11.75&&z< -8)return z<=-14.8?'11　東京ビル方面　B1':'11　東京ビル TOKIA方面';
+ if(x< -11.75&&z>=8)return '4　国際フォーラム方面';
+ if(z<=-8)return '改札外　丸の内三丁目方面';
+ if(z>=8&&x<eastGate)return '改札外　八重洲・国際フォーラム方面';
+ if(x>eastGate)return '京葉地下八重洲口　B2';
+ return x>jr.gate?'京葉線　改札内 B2':'京葉地下丸の内口　B2'
+}
+
+// Signed horizontal speed. Transfer at the same seam as a walking player.
+// Belt direction is defined from below, so the sign never swaps mid-ride.
+export const beltSpeed=.61;
+export function beltAt(id,x,z){
+ const n=id==='brickWay'?2:id==='keiyoB3'?3:id==='keiyoB4'?4:null;
+ if(!n)return 0;
+ if(n===2)x-=jr.x;
+ for(const w of decks[n].wells){
+  const t=(x-w.start)*w.sign;
+  if(t<-.54||t>run/2+.4)continue;
+  for(const l of w.lanes){
+   if(l.belt&&abs(z-l.center)<l.width/2-.15)return w.bottom.sign*l.belt*beltSpeed
+  }
+ }
+ return 0
+}

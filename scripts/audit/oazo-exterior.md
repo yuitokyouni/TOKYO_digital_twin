@@ -1,0 +1,5 @@
+## 東京駅 丸の内北口 → 丸の内オアゾ
+
+- 三菱地所設計 https://www.mjd.co.jp/projects/29066/ と戸田建設 https://www.toda.co.jp/works/marunouchi-oazo.html を参照。丸の内北口ビルディングの PLATEAU bldg_df8321c4-9ace-487f-9610-841f61b3d2b0 は上部を既存 LOD2 に任せ地上 19.5 m までを描画。丸ノ内ホテル・商業施設棟 bldg_6653a54f-6ae8-4fd7-91bc-5130fb086008 は低層部と上層部を高さ 35 m で分けて外形に沿わせた。北側の細長い別棟を駅前に転用していない。
+- https://www.gotokyo.org/jp/spot/369/index.html 、https://co-trip.jp/spot/4375 、https://co-trip.jp/article/602279 、https://youinjapan.net/tokyo/marunouchi.php 、https://ameblo.jp/yutasmama/entry-12905685259.html 、https://www.shihei.com/free01/shaoku07.html の広角・近接写真で共通する扇状のガラス面、下部白・上部黒の館名、銀色の庇、西の列植、東のガラス灯柱、トラス、ホテルの褐色の壁と緑の窓を手続き生成。入口と2棟間の連結位置は写真からの推定。建物輪郭は復元済みの PLATEAU 上に置き、ガラス面の曲率と高さ、照明柱・樹木の数、広場の舗装、横断帯の位置・幅は実測値ではない。案内盤は移動用に簡略化。
+- z=-217、x=118 に共通の扉を置き、幅7.2m 高さ3.25m の開口。外側の当たり判定に奥行2mの切欠き。車道を2回横断するので、路面白線は分離帯上で停止。街路樹は植え替える位置だけを同じ縁石上に移し乱数消費を保持。検査は node tests/oazoExterior.mjs （2,183点徒歩、弧の各節、2段の館名位置と庇のレイを確認）。推奨視点は駅側 137,-173 yaw -.44 仰角 .28、全体115,-195 yaw .12 仰角 .40、扉118,-202 yaw 0 仰角 .29。駅側133,-156 →137,-173 →115,-195 →118,-202 →118,-217 の順に進む。

@@ -60,7 +60,19 @@ export function stationViaduct(world,register){
  const tools=facadeTools(world,register,'東京駅 南側高架',0,0,0);
  const {box,solid,beam,panel,quad,finish}=tools,brick=brickwork();
  // Retain the platform roofs above a continuous elevated track bed.
- box(170,3.28,-35,44,6.56,270,W,brick,8,5.4);solid(170,-35,44,270);
+ // Leave clearance under the track deck for views through the two
+ // ground-floor halls. The continuous outdoor collision boundary remains.
+ solid(170,-35,44,270);
+ // Recess the deck behind the octagonal dome wall at the north end.
+ for(const [a,b] of [[-170,-128.3],[-105.46,100]])
+  box(170,5.43,(a+b)/2,44,2.26,b-a,W,brick,8,5.4);
+ box(172,5.43,-116.88,40,2.26,22.84,W,brick,8,5.4);
+ for(const [a,b] of [[-170,-122.2],[-111.56,-41.1],[-31.42,100]]){
+  box(172,2.15,(a+b)/2,40,4.3,b-a,W,brick,8,5.4);
+  const l=a===-111.56?-105.46:a,r=b===-122.2?-128.3:b;
+  box(150,2.15,(l+r)/2,4,4.3,r-l,W,brick,8,5.4)
+ }
+ for(const z of [-116.88,-36.26])box(179,2.15,z,26,4.3,10.7,W,brick,8,5.4);
  for(let x=154;x<=190;x+=9){
   box(x,11.96,-35,8.71,.36,268,al);
   for(let z=-162;z<100;z+=14){

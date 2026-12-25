@@ -7,6 +7,7 @@
 // https://note.com/kuroda0805/n/n0477258f8865 (walk from Exit 3)
 // Relative sequence only. Lengths, storefront spacing, lift doors, lighting
 // and wayfinding are interpretations. The street-facing elevators do not run.
+import {foodHall,diningPlan} from './yasudaFoodHall.js';
 import * as T from '../lib/three.js';
 import {facadeTools} from './marunouchi.js';
 const {PI,sin,cos,abs,max,min}=Math,H=PI/2,W=0xffffff,brass=0xc09965,carbon=0x282424,glow=0xfff8dc;
@@ -20,7 +21,7 @@ const plan=(x,z)=>
  (x< -11.7&&x> -20.5&&abs(z)<1.92)||
  (x< -21.2&&x> -63.8&&abs(z)<3.14)||
  (x< -40&&x> -51&&z>3&&z<5.92)||
- (x< -23&&x> -61&&z< -3&&z> -7.85);
+ diningPlan(x,z);
 // B2 is an extension of the Park Building scene. Keep the original local
 // metres for old saved walks and shared links, but never teleport at the bend.
 export const yasudaWing={
@@ -300,150 +301,7 @@ function build(scene,record){
   t('明治安田生命ビル',160,173,35,286,'white');r(21,235,278,2,'#ab9a7f');
   t('4F　明治安田ホール',160,286,26,293,'white');t('1F　アトリウム',160,351,26,293,'white')
  }));
- // A floor-lit food hall, globe pendants and oak tables. Shop order
- // follows the venue's six-counter illustration, not a survey of bays.
- const green=surface(320,256,(g,r,t,R)=>{
-  r(0,0,320,256,'#e9dccb');
-  for(let j=0;j<8;j++)for(let i=-1;i<6;i++){
-   const x=64*i+(j%2)*32;
-   r(x+.8,32*j+1,62,30,R()>.56?'#18483d':'#24554b');r(x+1,32*j+2,60,2,'#defffb55')
-  }
- });
- const floorPattern=surface(256,256,(g,r,t)=>{
-  r(0,0,256,256,'#eddbbf');
-  for(let j=0;j<16;j++)for(let i=0;i<16;i++)r(i*16,j*16,3,3,'#745341');
-  for(let j=0;j<3;j++){
-   const a=14+j*9;g.lineWidth=3;g.strokeStyle='#9a785c';g.strokeRect(a,a,256-2*a,256-2*a)
-  }
- });
- plane(-42,B,-6.069,38,5.86,floorPattern,W,13,2);
- plane(-42,roof,-6.069,38,5.86,lit,0xeee2d4);
- panel(-42,1.87,-9,38,3.29,0,W,oak,11);
- for(const x of [-61,-23])panel(x,1.875,-6.07,5.87,3.27,x===-61?H:-H,W,oak,2);
- for(const [a,b] of [[-63.8,-61],[-23,-21.2]])panel((a+b)/2,1.875,-3.14,b-a,3.28,0,W,pale);
- for(const x of [-61,-54.45,-48.32,-42.02,-35.58,-29.3,-23]){
-  box(x,1.84,-3.264,.62,3.2,.618,W,oak,1,3);
-  box(x,.31,-3.264,.69,.14,.68,0x775136);block(x,-3.264,.68,.68);
-  plane(x,B+.021,-3.264,2.1,1.67,pool)
- }
- const stationRight=sign('千代田線　二重橋前駅','Chiyoda Line    Nijubashimae Sta.','→');
- const identity=sign('丸の内  FOOD HALL','MEIJI YASUDA VILLAGE','','#fff6de','#896342');
- box(-42,3.046,-3.12,38,.47,.244,0xf8ecd6,lit);
- box(-42,2.818,-3.113,38,.111,.268,0xb18960);
- for(const x of [-57.68,-45.17,-32.44]){
-  panel(x,3.054,-2.974,2.49,.444,0,W,identity);
-  panel(x,2.995,-3.319,2.16,.389,PI,W,stationRight)
- }
- function bulb(x,y,z,r){
-  box(x,(roof+y)/2,z,.018,roof-y,.018,brass);
-  const p=(a,b)=>[x+r*cos(a)*cos(b),y+r*sin(b),z+r*sin(a)*cos(b)];
-  for(let i=0;i<8;i++)for(let j=-2;j<2;j++){
-   const a=i*PI/4,b=j*PI/4;quad(p(a,b),p(a,b+PI/4),p(a+PI/4,b+PI/4),p(a+PI/4,b),j===-2?0xfce4a8:glow,lit)
-  }
- }
- function table(x,z){
-  const h=B+.745;
-  plane(x,B+.013,z,3.6,1.57,pool);
-  box(x,h,z,1.14,.061,.78,0xdfb77e);
-  plane(x,h+.033,z,1.14,.78,oak,0xffefdb);
-  box(x,B+.38,z,.104,.752,.102,carbon);
-  box(x,B+.041,z,.64,.059,.487,carbon);
-  for(const s of both){
-   const u=x+s*.795;
-   plane(u,B+.016,z,.961,.89,pool);
-   box(u,B+.454,z,.415,.071,.504,s===1?0x8a4425:0x555963);
-   beam([u+s*.192,B+.407,z],[u+s*.257,B+.832,z],.057,0x97754f);
-   box(u+s*.246,B+.799,z,.067,.243,.491,0xc99458);
-   for(const k of both)for(const j of both)
-    beam([u+k*.195,B,z+j*.204],[u+k*.139,B+.429,z+j*.178],.031,0x483c34)
-  }
-  block(x,z,2.159,.942)
- }
- const menu=surface(160,96,(g,r,t,R)=>{
-  r(0,0,160,96,'#26231d');r(6,6,148,5,'#ead1ae');
-  for(let k=0;k<6;k++){
-   r(10,k*12+18,36+R()*32,2.32,'#ffeac2');r(90,k*12+18,21+R()*39,2.32,'#ffeac2')
-  }
- });
- const counters=[
-  ['猿田彦珈琲','SARUTAHIKO COFFEE',0x3e4b59],['CRISP SALAD WORKS','CUSTOM SALAD',0x28453f],
-  ['La PASTA BAR','PASTA  /  GELATO',0x914934],['有薫バル','YUKUN BAR',0x60432f],
-  ['北新地とんかつ épais','KITASHINCHI',0x553029],['Bulls Tokyo','MARUNOUCHI',0x242523]
- ];
- for(let i=0;i<6;i++){
-  const x=-57.68+6.336*i,[ja,en,c]=counters[i];
-  const fascia=sign(ja,en,'','#fffaed','#362519');
-  panel(x,1.916,-8.932,5.413,3.165,0,W,i===1?green:oak,2.2,1.5);
-  for(const j of both)box(x+2.478*j,1.696,-8.022,.142,2.93,1.825,0x413833);
-  box(x,2.846,-7.727,5.021,.651,2.46,0xe4c7a6,lit);
-  panel(x,2.837,-6.461,3.469,.606,0,W,fascia);
-  box(x,B+.567,-6.946,5.045,1.133,.832,c,lit);
-  for(const h of [.05,.979])box(x,B+h,-6.522,5.042,.055,.041,0xbc975a,lit);
-  if(i===1)panel(x,B+.505,-6.517,5,.89,0,W,green,4.44,.925);
-  plane(x,B+.011,-6.473,6.25,2.42,pool);
-  box(x,B+1.161,-6.923,5.158,.065,.98,0xffead3,lit);
-  block(x,-7.937,5.161,3.039);
-  for(let j=0;j<5;j++){
-   const u=x-1.69+j*.811;
-   box(u,B+1.477,-8.49,.883,1.138,.59,0x70645a);
-   panel(u,B+1.703,-8.169,.788,.51,0,W,menu);
-   box(u,B+1.232,-6.9,.568,.07,.38,0xb3aba3);
-   for(let k=0;k<5;k++)box(u-.19+k*.091,B+1.295+(k%2)*.019,-6.82,.085,.059,.135,[0xba8041,0x809435,0x82412e,0xce8d4c,0x537039][k]);
-   spot(u,roof,-5.92)
-  }
-  box(x+2,1.49,-6.895,.207,.328,.152,carbon);
-  box(x+2,1.672,-6.772,.443,.274,.098,carbon);
-  panel(x+2,1.672,-6.719,.395,.219,0,0x93b7bd,lit);
-  for(const j of both)table(x+1.389*j,-4.433);
-  // Frame the lettering from the aisle with pendants above the two tables.
-  for(const j of both){
-   box(x+j*1.71,2.958,-4.52,.581,.032,.03,brass);
-   bulb(x+j*1.4,2.784,-4.515,.141);bulb(x+j*2.0,2.643,-4.515,.105)
-  }
- }
- // Opposite the hall, individual frontages remain separate from its six counters.
- for(const [a,b,ja,en,bg] of [
-  [-63.8,-51,'十割そば鳥料理 相馬庵','SOBA   /   YAKITORI','#2c3430'],
-  [-40,-33,'丸亀製麺','MARUGAME SEIMEN','#893725'],
-  [-33,-27,'TOKYO MIX CURRY','MARUNOUCHI','#252626'],
-  [-27,-21.2,'おむすび権米衛','OMUSUBI GONBEI','#9e3827']
- ]){
-  const w=b-a,x=(a+b)/2;
-  const window=surface(768,384,(g,r,t,R)=>{
-   const gradient=g.createLinearGradient(0,0,0,384);
-   ['#29211e','#b69469','#201e19','#765339','#39332a'].forEach((c,i)=>gradient.addColorStop(i/4,c));
-   r(0,0,768,384,gradient);
-   for(let j=0;j<4;j++){
-    const u=29+j*181;
-    r(u,73,158,120,'#493025');r(u+3,77,152,112,'#1f201d');
-    for(let k=0;k<6;k++){
-     const y=95+k*13;
-     r(u+21,y,R()*35+46,3,'#e5c79f');r(u+112,y,20,3,'#dbbf98')
-    }
-    r(u+4,56,146,3,'#ffedb9');r(u+21,20,111,3,'#fbeab7')
-   }
-   r(0,234,768,7,'#fbdbb3');r(0,245,768,96,'#613f26');
-   for(let j=0;j<62;j++)r(12*j,246,6,95,'#2a191553');
-   for(let j=0;j<32;j++){
-    const u=12+j*24;
-    r(u,217,18,13,R()>.5?'#b3b5a0':'#c3a164');r(u+7,210,4,14,'#fbe2be')
-   }
-   r(0,0,768,384,'#73838630');r(0,235,768,3,'#ffffff88');
-   r(0,230,768,2,'#ffffff88');r(0,346,768,38,'#524436')
-  });
-  panel(x,1.667,3.14,w,2.86,PI,W,window,w>8?2:1);
-  for(let j=0;j<=Math.round(w/1.31);j++){
-   const u=a+j*w/Math.round(w/1.31);box(u,1.684,3.121,.087,2.888,.101,0x4c3b29)
-  }
-  box(x,2.988,3.131,w,.628,.221,0x362f27,lit);
-  panel(x,2.996,3.008,3.076,.547,PI,W,sign(ja,en,'',bg,'#ffedd2'));
-  box(x,.321,3.088,w,.177,.122,0x4c3b29);
-  for(const s of both){
-   const u=x+s*(w*.5-.25);box(u,1.877,3.024,.387,3.27,.232,W,oak,1.5,3.4);
-   box(u,2.08,2.872,.235,.711,.123,glow,lit);
-   block(u,3.038,.392,.232)
-  }
- }
+ foodHall({box,panel,plane,block,beam,quad,disk,spot,surface,sign,pale,oak,steel,glazing,lit,pool,glowPool,B,roof});
  // West vestibule ends beside the Metro stairs, not on the street.
  plane(-67,B,0,6.4,3.34,light,W,1.34,.693);
  plane(-67,3.179,0,6.4,3.34,lit,0xd5d6cc);

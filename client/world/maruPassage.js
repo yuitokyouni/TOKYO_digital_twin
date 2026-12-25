@@ -1,83 +1,13 @@
 // The two staircases meet at one higher B1 landing. This is an interpretation
 // of the publicly accessible passage, not an office floor or a surveyed plan.
 import {forks,stairsRise as rise} from '../sim/access.js';
-import {maruLinks,naka,nakaRise,step} from '../sim/maruLinks.js';
+import {maruLinks,naka,second} from '../sim/maruLinks.js';
 const {PI}=Math,H=PI/2,white=0xffffff,dark=0x313234;
 // Opening centres follow the same B1 thresholds used by the walker.
 const doors=Object.fromEntries(maruLinks('maruB1').map(({joint,x})=>[joint,x]));
 const escalator=(doors['eastEsc-0']+doors['eastEsc-1'])/2;
 const eastLeft=doors.east-.91,eastRight=escalator+1.66;
-// Keep north at the street, south at the concourse. The upper and lower
-// comb plates are flat. Tread heights sample the same run as b1Floor.
-function nakaFlight({box,panel,beam,quad,horizontal,inked,light,direction},y,bottom){
- const {u:x,v:a,half,flat,length}=naka,start=a+flat,end=a+length-flat;
- const left=x-half,right=x+half,top=y+step;
- const sky=inked(512,512,(g,r)=>{
-  const c=g.createLinearGradient(0,0,0,512);
-  c.addColorStop(0,'#b8d7f1');c.addColorStop(.56,'#ecf6f8');c.addColorStop(1,'#9ebbb8');
-  r(0,0,512,512,c);
-  for(let i=0;i<12;i++){
-   r(i*43,64,42,276,'#78939954');
-   for(let j=0;j<6;j++)r(i*43,65+j*46,41,4,'#ffffff90')
-  }
-  let seed=310;
-  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  for(let i=0;i<1350;i++){
-   const d=random()**.6,s=random()*PI*2;
-   r((i%2?15:424)+107*d*Math.cos(s),220+150*d*Math.sin(s),10,9,['#77a550','#aec490','#4b783d','#718c59'][i%4])
-  }
-  for(const t of [35,433])r(t,260,9,123,'#5a5345');
-  r(0,377,512,135,'#b5b9b2');
-  for(let j=0;j<5;j++)r(0,385+j*j*7,512,1,'#899999')
- });
- const tread=inked(256,64,(g,r)=>{
-  r(0,0,256,64,'#586466');
-  for(let i=0;i<64;i++)r(i*4,0,1.2,64,'#a9b1b1');
-  for(let i of [8,244])r(i,0,4,64,'#dfb24c');
-  r(0,58,256,6,'#e6bd5b')
- });
- const corners=[a-.46,start,end,bottom],t=top+3.36,b=y+3.13;
- const roof=v=>t+(b-t)*(v-a+.46)/(bottom-a+.46);
- panel(x,top+1.68,a-.46,half*2,3.36,0,white,sky);
- horizontal(x,top,a+.29,half*2,1.52,0x959e9e,light);
- for(let j=0;j<5;j++)box(x,top+.007,a+.12+j*.037,half*2,.013,.024,0xddb455,light);
- // Top approaches the street canopy. Below grade the walls turn to stone.
- for(const k of [-1,1]){
-  const u=x+k*half;
-  panel(u,y+1.5,(a+bottom)/2,bottom-a,3,-k*H,0xb6b7ad,light);
-  const pts=[[u,y+3,a-.46],[u,y+3,bottom],[u,b,bottom],[u,t,a-.46]];
-  if(k<0)pts.reverse();
-  quad(...pts,0xe2f1f5,sky);
-  for(let j=0;j<6;j++){
-   const v=a+j*(bottom-a)/5,h=roof(v);
-   box(u-.025*k,(y+h)/2,v,.07,h-y,.079,0x768284);
-   if(j<5)box(u-k*.045,y+.43,v,.023,.13,.24,0xfff4d7,light)
-  }
-  for(const h of [.23,1.71,2.99])box(u-.019*k,y+h,(a+bottom)/2,.041,.047,bottom-a,0x949e9e);
-  const rail=u-k*.211;
-  for(let i=0;i<3;i++){
-   const p=corners[i],q=corners[i+1];
-   const point=(v,off)=>[rail,y+nakaRise(v)+off,v];
-   for(const [h,w,c] of [[.08,.144,0x485459],[.19,.09,0x909fa1],[.99,.105,0x252a2b]])beam(point(p,h),point(q,h),w,c);
-   const glass=[point(p,.15),point(q,.15),point(q,.973),point(p,.973)];
-   if(k<0)glass.reverse();
-   quad(...glass,0x98b6bc,light)
-  }
- }
- quad([left,t,a-.46],[right,t,a-.46],[right,b,bottom],[left,b,bottom],0xc3dbe0,light);
- for(let i=0;i<=6;i++){
-  const v=a+i*(bottom-a)/6;
-  box(x,roof(v)-.03,v,half*2,.075,.112,0x738181)
- }
- for(let j=0;j<26;j++){
-  const d=(end-start)/26,v=start+(j+.5)*d,h=y+nakaRise(v);
-  box(x,h-.105,v,half*2,.21,d+.002,0x435153,light);
-  horizontal(x,h+.004,v,half*2-.38,d,white,tread,2,1);
-  box(x,h-.02,v+d/2,half*2-.33,.031,.013,0xa2b0ae,light)
- }
- panel(x,y+2.73,bottom+.729,half*2-.19,.596,PI,white,
-  direction('東京駅　　丸チカ　　二重橋前駅 →','Tokyo Station    Maruchika    Nijubashimae →','B1','←'))
-}
+import {maruWell} from './sideEntrances.js';
 export function buildingLink(kit){
  const {box,panel,beam,block,horizontal,inked,direction,hang,paving,light,dots,tactile,wall}=kit;
  const y=rise,z=-230;
@@ -293,7 +223,7 @@ export function buildingLink(kit){
    [154,5.25,'東京駅 ・ 丸ノ内線','Tokyo Station / Marunouchi Line','M17']
   ]:[
    [doors.lift,2.9,'マルキューブ　EV','Marucube / Elevator','1F','lift'],
-   [doors.southB1,3.76,'丸の内2nd','Marunouchi 2nd St.','1F'],
+   [doors.southB1,second.width,'丸の内2nd','Marunouchi 2nd St.','1F','second'],
    [doors.lower,3.85,'階段ホール','Stairs','B2'],
    [(eastLeft+eastRight)/2,eastRight-eastLeft,'東京駅側　階段・エスカレーター','East stairs / escalator','1F','paired']
   ];
@@ -308,8 +238,8 @@ export function buildingLink(kit){
    hang(x,depth-s*.81,angle,direction(name,en,badge,badge==='B2'?'↓':'↑'),width-.19,y+2.73);
    horizontal(x,y+.024,depth-s*1.5,.29,3.01,white,tactile,1,9);
    horizontal(x,y+.03,depth-s*1.28,width-.3,.36,white,dots,10,1);
-   if(kind==='naka'){
-    nakaFlight(kit,y,depth);
+   if(kind==='naka'||kind==='second'){
+    maruWell(kit.scene,block,kind==='naka'?naka:second,{direction,inked,floor:y});
     end=r;
     continue
    }
@@ -361,7 +291,20 @@ export function buildingLink(kit){
    }
    end=r
   }
-  interiorWall(end,175,s,6);
+  if(s<0){
+   // Leave the entire six-metre opening free. The public gallery is on
+   // this same B1 floor, between the east-end shops and the station branch.
+   interiorWall(end,162,s,6,2);interiorWall(168,175,s,6,2);
+   for(const u of [161.91,168.09]){
+    box(u,y+1.56,-235.96,.18,3.12,.32,0x5c4637,light);
+    box(u,y+1.56,-235.79,.062,3.07,.04,0xffecd0,light)
+   }
+   const w=4.62,Y=y+2.63;
+   hang(165,-235.73,0,direction('新丸ビル・行幸地下通路','Shin-Marunouchi Bldg. / Gyoko Gallery'),w,Y);
+   panel(165,Y,-235.812,w,.735,PI,white,direction('丸チカ・仲通り方面','Maruchika / Naka-dori','','→'));
+   horizontal(165,y+.024,-233.36,.32,5.28,white,tactile,1,16.5);
+   horizontal(165,y+.027,-230.4,.64,.64,white,dots,2,2);
+  }else interiorWall(end,175,s,6);
 
   for(let x=36;x<92;x+=14){
    const v=z+s*2.5;
@@ -421,8 +364,9 @@ export function buildingLink(kit){
    t(en,x,351+154*s+40,24,270,'#74604d','center')
   };
   stop(340,-1,'丸の内仲通り','1F · Naka-dori');
-  stop(835,-1,'ビームス ハウス','1F · BEAMS HOUSE');
-  stop(1124,-1,'東京駅・丸ノ内線','Tokyo Station');
+  stop(702,-1,'ビームス ハウス','1F · BEAMS HOUSE');
+  stop(985,-1,'東京駅・丸ノ内線','Tokyo Station');
+  stop(1274,-1,'行幸地下通路・新丸ビル','Gyoko Gallery / Shin-Marunouchi');
   stop(365,1,'マルキューブ','1F · Elevator');
   stop(610,1,'丸の内2nd','1F · 2nd St.');
   stop(835,1,'階段ホール','B2 · Stairs');

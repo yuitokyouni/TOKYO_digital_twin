@@ -1,3 +1,4 @@
+import {kitteView} from './kitteLayout.js';
 // Viewpoints are in the same metric frame as scripts/plateau/geo.py.
 // Angles in radians: yaw is clockwise from local north, elevation is positive up.
 import {metroExits} from './nijubashi.js';
@@ -5,14 +6,30 @@ import {bearing,scenic,doors,inside,outside,onPaving,onRoad} from './realLayout.
 const {sin,cos,PI,round}=Math;
 export const views={};
 const add=(id,label,x,z,yaw,elevation=0)=>views[id]={id,label,x,z,yaw,elevation};
-add('club','日本工業倶楽部会館',-29.6,-172.45,.016,.365);
+add('club','日本工業倶楽部会館',-29.6,-176.05,.016,.329);
 add('clubdoor','日本工業倶楽部会館 正面玄関',-29.4,-191.9,.035,.184);
 add('tokioWorks','東京海上 新本店工事・仲通り',-100.35,-118.75,-1.433,.30);
 add('tokioTimber','東京海上 仲通り側 足場',-102,-115,-1.31,.69);
 add('tokioWide','東京海上 行幸通り・日比谷通り',-218,-49,.816,.54);
 add('urban','アーバンネット大手町ビル',53.2,-569.04,2.266617,.37);
 add('urbanFront','アーバンネット大手町ビル 正面',63,-568,2.23,.23);
+add('shinmaruEast','新丸ビル 東京駅側入口',-8.45,-102.1176,-PI/2,.08);
+add('shinmaruWest','新丸ビル 仲通り側入口',-87.55,-102.1176,PI/2,.08);
+add('stationOblique','東京駅 丸の内駅舎 北寄りから',89,-47,2.2278712625,.15);
+add('stationPavilion','東京駅 中央部・御車寄せ',86,-9,PI/2,.29);
+add('stationNorthFront','東京駅 丸の内北口外観',113,-116.88,PI/2,.04);
+add('stationCentralFront','東京駅 丸の内中央口外観',116,-36.26,PI/2,.09);
+add('oazo','丸の内オアゾ　東京駅から',137,-173,-.44,.28);
+add('oazoDoor','丸の内オアゾ　正面',115,-195,.12,.40);
+add('oazoGlass','丸の内オアゾ　ガラスの庇',118,-202,0,.29);
+add('stationNorthDoor','東京駅 丸の内北口入口',121.83,-116.88,PI/2,.12);
+add('stationM12','東京駅 M12 地下入口',121.25,-143,-PI/2,-.04);
+add('stationCentralDoor','東京駅 丸の内中央口入口',126.7,-36.26,PI/2,.08);
 add('shinSouth','新丸ビル 行幸通り側',-49.7,-62.1,.28,.58);
+add('shinFromClub','新丸ビル スタート地点から',views.club.x,views.club.z,-2.805,.287);
+add('shinGarage','新丸ビル 北側駐車場口',-24.5,-181.65,-2.822,.285);
+add('shinCorner','新丸ビル 北東ピロティ',-17.65,-164.5,-1.53,.148);
+add('shinAvenue','新丸ビルと丸の内仲通り',-98.62,-177.50,2.918,.088);
 add('shinNorth','新丸ビル 北側',-47,-179,PI,.34);
 add('shinEast','新丸ビル 東京駅側',3.8,-119.5,-PI/2,.285);
 add('shinWest','新丸ビル 仲通り側',-98.7,-119.5,PI/2,.23);
@@ -30,6 +47,12 @@ add('otemachi','大手町ビル',-105,-494,-.027,.27);
 add('nakadori','丸の内仲通りビル',-145.15,249,.09,.21);
 add('atrium','明治安田ヴィレッジ アトリウム',-132,286,-1.58,.294);
 add('passage','北口からアトリウムへ',-161.8,278.3,-2.39,.28);
+add('atriumSouth','アトリウム 南通路',-161.82,309.48,PI-.054,.053);
+add('southLamp','明治生命館の壁灯と展示窓',-161.82,318.41,PI-.034,.065);
+add('southCourt','センチュリーコート前・南口',-161.41,361.05,-PI+.436,.024);
+add('southChair','南通路 家具のショーウィンドー',-161.9,361.73,.126,.086);
+add('southGuide','馬場先通りから南口へ',-160.13,373.47,.034,-.081);
+add('southGlass','南通路のガラス屋根',-161.8,353.8,PI,.953);
 add('office','北口 1F通路',-161.8,262,Math.PI,.04);
 add('express','仲通り側 3F直通エスカレーター',-126,285,-2.10,.23);
 add('forum','東京国際フォーラム',96,421,-2.27,.19);
@@ -110,6 +133,35 @@ add('jaSouth','JAビル',-334,-695,-0.07486,0.42);
 add('jaPair','JAビルと経団連会館',-315,-687,0.15935,0.99);
 add('keidanren','経団連会館・東面',-215,-743,-1.40565,0.45);
 add('keidanrenSouth','経団連会館',-264,-698,-0.1892,0.32);
+add('eitai','永代通りから大手門へ',-257.45,-379.1,-1.564,.257);
+add('eitaiGuide','永代通り　大手門手前の方面案内',-278,-379,-1.573,.289);
+add('eitaiWalk','三井住友銀行本店前の並木道',-254.4,-369.2,-1.531,.11);
+add('oteSignal','日比谷通り　大手町交差点北側',-205.2,-395.1,-1.045,.171);
+add('oteSignalBefore','日比谷通り　大手センタービル向かい',-206,-418,-1.28,.175);
+add('oteCenter','大手センタービル　正面',-240.6,-449.4,-1.563,.178);
+add('oteLobby','大手センタービル　玄関',-253.66,-449.88,-1.568,.107);
+add('oteC10','大手町駅 C10　永代通り',-292.5,-405.6,1.35,0);
+add('otemonSouth','大手門タワー　永代通り側',-346.68,-400.86,.54,.167);
+add('otemonSign','大手門タワー　社名板',-328.45,-401.22,-.67,.162);
+add('otemonEast','大手門タワー　東面',-303.1,-448.7,-1.567,.221);
+add('oteMoat','皇居　大手濠の石垣と木立',-387.3,-457,-1.78,.051);
+add('oteBank','大手濠　水際の歩道',-422,-468,-2.13,.014);
+add('oteGate','皇居　大手門',-424,-386.3,-1.496,.087);
+add('smbcMain','三井住友銀行本店ビル　日比谷通り側',-236,-343,-1.63,.14);
+add('smbcEast','三井住友銀行本店東館　日比谷通りの玄関',-207.28,-342.85,1.76,0.139);
+add('smbcWide','三井住友銀行東館　列柱と並木',-220,-345,1.879,0.286);
+add('smbcNorth','三井住友銀行東館　ライジング・スクエア',-144.18,-367.58,3.438,0.17);
+add('marutera','丸の内テラス　丸テラ広場',-108,-354.6,4.1,0.13);
+add('maruteraE','丸の内テラス　仲通りの入口',-98,-339,4.17,0.21);
+add('mizuho','みずほ丸の内タワー　南東角',-96.74,-191.4,-0.69,0.31);
+add('mizuhoSign','みずほ丸の内タワー　仲通りの玄関',-106.199,-204.655,-1.32,0.028);
+add('ginkoKaikan','銀行会館　日比谷通り側',-216.04,-180,0.65,0.33);
+add('ginkoSign','銀行会館　銘板と植栽',-198.565,-209.608,1.423,-0.158);
+add('wadakuraKoji','和田倉小径　仲通りから',-103.5,-278.32,-1.56,0.15);
+add('mutb','三菱UFJ信託銀行本店　東京駅側',2.82,-237.35,-0.884,0.231);
+add('mutbCafe','三菱UFJ信託銀行本店　仲通りのカフェ',-89.4,-209.8,0.64,0.18);
+add('mutbCourt','三菱UFJ信託銀行本店　吹き抜けの庭',-80.65,-199.47,0.603,-0.274);
+add('mutbSW','三菱UFJ信託銀行本店　南西角',-93,-192.5,0.54,0.36);
 add('otemonDoor','大手門タワー・ENEOSビル',-387.47,-447.95,1.54883,0.19);
 add('otemonNorth','大手門タワー・北面',-346,-492,3.10935,0.16);
 add('hotoria','ホトリア広場・西',-382,-491,1.5708,0.075);
@@ -117,10 +169,19 @@ add('hotoriaEast','ホトリア広場・東',-304,-493,-1.60851,0.035);
 add('hotoriaGarden','ホトリア広場・北',-383,-533,2.63999,-0.05);
 add('stream','ホトリア広場の小川',-377.8,-540,2.93,-0.14);
 add('lab','3×3 Lab Future',-364,-493,3.08,0.15);
+add('firstSquare','大手町ファーストスクエア　日比谷通り側',-192.15,-487,2.36754,.304);
+add('firstArc','大手町ファーストスクエア　曲面の庇',-188.66,-471.71,1.871,.37);
+add('firstSouth','大手町ファーストスクエア　永代通り側',-121.5,-414.5,-.77405,.35);
+add('parkSigns','大手町パークビル　日比谷通りの社名板',-229,-541,-1.525,.136);
+add('parkPlaques','Citi・PwC・AMT',-236.95,-543.8,-2,.035);
+add('tokiaGarden','東京ビル TOKIA　線路側の木立',146.59,266.17,-2.515,.102);
+add('tokiaBench','東京ビル TOKIA　ベンチ',145.66,274.6,-2.49,-.04);
 add('parkDoor','大手町パークビル',-208,-529.23,-1.5764,0.16);
 add('parkGarden','ホトリア広場',-405.37,-539.49,1.8705,0.19);
 add('parkStone','大手町パークビル 東側',-239.47,-531.73,-1.8242,0.15);
 add('oneDoor','Otemachi One タワー',-211.11,-634.55,-1.4568,0.21);
+add('masakado','将門塚　石段と植栽',-310.57,-569.98,-.047,.132);
+add('masakadoSteps','将門塚　歩道から石段へ',-310.86,-576.15,-.047,-.076);
 add('oneConnection','Otemachi One 南口',-314,-577,0.0159,0.29);
 add('oneForest','三井物産ビル・西庭',-427,-637,1.5708,0.21);
 add('oneTwin','Otemachi One 全景',-425.48,-564.79,1.0294,0.615);
@@ -131,7 +192,8 @@ add('tokiaWide','大名小路から東京ビルへ',-9.4,243,2.116,0.528);
 add('mufg','MUFG本館 建替地',10.3,291.35,1.58,0.006);
 add('maruWest','丸ビル 仲通り側',-99.4,80,PI/2,.21);
 add('maruSouth','丸ビル 丸の内2nd側',-80,114,0,.275);
-add('maruDown','仲通り 地下入口',-94.2,61.1,PI,-.07);
+add('maruDown','仲通り 地下入口',-94.2,61.1,PI,-.115);
+add('maruFlight','丸チカ　仲通り側の階段',-94.2,66.64,PI,-.59);
 add('maruNaka','丸ビル 仲通り側全景',-105,74,PI/2,.14);
 add('maruStairs','丸の内2nd 地下入口',-67,113.4,0,-.06);
 add('forumSteps','フォーラム 京葉線連絡口',111,444.5,0,-.06);
@@ -145,7 +207,20 @@ views.tokia7=views.tokia11; // previously shared URL
 add('stationDoor','東京駅 丸の内南口',110,98.88,PI/2,.18);
 add('jpMorgan','東京ビル 東面',148.4,257,-PI/2,.046);
 add('kitteSide','KITTE 駅側',169,171,-1.37,.202);
-add('kitteEntry','KITTE 正面',66,124.85,PI,.29);
+add('kitteEntry','KITTE 駅前広場側入口',kitteView.x,kitteView.z,kitteView.yaw,.24);
+add('kitteWatch','東京中央郵便局 時計下',50.2,118.32,-3.1143,.32);
+add('postWide','東京中央郵便局 駅側から',59,108,-2.89,.18);
+add('postNear','東京中央郵便局 入口',50,126,-3.1143,.1);
+add('kittePlaza','KITTE 駅前広場から',98,109,-2.789,.18);
+add('viron','VIRON 丸の内店',148.25,289.795,-1.517,.088);
+add('vironCross','VIRON 線路側から',163.25,290.6,-1.517,.103);
+add('pcm','TOKIA 南テラス',102.75,367.8,0,.114);
+add('pcmCross','TOKIA 馬場先通りから',102.5,383.5,0,.097);
+add('hibiyaMain','第一生命館 日比谷通り側',-223.1,682.83,1.592,.14);
+add('hibiyaAcross','第一生命館 濠側から',-255.6,682.14,1.592,.405);
+add('yurakuRail','JR有楽町駅　京橋口側の高架',151.4,644.88,-1.54,.11);
+add('kotsuSquare','東京交通会館前　駅前広場',136,652.4,-2.59,-.04);
+add('tib','Tokyo Innovation Base',183.6,646,.50,.13);
 add('yurakuchoEast','東京交通会館 北側',189.44,655.77,1.3858,.04);
 add('kotsuGarage','東京交通会館 駐車場前',193.84,648.25,2.2585,.04);
 add('yurakuchoOverpass','有楽町・旧高架下',228,642.64,1.62,.05);
@@ -157,16 +232,121 @@ add('maruFacing','丸ビル 東京駅側正面',6,56,-PI/2,.134);
 add('maruRoad','丸ビル 都道402号から',1.22,68.91,248*PI/180-2*PI,5*PI/180);
 add('forestRoad','大手町の森 永代通りから',-100.36,-393.37,45*PI/180,4*PI/180);
 add('stationCloser','東京駅 丸の内駅前広場',74.84,19.75,1.1641,.04);
+add('hibiyaNaka','日比谷ファースト 仲通り側',-108.9,685.47,-1.55,.37);
+add('hibiyaNakaNear','仲通りの列柱',-122.05,685,-1.55,.23);
+add('hibiyaApproach','第一生命館 玄関前',-219.55,682.9,1.592,.15);
+add('kitteCanopy','KITTE 角の庇の下',88.67,134.35,-2.7633,.08);
+add('kitteWalk','KITTE 郵便局前から',72,125,2.02,.15);
+add('pcmWalk','東京ビル 南側歩道から',91,364,1.202,.082);
+add('pcmShort','東京ビル 11番横から',111,365,-.91,.089);
+add('hibiyaNorth','日比谷ファースト 北側',-165.04,647.51,-3.12035,.125);
+add('hibiyaSouth','日比谷ファースト 南側',-166.72,726.05,.02124,.14);
+add('hibiyaLobby','日比谷ファースト オフィス入口',-166.38,684.04,1.592,.04);
+add('hibiyaPass','日比谷ファースト 貫通通路',-165.54,671,3.013,.025);
+add('hibiyaBack','日比谷ファースト 北向き',-166.02,694,.19,.02);
+add('hibiyaNorthWide','第一生命館 北側の列柱',-171.3,632.09,-3.12035,.17);
+add('hibiyaSouthWide','第一生命館 南側の列柱',-173.08,737.2,.02124,.16);
+add('hibiyaTurn','日比谷ファースト ゲート手前',-166.58,678.4,2.322,.012);
+add('skyOverhead','東京駅前から空を見上げる',30,-5,1.6,1.35);
+add('renren','TOKIA 人人人',147.1,333.6,-1.517,0.06);
+add('renNear','人人人 入口近景',142.5,332.95,-1.517,0.075);
+add('renOblique','人人人 歩道から',143.9,343.25,-0.61,0.09);
+add('renCross','人人人 線路側から',158.4,336.7,-1.395,0.08);
+add('byebye','TOKIA byebyeblues',146.75,314.8,-1.517,0.075);
+add('byeNear','byebyeblues 入口近景',143.25,314.76,-1.517,0.11);
+add('byeOblique','byebyeblues 歩道から',144.2,322.8,-0.69,0.09);
+add('byeCross','byebyeblues 線路側から',160.7,315.8,-1.517,0.075);
+add('kitteKabanFront','豊岡鞄・駅側比較',138.15092,172.98859,-2.339883,0.040000);
+add('kitteKabanNear','豊岡鞄・歩道から',135.49230,175.56187,-2.339883,0.040000);
+add('kitteKabanLeft','豊岡鞄・左斜め',131.89161,166.52168,3.033549,0.040000);
+add('kitteKabanRight','豊岡鞄・右斜め',144.41024,179.45551,-1.430130,0.040000);
+add('kitteKabanAcross','豊岡鞄・向かい側',153.24039,158.38353,-2.339883,0.040000);
+add('shinTokyoLobb','新東京ビル JOHN LOBB',-108.00000,426.88000,1.551000,0.180000);
+add('shinTokyoWest','新東京ビル 仲通り側',-114.00000,448.00000,1.540000,0.230000);
+add('shinTokyoLobbOblique','新東京ビル 仲通り北西',-110.00000,436.00000,0.800000,0.180000);
+add('shinTokyoPilot','新東京ビル 北西ピロティ',-107.50000,415.83000,1.550000,0.150000);
+add('shinTokyoPilotIn','新東京ビル ピロティの下',-94.50000,416.07000,0.000000,0.400000);
+add('shinTokyoNorth','新東京ビル 北側',-94.00000,404.00000,3.123000,0.150000);
+add('shinTokyoPapas','新東京ビル PAPAS',6.00000,497.00000,-1.584000,0.120000);
+add('shinTokyoPapasNear','新東京ビル PAPAS 歩道',-9.00000,497.00000,-1.584000,0.140000);
+add('shinTokyoPapasOblique','新東京ビル 東南角',4.00000,514.00000,-0.920000,0.120000);
+add('shinTokyoCafe','新東京ビル PAPAS CAFE',-25.80000,529.00000,0.015000,0.130000);
+add('shinTokyoCafeNear','新東京ビル PAPAS CAFE 歩道',-25.65000,521.80000,0.015000,0.140000);
+add('shinTokyoSouth','新東京ビル 南面',-56.00000,528.00000,0.015000,0.240000);
+add('shinTokyoWide','新東京ビル 北西遠景',-121.00000,395.00000,2.407000,0.120000);
+add('taiseiClock','大成大手町ビル 交差点の時計塔',-1.8,-364,0.79,0.47);
+add('taiseiWest','大成大手町ビル 大手町駅前',29.3,-410,0.376,0.229);
+add('taiseiAtrium','大成大手町ビル 北側アトリウム',26,-503,2.55,0.422);
+add('centerAnnex','丸の内センタービル 永代通り',-1,-399.3,2.35,0.42);
+add('centerWest','丸の内センタービル 大手町駅側',-0.53,-319,2.08,0.33);
+add('centerSouth','丸の内センタービル オアゾ側',21,-241,0.97,0.26);
+add('gardenTower','日本生命丸の内ガーデンタワー 和田倉濠側',-246,-209,-0.46,0.47);
+add('gardenCorner','日本生命丸の内ガーデンタワー 日比谷通り側',-204.1,-236.8,-1.038,0.378);
+add('gardenLobby','日本生命丸の内ガーデンタワー ピロティ',-235.3,-263.2,-0.732,0.238);
+add('parkNorthTower','丸の内パークビル 北面・車寄せ側',-68,249,3.1,0.236);
+add('parkNortheast','丸の内パークビル 大名小路・北東の隅塔',-5.5,237,-2.4,0.511);
+add('parkWestTurn','丸の内パークビル 仲通り・北西角',-114,273,1.268,0.206);
+add('parkDaimyo','丸の内パークビル 大名小路・南東角',-7.5,313.5,-0.727,0.246);
+add('parkBrickGarden','丸の内パークビル 一号館広場・南面',-66.2,347,-0.2,0.29);
+add('maru2South','丸の内二丁目ビル 南側',-77,253,0,0.22);
+add('maru2North','丸の内二丁目ビル 北側',-86.5,116,2.825,0.187);
+add('maru2SE','丸の内二丁目ビル 三菱ビル側',-53.5,248.5,-0.739,0.239);
+add('maru2Parking','丸の内二丁目ビル 三菱ビルとの接続側',-61.3,126.3,-2.831,0.104);
+add('maru2SW','丸の内二丁目ビル 南西角',-113.4,249,0.988,0.202);
+add('mutbNE','三菱UFJ信託銀行本店 北東角',-1.72,-274.1,-2.314,0.318);
+add('mutbNorth','三菱UFJ信託銀行本店 北面',-33.5,-275.41,-2.45,0.211);
+add('mutbNW','三菱UFJ信託銀行本店 北西角',-88.2,-275.34,2.06,0.209);
+add('mutbPorch','三菱UFJ信託銀行本店 玄関',-1.42,-248.17,-1.994,0.222);
+add('mutbSouth','三菱UFJ信託銀行本店 南面',-57.8,-198.51,-0.163,0.284);
+add('taiseiSouth','大成大手町ビル 永代通り・玄関',55.3,-398,-0.62,0.245);
+add('centerLow','丸の内センタービル 低層棟',29.2,-366.1,2.19,0.39);
+add('stationM8','東京駅 M8 駅前広場',29.4,-143.45,3.14159,-0.14);
+add('stationM9','東京駅 M9 新丸ビル前',-6.53,-167.52,3.14159,-0.13);
+add('stationM10','東京駅 M10 丸の内オアゾ前',24.45,-195.44,3.14159,-0.095);
+add('stationM11','東京駅 M11 丸の内北口',59.1,-144,-1.5708,-0.145);
+add('glassNorth','新丸ビル前のガラス階段',-6.12,-175.29,2.942,0.095);
+add('stoneNorth','丸の内オアゾ前の石造上屋',19.14,-181.7,1.05,0.211);
+add('plazaGlass','丸の内北口の駅前広場',47.6,-177.82,3.11,0.079);
+add('shinCross','新丸ビル前から丸の内北口への横断歩道',-3.1,-148.91,1.48,-0.084);
+add('shinCrossNorth','丸の内北口交差点 日本工業倶楽部側',-5.65,-190.7,2.79,-0.067);
+add('kitteCross','KITTE前から丸の内南口への横断歩道',94.85,132.1,0.84,-0.074);
+add('maruCross','丸ビル南東角からKITTE側',-6.66,89.8,2.21,-0.067);
+add('shinArc','新丸ビル　東京駅側から北東角の曲面',-3.2,-168.07,-2.391,0.403);
+add('shinArcWide','新丸ビル　北東の大庇',-0.06,-175.85,-2.397,0.436);
+add('shinArcNear','新丸ビル　北東角から東京駅側の並び',-7.74,-165.06,-2.255,0.481);
+add('shinArcUnder','新丸ビル　北東角の天井',-10,-166.37,-1.92,0.345);
+add('shinArcEast','新丸ビル　東京駅側の庇',-9.63,-158.78,-2.858,0.367);
+add('shinRoofArc','丸の内ハウス　曲面の円卓',-14.86,-160.55,0.44,-0.21);
+views.shinRoofArc.eye=33.26;
+add('shinRoofSeats','丸の内ハウス　テラス席',-12.62,-163.21,2.876,-0.165);
+views.shinRoofSeats.eye=33.18;
+add('shinRoofOver','丸の内ハウス　植栽とベンチ',-9.55,-148.91,0.2,-0.69);
+views.shinRoofOver.eye=34.83;
+add('shinRoofView','丸の内ハウス　東京駅方面',-8.39,-145.57,2.036,-0.24);
+views.shinRoofView.eye=33.34;
+add('shinArcUp','新丸ビル　北東角見上げ',-1.31,-169.44,-2.174,0.858);
+add('shinArcPhoto','新丸ビル　大名小路から見上げ',-1.73,-167.34,-2.496,0.693);
+add('shinArcSky','新丸ビル　低層のカーブとタワー',0.14,-170.61,-2.417,0.995);
+add('towerNE','新丸ビル 北東角の二段の折れ',9.7,-173.9,-1.885,0.945);
+add('towerSE','新丸ビル 行幸通りから塔屋へ',41,-30,-0.768,0.716);
+add('towerFar','新丸ビル 駅前広場から',104,-12,-0.95,0.44);
+add('towerCore','新丸ビル 北側の塔屋',6.8,-180.5,-2.25,0.97);
 export const viewOrder=[
- 'yurakuchoEast','kotsuGarage','yurakuchoOverpass','otemonFoot','sankeiNorth','stationCloser','maruFacing','maruRoad','forestRoad',
+ 'shinArcSky','towerSE','shinRoofSeats','shinRoofView','shinArcUnder','towerFar',
+ 'stationM9','stationM10','stationM8','stationM11','shinCross','kitteCross','maruCross',
+ 'parkNortheast','parkBrickGarden','maru2SE','maru2Parking','taiseiClock','taiseiSouth','taiseiAtrium','centerAnnex','centerSouth','mutbNE','mutbNorth','gardenTower','gardenLobby',
+ 'eitai','eitaiGuide','eitaiWalk','oteSignal','oteCenter','oteC10','otemonSouth','otemonEast','oteMoat','oteGate','smbcMain',
+ 'smbcEast','smbcNorth','marutera','wadakuraKoji','mizuho','mizuhoSign','ginkoKaikan','ginkoSign','mutb','mutbCafe','mutbCourt',
+ 'shinFromClub','shinGarage','shinCorner','shinAvenue','skyOverhead','renren','byebye','kitteKabanNear','shinTokyoLobb','shinTokyoPilot','shinTokyoPapas','shinTokyoCafe',
+ 'yurakuRail','kotsuSquare','tib','yurakuchoEast','kotsuGarage','yurakuchoOverpass','otemonFoot','sankeiNorth','stationCloser','maruFacing','maruRoad','forestRoad',
  'maruNaka','mcNaka','mcNakaDoor','nykRolex','maruNorth','maruSide','shinEast','shinSouth','urban','tokioWorks',
- 'stationDoor','kitteSide','kitteEntry','jpMorgan',
+ 'oazo','oazoDoor','oazoGlass','stationNorthDoor','stationM12','stationCentralDoor','shinmaruEast','shinmaruWest','stationDoor','kitteSide','kitteEntry','kitteWatch','viron','pcm','hibiyaMain','hibiyaAcross','hibiyaNorth','hibiyaLobby','jpMorgan',
  'stationEnd','stationTrack','hatobus','tokiaRail','tokia11',
- 'maruWest','maruSouth','maruDown','maruStairs','forumSteps',
- 'club','station','maruNear','mcHibiya','mc231a','nykEntry','park','parkSouthEast','tokiaTower','mufg','brick','hanahiro','robuchon','garden','maru2','kaneko','tumi','walk','nakadori',
- 'meiji','garage','startup','escalator','lifthall','escalatorside','atrium','passage','express',
+ 'maruWest','maruSouth','maruDown','maruFlight','maruStairs','forumSteps',
+ 'club','station','maruNear','mcHibiya','mc231a','nykEntry','park','parkSouthEast','tokiaTower','tokiaGarden','tokiaBench','mufg','brick','hanahiro','robuchon','garden','maru2','kaneko','tumi','walk','nakadori',
+ 'meiji','garage','startup','escalator','lifthall','escalatorside','atrium','passage','atriumSouth','southLamp','southCourt','southChair','southGuide','southGlass','express',
  'niju3','niju1','cross3b','moatFront','villageWest','atriumReverse','forum','glassPlaza','hallEntrance','babasakiEast','kaikan','policeWest',
- 'otemachi','parkDoor','parkGarden','stream','hotoria','otemonDoor','lab','jaSouth','jaPair','keidanrenSouth','kdNE2','oneDoor','oneForest','oneTwin','finAtrium','finSouth','finNorth','finLobby','finAvenue','sankei','yomiuri','forest','fire','taxi','clubdoor'
+ 'otemachi','firstSquare','firstArc','firstSouth','parkSigns','parkPlaques','parkDoor','parkGarden','stream','hotoria','otemonDoor','lab','jaSouth','jaPair','keidanrenSouth','kdNE2','masakado','masakadoSteps','oneDoor','oneForest','oneTwin','finAtrium','finSouth','finNorth','finLobby','finAvenue','sankei','yomiuri','forest','fire','taxi','clubdoor'
 ];
 import {gridToGeo as geographic} from '../sim/survey.js';
 export {geographic};

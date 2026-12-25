@@ -1,3 +1,8 @@
+import {northExitFloor,northExits} from './sim/northExits.js';
+import {oteFloor,oteCamera,oteLanding} from './world/oteC10.js';
+import {northPaving} from './world/shinNorth.js';
+import {squareFloor} from './world/firstSquareLayout.js';
+import {masakadoFloor} from './world/masakado.js';
 import {CPU} from './render/cpu.js';
 import * as T from './lib/three.js';
 import {makePerson,gait} from './world/models.js';
@@ -12,24 +17,38 @@ import {realStreets,forestFloor} from './world/realStreets.js';
 import {floorButtons,maruMap} from './ui/maruMap.js';
 import {walkThrough,maruPose,maruLevel,maruFrame} from './sim/maruFrame.js';
 import {maruRooms} from './world/marucube.js';
-import {district as brickWay} from './world/southDistrict.js';
+import {beltAt,stationOffsets,gateZone,decks,run,northEnd} from './world/keiyoLayout.js';
+import {district as brickWay,stackStation} from './world/southDistrict.js';
 import {jr,art,fromSouth,toSouth,offset} from './world/southFrame.js';
-import {routeViews} from './world/brickWay.js';
+import {routeViews as parkViews} from './world/brickWay.js';
+import {parkBelt,parkRise,parkLanding,parkPier} from './world/parkCafe.js';
+import {oazoRooms,stackOazo} from './world/oazo.js';
+import {oazoViews} from './world/oazoLayout.js';
+import {railRoom} from './world/railHall.js';
+import {railViews,railName,railFloor} from './sim/rail.js';
+const routeViews={...parkViews,...oazoViews,...railViews};
 import {restoreYasuda,yasudaPosition} from './world/yasudaLink.js';
 import {keiyoRooms} from './world/keiyo.js';
 import {southRoom} from './world/southPassage.js';
 import {jrSouthRoom} from './world/jrSouth.js';
 import {domeRoom} from './world/southDome.js';
 import {tokyoRooms} from './world/tokyoMetro.js';
+import {kitteRooms} from './world/kitteFloors.js';
+import {shinmaruRooms} from './world/shinmaruRooms.js';
+import {stationRooms} from './world/stationRooms.js';
+import {m12StreetY,m12StreetBlocked} from './world/stationM12.js';
 import {streetLinks,passageLinks,streetReturn,nearbyLink} from './sim/links.js';
 import {interior,hoshinoyaFloor} from './world/interiors.js';
+import {streetWells,wellHeight} from './sim/streetWells.js';
 import {metroExits} from './world/nijubashi.js';
 import {concourse,disposeHall} from './world/underground.js';
 import {platform} from './world/chiyoda.js';
-import {roomStart,roomLimit,crossing,endId,b1Floor,actionAt,transfer,undergroundViews} from './sim/access.js';
+import {hibName,flights as hibFlights} from './sim/hibiya.js';
+import {stairsRise,roomStart,roomLimit,crossing,endId,b1Floor,actionAt,transfer,undergroundViews} from './sim/access.js';
 import {saves} from './data/progress.js';
 import {mapPosition,mapped} from './sim/undergroundAtlas.js';
 import {hasPlan,indoorMap} from './ui/indoorMap.js';
+import {inBrickPlan} from './ui/brickMap.js';
 import {drawMap,pickPoint} from './ui/realnav.js';
 import {soundscape} from './audio.js';
 import {walkCamera,lookDrag,stickVector} from './sim/walkCamera.js';
@@ -49,9 +68,10 @@ let low=false,detail=1;
 const buildings=[],obstacles=[];
 const block=(x,z,w,d)=>{const b={x,z,w:w/2,d:d/2};obstacles.push(b);if(w>4&&d>3)buildings.push(b)};
 const human={x:0,z:0,yaw:0,v:0,walk:0},actor=human;
+let terraceView=null;
 let mode=2,camYaw=0,camPitch=0,camDist=0,openingTilt=0,easeView=false,inspect=false;
 const chase=walkCamera(),tiltPref='otemachi.look.vertical';
-const levels={brickWay,...maruRooms,...keiyoRooms,...tokyoRooms,tokyoSouth:southRoom,southDome:domeRoom,jrSouth:jrSouthRoom};
+const levels={brickWay,...oazoRooms,...maruRooms,...keiyoRooms,...tokyoRooms,tokyoSouth:southRoom,southDome:domeRoom,jrSouth:jrSouthRoom,...kitteRooms,...shinmaruRooms,...stationRooms,tokyoOte:railRoom};
 let vertical=-1,pace=3.45,wide=1;
 const speeds=[2.24,3.45,5.6];
 const restoreChoice=(id,options,fallback)=>{
@@ -63,13 +83,15 @@ wide=restoreChoice('tokyo.fov',[0,1,2],wide);
 vertical=restoreChoice(tiltPref,[-1,0,1],-1);
 let clock=0,last=0,paused=false,muted=true,noticeUntil=0;
 const key=new Set(),joy={x:0,y:0,id:null},finger={id:null};
+let autoStairs=true,stairTilt=0;
+let stationLayer=null,oazoLayer=null;
 let outdoor=null,room=null,roomBlocks=[],atLimit=false;
 const places=Object.values(doors);
 const entrances={...doors,...Object.fromEntries(metroExits.map(p=>[p.id,{...p,metro:true}]))};
 const surfaceIds=Object.keys(entrances);
 entrances.nijuPlatform={...entrances.niju3,id:'nijuPlatform',platform:true};
 for(const [id,level] of Object.entries(levels)){
- const anchor=id==='brickWay'?{x:-42,z:277,yaw:-PI/2}:level===jrSouthRoom||level===domeRoom||level===southRoom?{x:122,z:99,yaw:PI/2}:keiyoRooms[id]?{x:111,z:438,yaw:0}:tokyoRooms[id]?{x:51,z:0,yaw:PI/2}:doors.maru;
+ const anchor=id==='kitte'?doors.kitte:level.anchor|| (kitteRooms[id]?doors.kitte:shinmaruRooms[id]?{x:-10,z:-102.1176,yaw:-PI/2}:stationRooms[id]?{x:123.38,z:-116.88,yaw:PI/2}:id==='brickWay'?{x:-42,z:277,yaw:-PI/2}:level===jrSouthRoom||level===domeRoom||level===southRoom?{x:122,z:99,yaw:PI/2}:keiyoRooms[id]?{x:111,z:438,yaw:0}:tokyoRooms[id]?{x:51,z:0,yaw:PI/2}:doors.maru);
  entrances[id]={...anchor,id,label:level.label,level}
 }
 // Keep the B2 address space for old bookmarks, station arrivals, and saved
@@ -88,9 +110,11 @@ const allDoors=surfaceIds.map(id=>entrances[id]);
 function registeredPose(){
  return room&&maruPose(room.id,actor,camYaw,footY(actor.x,actor.z))
 }
-const nearbyDoor=()=>!room&&allDoors.find(p=>distance(actor,p)<(p.metro?3.65:p.id==='maru'?5.1:4.4));
+const nearbyDoor=()=>!room&&allDoors.find(p=>distance(actor,p)<(p.metro?3.65:p.id==='maru'?5.1:p.id==='kitte'?1.75:4.4));
 const outdoorsAt=()=>room?.metro?entrances[endId(actor.z)]:room;
-const b1Links=[...passageLinks,{x:222.8,z:-288,yaw:PI/2,width:5.8,to:'tokyoB1',arrive:[-8,-18,PI],label:'東京駅・丸ノ内線へ'}];
+const b1Links=[...passageLinks,
+ {x:0,z:-399.2,yaw:0,width:5.9,to:'tokyoOte',arrive:[-209,-124,0],label:'三田線 大手町駅・東西線方面'},
+ {x:222.8,z:-288,yaw:PI/2,width:5.8,to:'tokyoB1',arrive:[-8,-18,PI],label:'東京駅・丸ノ内線へ'}];
 const maruViews={
  maruCube:['丸ビル 1F 吹き抜け',-8.2,-8.45,PI],
  maruBeams:['ビームス ハウスと階段',0,-4.5,1.98],
@@ -108,24 +132,59 @@ const linksHere=()=>!room?streetLinks:room.level?.links||(room.metro&&!room.plat
 // Do not offer the escalator behind the player as the next destination.
 function manualLink(){
  const link=nearbyLink(linksHere(),actor);
+ if(link?.keiyo||link?.oazo)return null;
  if(link&&['brickWay','yasudaB2','keiyoGate'].some(id=>room?.id===id||link.to===id)&&cos(link.yaw-camYaw)<-.1)return null;
  return link&&(link.joint||room&&Object.hasOwn(maruRooms,room.id))&&cos(camYaw-link.yaw)<.22?null:link
 }
 const coords=([x,z,yaw])=>({x,z,yaw});
 function followLink(link,walking=false){
  const {to,arrive}=link;
- const preserveLanding=arrive&&['brickWay','yasudaB2','keiyoGate','tokyoSouth'].some(id=>room?.id===id||to===id);
+ // Switch only the collision mask at mid-flight, without teleporting to the
+ // centre of a stair, resetting input/zoom or disposing adjacent geometry.
+ if(link.oazo){
+  const axis=Math.abs(sin(link.yaw))>.5?'x':'z';
+  human[axis]=link[axis]+.034*(axis==='x'?sin(link.yaw):-cos(link.yaw));
+  room=entrances[to];roomBlocks=oazoLayer(to);
+  if(renderer instanceof CPU){scene.remove(person);renderer.recapture(scene);scene.add(person)}
+  updateCamera(0,true);setLink(shareHash().slice(1));return
+ }
+ if(link.keiyo){
+  const next=to==='keiyoGate'?'brickWay':to;
+  human.x=link.x+stationOffsets[room.id][0]-stationOffsets[next][0]+.034*sin(link.yaw);
+  room=entrances[next];roomBlocks=stationLayer(next);
+  if(renderer instanceof CPU){
+   scene.remove(person);renderer.recapture(scene);scene.add(person)
+  }
+  updateCamera(0,true);setLink(shareHash().slice(1));
+  return
+ }
+ const stair=link.kind==='outside-stairs',look=camPitch,opening=openingTilt,tilt=stairTilt,auto=autoStairs;
+ const preserveLanding=arrive&&['tokyoOte','brickWay','yasudaB2','keiyoGate','tokyoSouth','kitteB1','shinmaru','shinmaruB1','stationNorth','stationCentral','stationNorthB1','stationConcourse'].some(id=>room?.id===id||to===id);
  const returning=streetReturn(to);
  if(returning){
   if(walking&&link.joint){
    const p=walkThrough(link,actor,camYaw);
    if(!streetBlocked(p.x,p.z,.278))Object.assign(returning,p,{yaw:p.yaw-PI})
   }
-  leave(returning);setLink(returning.id);return
+  leave(returning);
+  if(stair&&walking){camPitch=look;openingTilt=opening;stairTilt=tilt;autoStairs=auto}
+  setLink(returning.id);return
  }
  const next=to==='maruB1'||to==='niju7'?'niju3':to;
  const target=walking&&link.joint?walkThrough(link,actor,camYaw):arrive?coords(arrive):null;
+ // Keep the selected IC lane when crossing in either direction.
+ if(target&&link.manual&&(room?.id==='stationCentral'||to==='stationCentral')){
+  const relative=actor.z-link.z;
+  target.z+=1.24*(1+Math.round(relative/1.24))
+ }
+ if(target&&((room?.id==='southDome'&&to==='jrSouth')||(room?.id==='jrSouth'&&to==='southDome'))){
+  target.z=1.26*Math.max(-2,Math.min(2,Math.round(actor.z/1.26)))
+ }
  enter(entrances[next],target);
+ if(stair){
+  camPitch=walking?look:0;openingTilt=walking?opening:0;
+  stairTilt=walking?tilt:.48;autoStairs=walking?auto:true;easeView=true
+ }
  if(link.joint?.startsWith('cube-')&&next==='maruF2')cue('2F　踊り場で左へ曲がると3Fです',3);
  if(link.joint?.startsWith('turn-')&&next==='maruF2')cue('2F　踊り場で右へ曲がると1Fです',3);
  setLink(preserveLanding?shareHash().slice(1):to==='maru'||to==='kitte'?to+'-lobby':to)
@@ -158,7 +217,7 @@ function snapshot(){
 }
 function restore(s){
  if(!s||!s.walk||s.room&&!Object.hasOwn(entrances,s.room))throw Error();
- if(s.room){enter(entrances[s.room],s.walk);if(s.version===2)camPitch=-s.elevation;updateCamera(0,true);return}
+ if(s.room){enter(entrances[s.room],s.walk,s.version===2?s.elevation:null);return}
  // Earlier versions stored a car and a separate pedestrian position. Restore
  // the nearest walkable point for old driving snapshots without deleting them.
  const p=s.driving?sidewalkNear(s.car,streetBlocked):s.walk;
@@ -171,9 +230,9 @@ function releaseHall(){
  scene.remove(person);
  disposeHall(scene);
  scene=outdoor.scene;renderer=outdoor.renderer;outdoor=null;
- room=null;roomBlocks=[]
+ room=null;roomBlocks=[];stationLayer=null;oazoLayer=null
 }
-function enter(place,position=null){
+function enter(place,position=null,elevation=null){
  if(Object.hasOwn(offset,place.id)){
   position=toSouth(place.id,position||coords(place.level.start));
   place=entrances.brickWay
@@ -189,7 +248,11 @@ function enter(place,position=null){
   hall.add(new T.HemisphereLight(0xfff9f0,0xe6d4c1,2.08));
   const keyLight=new T.DirectionalLight(0xffefd5,1.68);keyLight.position.set(3,12,6);hall.add(keyLight);
   const record=(x,z,w,d)=>roomBlocks.push({x,z,w:w/2,d:d/2});
-  if(place.level)place.level.build(hall,record);else if(place.platform)platform(hall,record);else if(place.metro)concourse(hall,record);else interior(hall,record,place.id);
+  if(Object.hasOwn(oazoRooms,place.id)){
+   oazoLayer=stackOazo(hall);roomBlocks=oazoLayer(place.id)
+  }else if(Object.hasOwn(stationOffsets,place.id)){
+   stationLayer=stackStation(hall);roomBlocks=stationLayer(place.id)
+  }else if(place.level)place.level.build(hall,record);else if(place.platform)platform(hall,record);else if(place.metro)concourse(hall,record);else interior(hall,record,place.id);
   outdoor={scene,renderer};scene=hall;room=place;
   if(renderer instanceof CPU){renderer=new CPU(canvas,540000);renderer.capture(scene);onResize()}
   scene.add(person);
@@ -199,6 +262,28 @@ function enter(place,position=null){
  // A legacy save can coincide with one of the relocated B1 columns.
  // Recover on the same side of the same aisle, never at a distant station.
  if(isBlocked(human.x,human.z,.278)){
+  // v34 positions in the removed northbound shaft return to the same B1 corner.
+  if(place.id==='brickWay'&&abs(human.x+56.02)<=1.76&&human.z>=-42.4&&human.z<=-31){
+   human.x=-55.6;human.z=-28.36
+  }
+  // Newly modelled lounge column. Return to its JR-facing side.
+  if(place.id==='brickWay'&&Math.hypot(human.x-parkPier[0],human.z-parkPier[1])<1.45){
+   human.x=-55.7;human.z=parkPier[1]
+  }
+  if(place.metro&&!place.platform&&human.z>=330){
+   // Old east link was 150 m long. Recover old saves by the same entrance.
+   if(human.x>10&&human.x<=150&&abs(human.z-336)<=3.2){
+    human.x=4+4*human.x/150;human.z=336
+   }else if(human.z<=352&&abs(human.x)<=3.25)human.x=0
+  }
+  // Bookmarks in the former B2 alcove can now land on a table.
+  // Keep the same frontage and move towards its public aisle.
+  const b2=place.id==='brickWay'&&yasudaPosition(human);
+  if(b2&&b2.z< -2){
+   const z=human.z;
+   for(let i=1;i<=Math.ceil(-b2.z*10)&&isBlocked(human.x,human.z,.278);i++)
+    human.z=z+min(i*.1,-b2.z)
+  }
   if(maruLevel(place.id,human.x,human.z)==='maruB1'&&human.x<=175){
    human.x=Math.min(174.3,human.x);
    const z=human.z;
@@ -207,9 +292,13 @@ function enter(place,position=null){
   }
   if(isBlocked(human.x,human.z,.278))Object.assign(human,start)
  }
- openingTilt=0;inspect=false;camYaw=human.yaw;mode=2;
+ autoStairs=true;stairTilt=0;openingTilt=0;inspect=false;camYaw=human.yaw;mode=2;
  camPitch=place.id==='maru3' ? .45 : (place.metro||place.level&&place.id!=='maru') ? .02 : vertical?(place.id==='kitte'?-.26:-.12):-.052;
+ if(Number.isFinite(elevation))camPitch=-elevation;
  clearUI();updateCamera(0,true);updateUI()
+ // Resizing the CPU canvas clears the previous view. Paint the first indoor view
+ // in the same frame, even if the browser throttles animation callbacks.
+ if(renderer instanceof CPU)drawWalk()
 }
 function leave(override){
  if(!room)return;
@@ -220,7 +309,7 @@ function leave(override){
 function atSurfaceDoor(p){
  life.clear(p.x,p.z);
  Object.assign(human,{x:p.x,z:p.z,yaw:p.yaw+PI,v:0});
- mode=2;camYaw=human.yaw;camPitch=0;openingTilt=0;inspect=false;
+ autoStairs=true;stairTilt=0;mode=2;camYaw=human.yaw;camPitch=0;openingTilt=0;inspect=false;
  clearUI();onResize();updateCamera(0,true);updateUI()
 }
 
@@ -254,14 +343,14 @@ async function init(){
  // or city textures until the first real trip out to the street.
  const [id,part]=location.hash.slice(1).split('-');
  const direct=Object.hasOwn(routeViews,id)||Object.hasOwn(maruViews,id)||Object.hasOwn(undergroundViews,id)
-  ||(id!=='maru'&&Object.hasOwn(levels,id))||(part==='lobby'&&Object.hasOwn(entrances,id))
+  ||(!['maru','kitte'].includes(id)&&Object.hasOwn(levels,id))||(part==='lobby'&&Object.hasOwn(entrances,id))
   ||location.hash.startsWith('#in/');
  if(!direct)await buildCity();
  onResize();controls();saves($,snapshot,restore);
  viewFromLink();
  if(!streetLoading){
   if(!room)life.update(0,0,actor);
-  updateCamera(.01,true);updateUI();renderer.render(scene,camera);
+  updateCamera(.01,true);updateUI();drawWalk();
   $('loading').hidden=true
  }
  requestAnimationFrame(frame)
@@ -271,7 +360,7 @@ async function buildCity(){
  const root=new T.Group();realCity(root,block,low);root.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transparent;o.receiveShadow=true}});scene.add(root);
  await loading('東京駅と皇居のお濠を描画中');
  landmarks(scene,block,true);
- streets=avenue(scene,block,low,realStreets);
+ streets=avenue(scene,block,low,realStreets,obstacles);
  if(renderer instanceof CPU){await loading('端末用の描画データを準備中');renderer.capture(scene)}
  villageDoor=villageMotion(scene);
  await loading('車と歩行者を配置中');
@@ -314,8 +403,28 @@ function clearUI(){
  sound.pause(false);last=performance.now();resetControls();
  if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
 }
-const currentView=()=>Object.values(views).filter(v=>distance(actor,v)<(v.id==='club'?12:6.8)).sort((a,b)=>distance(actor,a)-distance(actor,b))[0];
+// At the starting point the club and Shin-Maru share the same pavement.
+// Resolve equidistant views by gaze, including after a free turn or URL load.
+const outdoorViews=Object.values(views);
+function currentView(){
+ let pick,nearest=Infinity;
+ for(const v of outdoorViews){
+  const d=distance(actor,v);
+  if(d>=(v.id==='club'?12:6.8))continue;
+  if(d<nearest||d===nearest&&cos(camYaw-v.yaw)>cos(camYaw-pick.yaw)){
+   pick=v;nearest=d
+  }
+ }
+ return pick
+}
 function locationName(){
+ if(room?.id==='tokyoOte')return railName(actor.x,actor.z);
+ if(!room&&oteFloor(actor.x,actor.z)!==null)return '大手町駅 C10　永代通り';
+ if(!room&&town.firstFloor(actor.x,actor.z)!==null){
+  if(actor.z<658)return '日比谷ファースト 北口';
+  if(actor.z>710)return '日比谷ファースト 南口';
+  return abs(actor.z-684)<6.7?'日比谷ファースト オフィス入口':'日比谷ファースト 1F 貫通通路'
+ }
  if(room?.id==='maru'){
   if(actor.x>=18)return '丸ビル 1F オフィスホール';
   if(actor.z>=12)return actor.z<31?'丸ビル 1F 館内通路':'丸ビル 1F 東京駅側';
@@ -324,9 +433,11 @@ function locationName(){
  if(room?.id==='maruF2'&&actor.z>=12)return '丸ビル 2F ショップ';
  if(room?.id==='brickWay'){
   const {id,point}=fromSouth(actor);
-  if(id==='keiyoGate')return point.z<=-14.8?'11　東京ビル方面　B1':point.z< -8?'11　東京ビル TOKIA方面':point.z>=8?'4　国際フォーラム方面':point.x>jr.gate?'京葉線　改札内':'京葉地下丸の内口　B2';
+  if(id==='keiyoGate')return gateZone(point.x,point.z);
+  if(id==='tokyoSouth'&&point.z>123)return '京葉アートロード　突き当たり';
   if(id==='tokyoSouth')return abs(point.z-art.door)<6.3?'12番 丸の内パークビル':point.z>63.6?'大名小路　地下通路':southRoom.label;
   const b2=yasudaPosition(actor);
+  if(b2&&b2.x< -30.5&&b2.x> -63.8&&b2.z< -3.14)return '明治安田 B2　丸の内 FOOD HALL';
   if(b2)return b2.x> -3.2?'ブリックスクエア　B2連絡口':b2.x> -20.78?'仲通り 地下連絡口':entrances.yasudaB2.label;
   if(actor.z>3){
    if(actor.x<=-157)return 'B5　日比谷通り連絡口';
@@ -338,10 +449,20 @@ function locationName(){
   }
   if(actor.z>=-3)return '馬場先通り 地下通路';
   if(actor.x> -34)return '出口12　パークビル方面';
-  if(actor.z<=-31)return 'ブリックスクエア　B1・B2';
+  if(parkLanding(actor.x,actor.z))return '一号館広場側　1F踊り場';
+  if(parkRise(actor.x,actor.z)!==undefined)return '一号館広場側　エスカレーター';
+  if(actor.x< -80&&actor.z<=-31)return 'ブリックスクエア　B1・B2';
   if(actor.x< -87&&actor.z> -14)return '新東京ビル・丸の内二重橋ビル方面';
   return '丸の内ブリックスクエア B1'
  }
+ if(oazoLayer){
+  const n=room.level.n;
+  if(!n)return actor.z>0?'東京駅・オアゾ　地下連絡通路':room.label;
+  if(actor.x>=10)return '丸善 丸の内本店　'+n+'F';
+  if(n===1)return actor.z< -46?'丸の内オアゾ　〇〇広場':room.label;
+  return '丸の内オアゾ　'+(actor.x> -1.5?'空中通路':'吹き抜け')+' '+n+'F'
+ }
+ if(room?.id==='keiyoB4')return '京葉線　'+(human.z>0?'1・2':'3・4')+'番線 B4';
  if(room?.level)return room.label;
  if(room?.platform)return '千代田線　二重橋前駅 B2';
  if(room?.metro){
@@ -349,10 +470,8 @@ function locationName(){
    if(actor.x>3.25)return actor.x<10?'二重橋前駅　7番階段':'行幸地下通路';
    return actor.z< -304?'大手町駅　三田線方面':'二重橋前駅　7番・大手町方面'
   }
-  if(actor.z>50){
-   if(actor.x>3.25)return actor.x>105?'有楽町駅　日比谷方面改札':'日比谷・有楽町 連絡通路';
-   return actor.z>276?'日比谷駅　三田線方面':'二重橋前・日比谷 地下通路'
-  }
+  if(actor.z>276)return hibName(actor.x,actor.z);
+  if(actor.z>50)return '二重橋前・日比谷 地下通路';
   if(actor.x>=131)return '丸ビル　B1';
   if(actor.x>105)return '丸の内仲通り 地下連絡通路';
   if(actor.x>=95&&actor.x<=105)return 'ジャックポット 丸の内';
@@ -375,7 +494,7 @@ function menuMap(plan){
  const current=registeredPose(),overview=current?.level==='maruB1'&&planZoom!==0;
  const zoom=$('mapZoom');
  zoom.hidden=!plan||!mapped(place?.id);
- zoom.textContent=current?(overview?'丸ビルの案内図':'地下全体を見る'):['周辺を拡大','地下全体を見る','標準に戻す'][planZoom];
+ zoom.textContent=current?(overview?'丸ビルの案内図':'地下全体を見る'):[inBrickPlan(place?.id,point.x,point.z)?'周辺の通路を見る':'周辺を拡大','地下全体を見る','標準に戻す'][planZoom];
  floorButtons($('floorSelect'),plan&&!overview&&current,level=>maruMap(canvas,current,level));
  if(plan&&current&&!overview)maruMap(canvas,current);
  else if(plan)indoorMap(canvas,place,point,camYaw,planZoom);
@@ -391,16 +510,29 @@ function showMenu(){
  $('copyurl').hidden=$('feedback').hidden=true;
  const p=localAddress().place||view(),{lat,lon}=geographic(p.x,p.z);
  const floorInfo={
-  keiyoGate:'改札を出て左は4番・国際フォーラム、右に回り込むと11番・東京ビル方面。パークビルへは正面の通路を進み、大名小路で右折し、左手の12番へ。',
-  tokyoSouth:'京葉線から丸の内南口へ向かう途中、左手の赤レンガの入口が丸の内パークビルの12番です。',
-  brickWay:actor.z>3&&actor.x<=-123?'新東京ビル側から店の先を右へ。EVの手前で左に下りるとB5。地下通路に出て右は二重橋前、左は日比谷方面です。':
+  oazoB1:'東京駅から地下を北へ。案内板手前の左にあるエスカレーターでアトリウムへ。大手町駅側の接続は未再現です。',
+  oazo1:'東京駅側から見て、右が丸善、正面奥が〇〇広場。上階では空中通路を渡って書店に入れます。',
+  keiyoGate:'丸の内口の改札を正面に見て右は国際フォーラムと八重洲口、左は東京ビルと3番方面。左右の通路は改札外です。1〜3番出口の地上接続は未再現です。',
+  keiyoB3:'改札内の中間階。中央はB2改札階、両脇はB4ホームへ。エスカレーターは緑のランプ側から乗ると自動で進みます。',
+  keiyoB4:'ホームの階段とエスカレーターでB3へ。中間階で反対側のホームへ渡れます。',
+  tokyoSouth:'丸の内地下南口から京葉線方面へ。途中のKITTE B1連絡口と赤レンガのパークビル12番へ進めます。',
+  kitte:'1F アトリウム・店舗通路。地下階からJR方面へ接続します。',
+  kitteB1:'JR東京駅側の連絡口と1Fへの昇降設備。正確な寸法は未測量です。',
+  shinmaru:'東西の地上入口を結ぶ1F通路。B1への昇降設備へ歩けます。',
+  shinmaruB1:'東京駅地下・行幸地下通路に接続。通路の距離は概略です。',
+  stationNorthB1:'丸の内地下北口方面。M8〜M11は新丸ビル・駅前広場・オアゾ前の地上へ。M12の手前からオアゾへ。東はJR丸の内地下北口・東西線大手町駅方面。',
+  tokyoOte:'改札外を歩けます。地下の床はPLATEAUを加工。大手町タワー内の接続、改札位置や内装は推定です。',
+  stationConcourse:'JR改札内の北・中央・南口連絡通路。乗車、料金処理は再現対象外。',
+  brickWay:parkRise(actor.x,actor.z)!==undefined?'一号館広場側は1F踊り場までです。上で隣の列に移ると地下に戻れます。':
+   actor.z< -3&&actor.z>=-10.5&&abs(actor.x-art.x)<art.half?'アートロードから来ると左が京葉線。右折すると次の分岐で右がパークビル、左が新東京ビル・丸の内二重橋ビル方面です。':
+   actor.z>3&&actor.x<=-123?'新東京ビル側から店の先を右へ。EVの手前で左に下りるとB5。地下通路に出て右は二重橋前、左は日比谷方面です。':
    actor.z>3&&actor.x<=-93?'新東京ビルから仲通りの下をくぐると丸の内二重橋ビルの地下1階です。':
    actor.z>3?'新東京ビルで右折し、エレベーター脇の階段を下り、仲通りの下をくぐって丸の内二重橋ビルへ。':
    actor.z>=-3&&actor.x> -27?'京葉線から西へ進み、12番・丸の内地下南口方面は右へ。直進すると別館と新東京ビルの分岐です。':
-   actor.z>=-3&&actor.x> -87?'京葉地下丸の内口から進んで右はパークビル、左は新東京ビル経由で丸の内二重橋ビルへ。':
+   actor.z>=-3?'京葉線を背に進むと突き当たりの右がパークビル、左が新東京ビルです。丸の内二重橋ビルへは左へ進み、新東京ビル側で右折します。':
    actor.z>=-14?'パークビルから下りて直進すると新東京ビル、左折すると京葉地下丸の内口です。':
    actor.x< -87?'明治安田側から見て左は出口12経由で京葉線へ。正面の下りは新東京ビル経由で丸の内二重橋ビルへ。':'12番からスターバックスを右手に見て左、すぐ右へ。ローソンを過ぎ、まんてん鮨の角を右に進むとB2への下りです。',
-  yasudaB2:'下りたら左へ。仲通りの下を通り、明治安田生命ビルへ。フードホールの向かいが低層用エレベーター、奥が二重橋前駅です。',
+  yasudaB2:'仲通りの下を通って明治安田へ。右に丸亀製麺、相馬庵、丸の内 FOOD HALLの順に並び、奥で二重橋前駅につながります。',
   maru:'ビームス ハウス横の階段はB1・B2へ。奥の店舗沿いにもエスカレーターがあります。',
   maruF2:'吹き抜け側は踊り場で横に曲がり、3Fへ。奥の店舗沿いでも乗り継げます。',
   maru3:'吹き抜けの回廊と奥の店舗側から2Fへ下りられます。',
@@ -426,12 +558,13 @@ function showMenu(){
  }
  const point=location.hash.slice(1);
  const selected=room&&Object.hasOwn(routeViews,point)?point:room?.id==='maru'&&Object.hasOwn(maruViews,location.hash.slice(1))?location.hash.slice(1):room?.level?p.id:room&&Object.hasOwn(undergroundViews,location.hash.slice(1))?location.hash.slice(1):outdoorsAt()?.id||currentView()?.id;
- for(const b of document.querySelectorAll('.grid button'))b.setAttribute('aria-current',String(b.id===selected));
+ for(const b of document.querySelectorAll('.grid button'))b.setAttribute('aria-current',String(b.id===selected||b.id==='nav-'+selected));
  planZoom=0;menuMap(hasPlan(room))
 }
 function visit(p){
  if(!life){loadStreet(()=>visit(p));return}
  if(room)leave();
+ terraceView=p.eye>20?p:null;
  villageDoor.update(p,null,0,true);
  if(streetBlocked(p.x,p.z,.278)){
   const near=sidewalkNear(p,streetBlocked);
@@ -439,9 +572,10 @@ function visit(p){
  }
  Object.assign(actor,{x:p.x,z:p.z,yaw:p.yaw,v:0,walk:0});
  life.clear(p.x,p.z);gait(person,0,0,0,0);clearUI();
- mode=2;camYaw=p.yaw;camPitch=0;openingTilt=p.elevation||0;easeView=false;
+ autoStairs=true;stairTilt=0;mode=2;camYaw=p.yaw;camPitch=0;openingTilt=p.elevation||0;easeView=false;
  inspect=p.id==='person';if(inspect){mode=0;camYaw+=PI+.205}
- updateCamera(0,true);updateUI()
+ updateCamera(0,true);updateUI();
+ if(terraceView)cue("7階テラスの眺め　移動すると地上に戻ります",4)
 }
 function go(id,lobby=false){
  if(lobby&&Object.hasOwn(entrances,id))enter(entrances[id]);
@@ -454,6 +588,7 @@ function undergroundSpot(id){
 }
 // Share a recognisable turn or an entrance with the floor and viewing angle.
 function shareHash(){
+ if(terraceView&&!room)return "#"+terraceView.id;
  if(!room)return viewHash(view());
  const {place,point:{x,z}}=localAddress(),{yaw,elevation}=view();
  return '#in/'+place.id+'/'+[x,z,yaw,elevation].map((n,i)=>n.toFixed(i<2?2:4)).join('/')
@@ -474,10 +609,10 @@ function viewFromLink(){
  if(p)visit(p);
  else if(Object.hasOwn(routeViews,id)){
   const [dest,x,z,yaw,elevation=0]=routeViews[id];
-  enter(entrances[dest],{x,z,yaw});camPitch=-elevation;updateCamera(0,true)
+  enter(entrances[dest],{x,z,yaw},elevation)
  }
  else if(Object.hasOwn(maruViews,id))maruSpot(id);
- else if(Object.hasOwn(levels,id)&&id!=='maru')enter(entrances[id]);
+ else if(Object.hasOwn(levels,id)&&!['maru','kitte'].includes(id))enter(entrances[id]);
  else if(Object.hasOwn(undergroundViews,id))undergroundSpot(id);
  else if(Object.hasOwn(entrances,id)&&part==='lobby')enter(entrances[id]);
  else visit(Object.hasOwn(views,id)?views[id]:views.club);
@@ -485,21 +620,36 @@ function viewFromLink(){
 }
 function controls(){
  for(const [id,label] of Object.entries({
-  keiyoFront:'京葉地下丸の内口 正面',keiyoOut:'改札を出て歩く',parkTurn:'12番 パークビル入口',
-  parkB1:'スターバックス前',parkLawson:'ローソン前',parkDown:'明治安田への下り',yasudaB2:'B2 左折・仲通り地下連絡口',yasudaDoor:'明治安田生命ビル B2',
-  parkFork:'二重橋ビルへの下り',babasaki:'馬場先通りの分岐',shinTokyo:'新東京ビル B1',nijuLink:'仲通りの階段',nijuSquare:'丸の内二重橋ビル B1',nijuLift:'二重橋ビル EV前',nijuB5:'B5への下り',artRoad:'大名小路の分岐',tokiaLink:'東京ビル 11番方面'
+  oazoDoor:'東京駅側の正面',oazoHall:'1F　アトリウム',maruzenGate:'丸善　正面入口',maruzenMain:'1F　メイン通路',
+  maruzenBooks:'1F　書棚の間',maruzenEhons:'2F　EHONS',maruzenLounge:'3F　窓辺のラウンジ',maruzenGallery:'4F　ギャラリー',
+  oazoBridge:'3F　空中通路',oazoSquare:'〇〇広場',oazoLink:'B1　地下入口',oazoNorth:'東京駅から地下へ'
+ })){
+  const b=document.createElement('button');b.id='nav-'+id;b.textContent=label;
+  b.onclick=()=>{setLink(id);viewFromLink()};$('oazoRoute').append(b)
+ }
+ for(const [id,label] of Object.entries({
+  keiyoFront:'京葉地下丸の内口 正面',keiyoLeft:'改札外　3番方面',keiyoRight:'改札外　八重洲口方面',keiyoYaesu:'京葉地下八重洲口',keiyoMezz:'B3　1・2番線の階段脇',keiyoUp:'B3　改札階への上り',keiyoForum:'国際フォーラム前',keiyoArch:'丸の内方面の自由通路',keiyoIsland:'B4　1・2番線',keiyoOut:'改札を出て歩く',parkTurn:'12番 パークビル入口',
+  parkB1:'パークビル B1',parkSuage:'Suage　丸柱の角',parkCoffee:'スターバックス前',parkPillar:'光の帯の円柱',parkBench:'曲線ベンチの前',parkGallery:'斜めの店先',parkUp:'一号館広場への上り',parkUpper:'1F 踊り場',parkLawson:'ローソン前',parkOsio:'o/sio',parkShimizu:'豚専門 清水',parkFish:'魚料理 渋谷 吉成本店',
+  parkDining:'ブリックスクエア 店舗通路',parkAkira:'焼鶏 あきら',parkTen:'焼肉 天 がむしゃら',parkSugimoto:'らぁ麺 すぎ本',
+  yasudaFood:'丸の内 FOOD HALL',yasudaCrisp:'CRISP SALAD WORKS',yasudaMarugame:'相馬庵・丸亀製麺',
+  parkDown:'明治安田への下り',yasudaB2:'B2 左折・仲通り地下連絡口',yasudaDoor:'明治安田生命ビル B2',
+  parkFork:'二重橋ビルへの下り',babasaki:'馬場先通りの分岐',shinTokyo:'新東京ビル B1',nijuLink:'仲通りの階段',nijuSquare:'丸の内二重橋ビル B1',nijuLift:'二重橋ビル EV前',nijuB5:'B5への下り',artRoad:'大名小路の分岐',artReturn:'京葉線への突き当たり',artWest:'右折して新東京ビル方面',parkSplit:'パークビルと新東京ビルの分岐',tokiaLink:'東京ビル 11番方面'
  })){
   const button=document.createElement('button');button.id=id;button.textContent=label;
   button.onclick=()=>{setLink(id);viewFromLink()};
-  $('parkRoute').append(button)
+  $(/^(park|yasuda)/.test(id)?'diningRoute':'parkRoute').append(button)
  }
  for(const [id,[label]] of Object.entries(maruViews)){
   const button=document.createElement('button');button.id=id;button.textContent=label;
   button.onclick=()=>{maruSpot(id);setLink(id)};
   $('rail').append(button)
  }
+ for(const [id,[,x,z]] of Object.entries(railViews)){
+  const button=document.createElement('button');button.id=id;button.textContent=id==='oteMitaExit'?'大手町方面改札からドトールを見る':railName(x,z);
+  button.onclick=()=>{setLink(id);viewFromLink()};$('oteRoute').append(button)
+ }
  for(const [id,level] of Object.entries(levels)){
-  if(id==='maru'||id==='brickWay')continue;
+  if(oazoRooms[id]||id==='maru'||id==='brickWay'||id==='kitte')continue;
   const button=document.createElement('button');button.id=id;button.textContent=level.label;
   button.onclick=()=>{enter(entrances[id]);setLink(id)};
   $('rail').append(button)
@@ -549,7 +699,7 @@ function controls(){
    if(e.code==='KeyF'||e.code==='Enter')portal();
    if(e.code==='KeyM')setSound(muted);
    if(e.code==='KeyC')changeView();
-   if(e.code==='KeyH'){camPitch=openingTilt=0}
+   if(e.code==='KeyH'){autoStairs=false;stairTilt=camPitch=openingTilt=0}
   }
   if(!e.repeat)key.add(e.code)
  });
@@ -594,6 +744,7 @@ function controls(){
  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{if(finger.id===e.pointerId)finger.id=null};
 }
 function tiltBy(angle){
+ if(stairTilt){camPitch+=stairTilt;stairTilt=0;autoStairs=false}
  camPitch=clamp(camPitch-openingTilt+angle,mode===2?-1.29:-.72,mode===2?1.26:.72);
  openingTilt=0
 }
@@ -606,7 +757,7 @@ function isBlocked(x,z,r){
  return (room.level?!room.level.contains(x,z,r):roomLimit(room.metro,x,z,r,room.platform))||roomBlocks.some(b=>abs(x-b.x)<b.w+r&&abs(z-b.z)<b.d+r)
 }
 function streetBlocked(x,z,r){
-  if(villageDoor?.blocked(x,z,r)||town.outside(x,z,r)||town.inside(x,z,r))return true;
+  if(m12StreetBlocked(x,z,r)||villageDoor?.blocked(x,z,r)||town.outside(x,z,r)||town.inside(x,z,r))return true;
 
  for(const b of obstacles)if(abs(x-b.x)<b.w+r&&abs(z-b.z)<b.d+r)return true;
  return false
@@ -651,6 +802,15 @@ function walk(dt){
   if(!hit(nx,human.z))human.x=nx;
   if(!hit(human.x,nz))human.z=nz;
  }
+ // Keep carrying the player when they release the controls on an escalator.
+ const dx=(room?.id==='brickWay'&&parkBelt(human.x,human.z))||(stationLayer&&beltAt(room.id,human.x,human.z));
+ const ride=oazoLayer?room.level.belt(human.x,human.z):dx?[dx,0]:null;
+ if(ride){
+  const x=human.x+ride[0]*dt,z=human.z+ride[1]*dt;
+  const seam=nearbyLink(linksHere(),human,{x,z});
+  if(seam?.keiyo||seam?.oazo){passDoor(seam);return}
+  if(!isBlocked(x,z,.278)){human.x=x;human.z=z}
+ }
  human.walk+=dt*min(14,human.v*3.3);
  gait(person,human.walk,min(1,human.v*.5),0,human.v);sound.update(human.v,!!room)
 }
@@ -658,6 +818,14 @@ function footY(x,z){
  if(room?.id==='hoshinoya')return hoshinoyaFloor(x,z);
  if(room?.level)return room.level.floor?.(x,z)??0;
  if(room)return room.metro&&!room.platform?b1Floor(x,z):0;
+ const northY=northExitFloor(x,z);if(northY!==null)return northY;
+ const m12Y=m12StreetY(x,z);if(m12Y!==null)return m12Y;
+ const oteY=oteFloor(x,z);if(oteY!==null)return oteY;
+ const firstY=town.firstFloor(x,z);if(firstY!==null)return firstY;
+ const plaza=squareFloor(x,z);if(plaza!==null)return plaza;
+ if(northPaving(x,z))return .1565;
+ if(z>261.2&&z<285.1&&x>=141.12-.05395*(z-251.55)&&x<146)return .152;
+ const court=masakadoFloor(x,z);if(court!==null)return court;
  if(onRoad(x,z,9.58))return .014;
  if(z>253.36&&z<371.2&&((x>-166.55&&x< -157.04)||(x>-206.26&&x< -122.4&&z>=275.45&&z<297.8)||(x>-178.1&&x<-166.4&&z>266.69&&z<275.46)))return .207;
  if(x>=-101&&x<=-65&&z>=340&&z<=376)return .144;
@@ -682,6 +850,10 @@ function updateCamera(dt,snap=false){
   if(town.inside(actor.x-sn*d,actor.z+cs*d,.16)){desired=max(.24,d-.28);break}
  }
  if(length>0){
+  if(!room){
+   const limit=oteCamera(actor.x,actor.z,sn,cs,desired);
+   if(limit!==null){desired=limit;high=min(high,h+2.01)}
+  }
   if(room){
     const edge=room.metro||room.level?[]:[[actor.x,-sn,room.id==='hoshinoya'?1.46:13.67],[actor.z,cs,11.67]];
     if(room.level)for(let t=.1;t<desired;t+=.1){
@@ -694,7 +866,10 @@ function updateCamera(dt,snap=false){
     for(let [u,v,b] of edge)if(abs(v)>.0001)desired=min(desired,max(0,(Math.sign(v)*b-u)/v));
     high=h+(mode===1?(room.metro||room.level&&room.id!=='maru'?2.41:3.3):2.01)
   }
-  for(let o of room?roomBlocks:buildings){
+  // Within the passage, thin piers and the drums of the doors matter
+  // for the follow camera as well as for the pedestrian.
+  const inPassage=!room&&town.firstFloor(actor.x,actor.z)!==null;
+  for(let o of room?roomBlocks:inPassage?obstacles:buildings){
     if(abs(o.x-actor.x)>o.w+length||abs(o.z-actor.z)>o.d+length)continue;
     let t1=(o.x-o.w-actor.x)/(-sn||.000001),t2=(o.x+o.w-actor.x)/(-sn||.000001),t3=(o.z-o.d-actor.z)/(cs||.000001),t4=(o.z+o.d-actor.z)/(cs||.000001);
     const lo=max(min(t1,t2),min(t3,t4)),hi=min(max(t1,t2),max(t3,t4));
@@ -706,8 +881,83 @@ function updateCamera(dt,snap=false){
  const delta=camDist;
  if(mode!==2&&camDist<3.8)high=min(high,1.64+.16*camDist+h);
  camera.position.set(actor.x-sn*delta,max(h+.77,high+camPitch*delta),actor.z+cs*delta);
+ // The 7F lookouts share the ordinary street controls. Leave the panorama
+ // before the first step, so there is no unsupported elevated walk.
+ if(terraceView&&(room||mode!==2||abs(actor.v)>.01||abs(terraceView.x-actor.x)+abs(terraceView.z-actor.z)>.05))terraceView=null;
+ if(terraceView)camera.position.set(terraceView.x,terraceView.eye,terraceView.z);
  const basePitch=inspect?.071:mode===2?0:(mode===1?.303:.136);
- let pitch=basePitch+camPitch-openingTilt;
+ // Ease towards the visible flight as the walker approaches the lip.
+ // A manual vertical look takes priority, as does a saved camera angle.
+ let aim=0,nearStairs=false;
+ if(mode===2&&!room)for(const w of northExits){
+  const across=w.axis==='x',d=(across?actor.x-w.x:actor.z-w.z)*w.sign;
+  if(abs(across?actor.z-w.z:actor.x-w.x)>w.width/2||d< -2||d>w.length)continue;
+  nearStairs=true;
+  const face=(across?sn:-cs)*w.sign;
+  if(autoStairs&&easeView&&abs(camPitch)<.12)aim=(face>0?.47:.22)*face*clamp((d+2)/2,0,1)*clamp((w.length-d)/2,0,1)
+ }
+ if(mode===2&&room?.metro&&abs(actor.z+288)<6.4&&actor.x>204&&actor.x<215){
+  nearStairs=true;
+  if(autoStairs&&easeView&&abs(camPitch)<.12)aim=sn*(sn>0?.41:.21)*clamp((actor.x-204)/3,0,1)*clamp((215-actor.x)/3,0,1)
+ }
+ if(mode===2&&(!room||room.metro&&!room.platform))for(const w of streetWells){
+  const d=((actor.z-(room?w.v:w.z))*w.sign);
+  if(abs(actor.x-(room?w.u:w.x))>w.width/2||d< -4.5||d>w.length+.1)continue;
+  nearStairs=true;
+  const facing=-cs*w.sign;
+  if(autoStairs&&easeView&&abs(camPitch)<.12)
+   aim=(facing>0?.54:.195)*facing*clamp((d+4.5)/4.2,0,1)*clamp((w.length-d)/2.9,0,1)
+ }
+ if(mode===2&&!room&&abs(actor.z+143)<1.55&&actor.x>105.2&&actor.x<121){
+  nearStairs=true;
+  if(autoStairs&&easeView&&abs(camPitch)<.12)aim=sn<0?.44*abs(sn):-.19*abs(sn);
+ }
+ if(mode===2&&!room&&oteFloor(actor.x,actor.z)!==null){
+  nearStairs=true;
+  if(autoStairs&&easeView&&abs(camPitch)<.12&&!oteLanding(actor.x,actor.z))aim=sn*(sn>0?.46:.28)
+ }
+ if(mode===2&&room&&stationLayer){
+  const x=actor.x-(room.id==='brickWay'?jr.x:0);
+  const w=decks[room.id==='brickWay'?2:room.id==='keiyoB3'?3:4].wells.find(w=>
+   actor.z>=w.left&&actor.z<=w.right&&(x-w.start)*w.sign> -3&&(x-w.start)*w.sign<run);
+  if(w){
+   nearStairs=true;
+   const descent=sn*w.sign*(w.up?-1:1);
+   if(autoStairs&&easeView&&abs(camPitch)<.12)aim=descent*(descent>0?.49:.28)
+  }
+ }
+ if(mode===2&&room?.id==='brickWay'&&parkBelt(actor.x,actor.z)){
+  nearStairs=true;
+  if(autoStairs&&easeView&&abs(camPitch)<.12)aim=sn*(sn>0?.46:.24)
+ }
+ if(mode===2&&oazoLayer){
+  const w=room.level.wells.find(b=>abs(b.across(actor.x,actor.z))<1.8&&b.along(actor.x,actor.z)>-1.5&&b.along(actor.x,actor.z)<run+1.5);
+  if(w){
+   nearStairs=true;
+   const down=cs*w.dz-sn*w.dx;
+   if(autoStairs&&easeView&&abs(camPitch)<.12)aim=down*(down>0?.49:.28)
+  }
+ }
+ if(mode===2&&room?.metro&&!room.platform&&actor.z>=330)for(const f of hibFlights){
+  const along=actor[f.axis]-f.start,across=actor[f.axis==='x'?'z':'x']-f.at;
+  if(abs(across)>f.w/2||along< -2.4||along>f.n*(f.step??.32)+2.4)continue;
+  nearStairs=true;
+  const down=(f.axis==='x'?-sn:cs)*f.s;
+  if(autoStairs&&easeView&&abs(camPitch)<.12)
+   aim=down*(down>0?.45:.25)*clamp(Math.min(along+2.4,f.n*(f.step??.32)+2.4-along)/2.4,0,1)
+ }
+ if(mode===2&&room?.id==='tokyoOte'){
+  const {x,z}=actor;
+  const drop=railFloor(x-sn*1.5,z+cs*1.5)-railFloor(x+sn*1.5,z-cs*1.5);
+  if(abs(drop)>.18){
+   nearStairs=true;
+   if(autoStairs&&easeView&&abs(camPitch)<.12)aim=clamp(drop/1.55,-1,1)*(drop>0?.44:.25)
+  }
+ }
+ if(!nearStairs)autoStairs=true;
+ if(aim>0&&openingTilt<0)aim=max(0,aim+openingTilt);
+ stairTilt=damp(stairTilt,aim,7,dt);
+ let pitch=basePitch+camPitch-openingTilt+(mode===2?stairTilt:0);
  if(room&&mode!==2&&(room.metro||room.level))camera.position.y=min(camera.position.y,h+(room.id==='maru'||room.id==='maru3'?4.3:2.67));
  if(!room&&mode!==2&&abs(actor.x+161.8)<6&&actor.z>249&&actor.z<281){
   // Avoid intersecting the lintel even when using the high follow camera.
@@ -719,6 +969,12 @@ function updateCamera(dt,snap=false){
  }
  if(!room&&mode!==2){
   const {x,z}=camera.position;
+  if(oteFloor(x,z)!==null)camera.position.y=min(camera.position.y,h+2.12);
+  if(town.firstFloor(x,z)!==null||town.firstFloor(actor.x,actor.z)!==null){
+   // Keep the line of sight below the suspended ceiling and door heads.
+   const drop=max(0,camera.position.y-3.05);
+   camera.position.y-=drop;pitch-=atan2(drop,max(3.7,camDist))*.86
+  }
   const northLobby=z>253.6&&z<276.15&&x> -180&&x< -156.5;
   const gallery=z>296&&z<371.7&&abs(x+161.8)<5.32;
   if(northLobby||gallery){
@@ -747,12 +1003,41 @@ function updateUI(){
   room.metro?(actor.z<0?'3':'1')+'番出口から地上へ':'外に出る'
  ):entry?.metro?'地下通路へ':entry?.id==='maru'?'丸ビル 1F に入る':entry?.label+' に入る');
  if((room||entry||link)&&$('doorAction').textContent!==label)$('doorAction').textContent=label;
- const limit=room?.level?.edge?.(actor.x,actor.z)??false;
- if(limit&&!atLimit)cue('この先は未再現です。南口へ戻れます。',3.6);
+ const landing=!room&&oteLanding(actor.x,actor.z);
+ const edge=room?.id==='brickWay'&&(actor.x>jr.x+192||actor.z< -8&&actor.x>jr.x+northEnd-2);
+ const limit=landing||edge||room?.level?.edge?.(actor.x,actor.z);
+ if(limit&&!atLimit)cue(edge?'この先の地上出口は未再現です。改札外の通路を戻れます。':landing?'この先の地下通路は未再現です。階段を戻ると永代通りです。':
+   room?.id==='stationNorth'?'北自由通路はここまでの再現です。戻ると丸の内北口です。':'この先は未再現です。南口へ戻れます。',3.6);
  atLimit=limit;
  const name=locationName();
  if($('area').lastElementChild.textContent!==name)$('area').lastElementChild.textContent=name;
  if(clock>=noticeUntil)$('notice').classList.remove('show')
+}
+// At an open-air flight the actor already walks in B1 coordinates. Keep
+// rendering the street while the eye is above the retaining wall, or
+// looking back uphill. Both copies of the steps have identical geometry.
+function drawWalk(){
+ if(life&&outdoor&&room?.metro&&!room.platform&&mode===2){
+  for(const w of streetWells){
+   const d=(actor.z-w.v)*w.sign;
+   if(d<-.55||d>w.length-1.1||abs(actor.x-w.u)>w.width/2)continue;
+   if(d>w.flights[0].end&&cos(camYaw)*w.sign<.12)break;
+   const dx=w.x-w.u,dy=.152-stairsRise-wellHeight,dz=w.z-w.v;
+   const {renderer:city}=outdoor;
+   if(city instanceof CPU&&(city.w!==renderer.w||city.h!==renderer.h)){
+    city.setPixelRatio(renderer.s);city.setSize(canvas.clientWidth,canvas.clientHeight)
+   }
+   camera.position.set(actor.x+dx,camera.position.y+dy,actor.z+dz);
+   try{
+    camera.updateMatrixWorld();streets.update(clock,camera);
+    city.render(outdoor.scene,camera)
+   }finally{
+    camera.position.set(actor.x,camera.position.y-dy,actor.z);camera.updateMatrixWorld()
+   }
+   return
+  }
+ }
+ renderer.render(scene,camera)
 }
 let perfT=0,nFrames=0,stand=0;
 function frame(t){
@@ -773,7 +1058,8 @@ function frame(t){
  const n=max(1,Math.ceil(dt/.0167));
  for(let i=0;i<n;i++){clock+=dt/n;walk(dt/n);if(streetLoading)return}
  if(!room)life.update(dt,clock,actor);
- updateCamera(dt);updateUI();renderer.render(scene,camera)
+ else if((stationLayer||oazoLayer)&&!(renderer instanceof CPU))(stationLayer||oazoLayer).animate(clock);
+ updateCamera(dt);updateUI();drawWalk()
 }
 function loadError(e){
  console.error(e);

@@ -5,7 +5,7 @@
 // https://media.jreast.co.jp/articles/905
 // Landing and orientation, photos 13–15: https://1rankup.jp/tokyoeki/keiyo-line.html
 // Platform finishes, numbering & zero marker: https://www.rail-travel.net/archives/9800
-// Routes are schematic. The stairs span two scenes per flight. Corridor
+// Routes are schematic. B2–B4 share a single stack of decks. Corridor
 // lengths, surface finishes and ceiling heights are not survey measurements.
 // All lettering, materials and rail hardware are drawn here.
 import * as T from '../lib/three.js';
@@ -13,7 +13,8 @@ import {facadeTools} from './marunouchi.js';
 
 const {abs,max,min,PI,sin,cos}=Math, H=PI/2, sides=[-1,1], F=1.6;
 const snow=0xffffff,coal=0x21282d,alum=0xa9b4bc,cream=0xfffef1;
-const islands=[-9.6,9.6];
+import {decks,islands,eastGate,northEnd,concourse} from './keiyoLayout.js';
+import {deckSlab,flightsAt} from './keiyoFlights.js';
 const inside=(x,z,w,d)=>abs(x)<=w/2&&abs(z)<=d/2;
 const ramp=t=>max(0,min(1,t/3.2))*F;
 // Two consecutive stair runs, B2 → B1 and B1 → street. Keep the B1
@@ -21,7 +22,7 @@ const ramp=t=>max(0,min(1,t/3.2))*F;
 const tokiaStairs=[[2,15],[10,12]],tread=.32,riser=.16;
 const tokiaRise=v=>tokiaStairs.reduce((sum,[foot,n])=>sum+riser*max(0,min(n,(v-foot)/tread)),0);
 function footprint(test){
- return (x,z,r=0)=>test(x-r,z-r)&&test(x+r,z-r)&&test(x+r,z+r)&&test(x-r,z+r)
+ return (x,z,r=0)=>test(x,z)&&test(x-r,z-r)&&test(x+r,z-r)&&test(x+r,z+r)&&test(x-r,z+r)
 }
 function link(x,z,yaw,width,to,arrive,label){return {x,z,yaw,width,to,arrive,label}}
 export const keiyoRooms={
@@ -33,29 +34,23 @@ export const keiyoRooms={
    link(0,-5.6,0,4.45,'keiyoGate',[-14,12.45,0],'京葉地下丸の内口 B2へ')]
  },
  keiyoGate:{
-  label:'京葉地下丸の内口　B2',start:[-14,6.2,0],build:gate,
-  contains:footprint((x,z)=>inside(x+5.5,z,27,16)||
-   (abs(x+14)<2.25&&z> -20.5&&z<14.5)||(abs(z)<2.25&&x>0&&x<12.5)),
-  floor:(x,z)=>F+ramp(z-10)-ramp(x-8)+tokiaRise(-z-8),
+  label:'京葉地下丸の内口　B2',start:[-16.8,0,H],build:gate,
+  contains:footprint((x,z)=>concourse(x,z)&&decks[2].free(x,z)),
+  floor:(x,z)=>F+decks[2].incline(x,z)+(x< -11.75?ramp(z-10)+tokiaRise(-z-8):0),
   links:[
    link(-14,13.6,PI,4.45,'forumB1',[0,-4.45,PI],'東京国際フォーラム B1へ'),
    link(-14,-19.6,0,4.45,'tokia7',undefined,'11 東京ビル TOKIA方面へ'),
-   link(11.6,0,H,4.45,'keiyoB3',[-9,0,H],'京葉線 のりば B3へ')]
+   ...decks[2].links]
  },
  keiyoB3:{
-  label:'京葉線　中間階 B3',start:[-9,0,H],build:landing,
-  contains:footprint((x,z)=>inside(x+4.4,z,12.8,26)||
-   (x<0&&x>-15.3&&abs(z)<2.25)||(x>0&&x<6.5&&abs(abs(z)-9.6)<2.25)||
-   (x>=0&&x<20&&abs(z)<6.4)),
-  floor:(x,z)=>F+ramp(-x-10.8)-(abs(z)>7.35?ramp(x-2):0),
-  links:[link(-14.4,0,-H,4.45,'keiyoGate',[6,0,-H],'京葉地下丸の内口 B2へ'),
-   ...islands.map((z,i)=>link(5.6,z,H,4.45,'keiyoB4',[-76,z,H],(i?'1・2':'3・4')+'番線 B4へ'))]
+  label:'京葉線　中間階 B3',start:[-8.6,0,H],build:landing,
+  contains:footprint((x,z)=>x>=-23&&x<=185&&abs(z)<=16&&decks[3].free(x,z)),
+  floor:decks[3].incline,links:decks[3].links
  },
  keiyoB4:{
-  label:'京葉線　ホーム B4',start:[-76,-9.6,H],build:platforms,
-  contains:footprint((x,z)=>abs(x)<102&&abs(abs(z)-9.6)<4.84),
-  floor:(x,z)=>abs(abs(z)-9.6)<2.25&&x>-82.84?ramp(-x-78):0,
-  links:islands.map(z=>link(-81.6,z,-H,4.45,'keiyoB3',[0,z,-H],'改札方面 B3へ'))
+  label:'京葉線　ホーム B4',start:[-70,-9.6,-H],build:platforms,
+  contains:footprint((x,z)=>abs(x)<102&&abs(abs(z)-9.6)<4.84&&decks[4].free(x,z)),
+  floor:decks[4].incline,links:decks[4].links
  }
 };
 
@@ -407,7 +402,7 @@ function machines(k){
  });
  // Individual flap gates, with visible ticket slot, IC pad and steel cheeks.
  // Keep the middle lane open, even when the walker has collision radius.
- for(let i=-1;i<=3;i++){
+ for(let i=-2;i<=3;i++){
   const x=(i+.5)*1.41;
   solid(x,4,.43,2.36);shadow(x,F,4,1.84,4.1);
   litBox(x,F+.444,4,.426,.888,2.36,0xb2b6b4);
@@ -432,7 +427,7 @@ function machines(k){
   }
  }
  // Tickets are on the left of the entrance when facing the fare gates.
- const bank=-3.793;
+ const bank=-5.23;
  solid(bank,4.59,4.95,4.52);
  litBox(bank,F+1.768,4.59,4.95,3.536,4.52,0xa6a391);
  panel(bank,F+1.71,6.876,4.93,3.42,0,0xcac5b6,k.wall,2);
@@ -453,7 +448,7 @@ function machines(k){
  litBox(bank,F+3.247,7.11,4.58,.038,.163,cream);
  shadow(bank,F,6.99,7.23,1.7);
  panel(bank,F+2.279,2.298,3.2,.647,PI,snow,way('のりこし精算','Fare Adjustment','','',true));
- for(const x of [-4.42,-3.15]){
+ for(const x of [-5.86,-4.59]){
   panel(x,F+1.047,2.307,1.159,1.798,PI,snow,term);
   litBox(x,F+.848,2.231,1.233,.081,.191,0x37393e)
  }
@@ -514,41 +509,6 @@ function vault(k,from,to,half,h){
  }
 }
 
-function balustrade(k,x,z){
- const {litBox,beam,slab,solid,unlit}=k;
- const rail=0x1f355c,railHeight=F+.89;
- for(const s of sides){
-  const a=x+2.023*s;
-  for(let i=0;i<10;i++){
-   litBox(a,F-.16*(i+.5)+.37,z-(i+.5)*.32,.19,.76,.32,0x99a5ab);
-   litBox(x+s*1.87,F-.16*(i+.5)+.021,z-(i+.5)*.32,.08,.022,.311,0xf8c937)
-  }
-  beam([a,railHeight,z],[a,railHeight-F,z-3.2],.119,rail);
-  beam([a,railHeight-.086,z],[a,railHeight-F-.086,z-3.2],.16,0xd1d4de);
-  litBox(a,F+.43,z+.34,.19,.86,.68,0x78858b);
-  litBox(a,railHeight,z+.34,.135,.11,.68,rail);
-  // A continuous metal end plate and the dark textured handrail.
-  const arc=(i,r,l)=>[a+l,F+.56+r*cos(i*PI/18),z+.68+r*sin(i*PI/18)];
-  const strip=(i,r,l,R,L,color)=>k.quad(arc(i,r,l),arc(i+1,r,l),arc(i+1,R,L),arc(i,R,L),color,unlit);
-  for(let i=0;i<18;i++){
-   strip(i,.385,-.062,.385,.062,i<7?0x293e63:rail);
-   strip(i,.385,.062,.28,.062,rail);
-   strip(i,.28,.062,.28,-.062,rail);
-   strip(i,.28,-.062,.385,-.062,rail);
-   strip(i,.28,-.053,.28,.053,alum);
-   strip(i,.28,.053,.004,.053,0x8f9ba2);
-   strip(i,.004,-.053,.28,-.053,0x8f9ba2)
-  }
-  solid(a,z+.4,.21,.81);
- }
- for(let j=0;j<10;j++){
-   const Z=z-(j+.5)*.32;
-   litBox(x,F-.16*(j+.5)+.016,Z,3.67,.015,.315,0x41444a);
-   litBox(x,F-.16*(j+.5)+.033,Z-.126,3.79,.017,.039,0xffd54a);
-   litBox(x,F-.16*(j+.5)+.03,Z+.085,3.67,.013,.013,0x8f9398)
- }
- for(let j=0;j<23;j++)slab(x-1.82+j*.166,F+.01,z+1.53,.018,1.87,unlit,1,1,0x7c8084)
-}
 // Exit 11. Dark stairs, white panels and the yellow Marunouchi 2-chome board:
 // https://cdn-ak.f.st-hatena.com/images/fotolife/a/arukun109/20240807/20240807140336.jpg
 // B2 lift finishes, partially open B1 landing and exterior stairs, steps 2–3:
@@ -795,16 +755,22 @@ function wayfinding(k,h){
  });
  const exits=texture(1860,242,(r,t,g,d)=>{
   r(0,0,1860,242,'#ffda2f');r(583,0,704,242,'#f4fafb');
-  for(const [x,arrow,ja,en] of [[0,'←','東京国際フォーラム','Tokyo International Forum'],[583,'↑','馬場先通り・出口12','Babasaki-dori / Exit 12'],[1287,'→','東京ビル・11','TOKIA / Exit 11']]){
+  for(const [x,arrow,ja,en] of [[0,'↑','馬場先通り方面','Babasaki-dori'],[583,'↑','丸の内地下南口','Marunouchi Underground South'],[1287,'↑','パークビル・12','Park Building / Exit 12']]){
    t(arrow,x+77,112,139,135);
    const w=x===583?510:401;
    t(ja,x+151,79,61,w,'#161717','left');t(en,x+153,168,37,w,'#181819','left')
   }
  });
- const z=14.04;
+ const z=9.05;
  litBox(0,F+3.052,z,6.35,.947,.171,0x171c1e);
  panel(0,F+3.052,z+.097,6.27,.855,0,snow,jr);
- panel(0,F+3.052,z-.097,6.27,.855,PI,snow,exits);
+ // Keep the exit header on the arch visible from the gates. The smaller,
+ // suspended yellow-and-white board is in the lower hall after the arch.
+ litBox(-.98,F+2.677,24.74,5.32,.719,.13,coal);
+ panel(-.98,F+2.677,24.646,5.28,.69,PI,snow,exits);
+ panel(-.98,F+2.677,24.834,5.28,.69,0,snow,jr);
+ for(const x of [-3.21,1.25])litBox(x,F+3.12,24.74,.029,.27,.029,coal);
+ panel(0,F+3.052,z-.097,6.27,.855,PI,snow,way('丸の内・国際フォーラム方面','Marunouchi / Tokyo International Forum','','↑',true));
  for(const s of sides)litBox(s*3,F+3.796,z,.052,.632,.041,0x282927);
  // Small dark work booth at the edge of the north side.
  const booth=texture(320,896,(r,t,g,d,c)=>{
@@ -819,11 +785,11 @@ function wayfinding(k,h){
  litBox(-7.059,F+1.164,17.124,.027,.367,.072,alum);
  // Actual public passage continues beyond the lintel, in the same scene.
  for(const s of sides){
-  panel(s*5.5,F+h/2,19,5,h,PI,0xc9c4bb,wall,1.6);
-  litBox(s*3.19,F+h/2,18.79,.38,h,.434,0x908f84);
-  litBox(s*2.951,F+1.694,18.95,.063,3.39,.247,0x494644);
+  panel(s*6.625,F+h/2,19,2.75,h,PI,0xc9c4bb,wall);
+  litBox(s*5.44,F+h/2,18.79,.38,h,.434,0x908f84);
+  litBox(s*5.30,F+1.694,18.95,.063,3.39,.247,0x494644);
  }
- litBox(0,F+3.408,19,6.127,.27,.56,0x928f87);
+ litBox(0,F+3.408,19,10.56,.27,.56,0x928f87);
  tactile(0,F,16.5,.32,5,false)
 }
 function gate(scene,block){
@@ -843,56 +809,140 @@ function gate(scene,block){
   }
   r(0,490,512,22,'#575956')
  });
- slab(0,F,5.5,16,27,paving,3.2,5.4,0xedece8);
- vault(k,-8,18.88,3.74,h);
- for(const [a,b] of [[-8,11.75],[16.25,19]]){
-  for(const s of sides)panel(8*s,F+h/2,(a+b)/2,b-a,h,-s*H,snow,tile,(b-a)/3.6)
- }
+ // Each side of the central ticket line has an independent unpaid route.
+ // West of the gates the Forum/TOKIA junction stays on the existing axis.
+ deckSlab(k,2,-19,194,-8,8,F,false,paving,0xedece8);
+ vault(k,-194,18.88,3.74,h);
+ const passageSign=stationIdentity();
  for(const s of sides){
-  panel(s*5.125,F+h/2,-8,5.75,h,0,snow,wall,1.45);
-  slab(s*5.87,top,5.5,4.26,27,ribs,1.5,6,snow,true);
-  for(let j=-7;j<19;j+=2){
-   spot(6.79*s,top,j);spot(4.72*s,top,j);
+  slab(s*5.87,top,-87.5,4.26,213,ribs,1.5,47,snow,true);
+  for(let j=-192;j<19;j+=2.5){
+   spot(6.79*s,top,j);spot(4.72*s,top,j)
   }
-  for(const z of [-5.8,1,10.82,16.92]){
+  for(const z of [10.82,16.92,-6.8,-14,-21,-29,-37,-45,-53,-61,-69,-77,-85,-93,-101,-109,-117,-125,-133,-141,-149,-157,-165,-173,-188]){
    const x=5.31*s;
    pillar(x,z,F,h,.344,0xe1dfd5);
-   for(const f of sides){
-    litBox(x+f*.341,F+h*.5,z,.077,h,.103,0x3c3430);
-    litBox(x+f*.385,F+h*.5,z,.016,h,.097,0xad9585)
+   for(const d of sides){
+    litBox(x,F+h*.5,z+d*.341,.087,h,.027,0x44352d);
+    litBox(x+.046,F+h*.5,z+d*.341,.012,h,.028,0xd3bf96)
    }
+   litBox(x+s*.341,F+h*.5,z,.077,h,.103,0x3c3430);
+   litBox(x+s*.385,F+h*.5,z,.016,h,.097,0xad9585)
   }
-  litBox(5.58*s,top-.16,4,.31,.43,3.18,alum);
-  litBox(s*7.95,F+.1,1.64,.089,.2,19.26,0x53575b)
+  // Only the junction itself narrows to 16 m. Beyond, the public aisles
+  // add 6 m either side without putting a gate at the edge of the hall.
+  const end=s<0?northEnd:194,d=end+11.75,Z=11.75-d/2;
+  panel(s*8,F+h/2,17.625,2.75,h,-s*H,snow,tile,.72);
+  slab(s*11,F,Z,6,d,paving,1.2,d/5);
+  slab(s*11,top,Z,6,d,ribs,1.6,d/4,snow,true);
+  panel(s*14,F+h/2,Z,d,h,-s*H,snow,tile,d/4);
+  litBox(s*13.96,F+.116,Z,.072,.232,d,0x605950);
+  panel(s*11,F+h/2,11.75,6,h,PI,snow,tile,1.7);
+  panel(s*11,F+h/2,-end,6,h,0,snow,tile,1.7);
+  for(const a of [9.17,12.89]){
+   litBox(s*a,top-.071,Z,.17,.132,d,0x474848);
+   for(let z=10;z> -end+1;z-=3.14)litBox(s*a,top-.147,z,.108,.023,2.9,cream)
+  }
+  for(let z=3;z> -end+3;z-=9.6){
+   pillar(13.45*s,z,F,h,.285,0xdedbd0);
+   if(Math.round((3-z)/9.6)%4!==1)continue;
+   litBox(13.94*s,F+1.6,z-3,.081,1.38,2.11,0x4a4844);
+   panel(13.88*s,F+1.6,z-3,2.04,1.3,-s*H,snow,passageSign)
+  }
+  tactile(s*11,F,Z-1,.32,d-6,false);
+  tactile(s*5.5,F,9.75,11,.32,false);tactile(s*11,F,9.75,.62,.62);
+  const onward=s<0?way('丸の内三丁目方面','Marunouchi 3-chome','3','↑',true):way('京葉地下八重洲口方面','Keiyo Yaesu Gate','1・2','↑',true);
+  const back=s>0?way('東京国際フォーラム','Tokyo International Forum','4','↑',true):way('東京ビル・丸の内口','TOKIA / Marunouchi','11','↑',true);
+  for(let z=5;z> -end+7;z-=31)sign(s*11,F+2.84,z,4.08,onward,back,0,.35);
+  // Unpaid corridors have a continuous physical partition to the platforms.
+  // Near the gate a low stainless fence preserves the view across the hall.
+  const L=eastGate+4,mid=(4-eastGate)/2;
+  k.solid(s*8,mid,.16,L);
+  for(let i=0;i<17;i++){
+   const z=4-i*.88;
+   litBox(8*s,F+.57,z,.072,1.14,.061,alum);
+   for(const f of [.26,.64,1.12])litBox(s*8,F+f,z-.44,.069,.058,.88,alum)
+  }
+  for(let i=11;i<eastGate;i+=10){
+   const z=-i-5;
+   litBox(8*s,F+h/2,z,.13,h,10,0xb0aaa1);
+   for(const side of sides)panel(8*s+.074*side,F+h/2,z,9.98,h,side*H,0xf3eeee,tile,2.6);
+   litBox(8*s,F+2.63,z,.184,.093,9.97,0x715453)
+  }
+  for(const x of [5.96,72.98,115.98,156.9,163,177.4])tactile(s*2.08,F,-x,4.16,.33,false);
+  tactile(s*4.16,F,-91.68,.32,171.44,false)
  }
  flight(10,F,14,-H,true,h,way('東京国際フォーラム','Tokyo International Forum','4','↑',true));
- flight(0,F,-8,0,false,h,way('京葉線 のりば','Keiyo Line Platforms','1–4'));
- balustrade(k,0,-8);
+ flightsAt(k,2,h,way);
+ // A smaller, distinct gate on the Yaesu end. Its public side joins the
+ // southern passage. Deliberately stop before the unmodelled exits.
+ const yaesu=way('京葉地下八重洲口','Keiyo Underground Yaesu Gate','','↑',true);
+ const backWest=way('京葉地下丸の内口','Keiyo Underground Marunouchi Gate','','↑',true);
+ for(const s of sides){
+  for(const y of [.3,.69,1.07])litBox(s*5.28,F+y,-eastGate,5.44,.071,.066,alum);
+  for(let j=0;j<8;j++)litBox(s*(2.6+.75*j),F+.56,-eastGate,.057,1.12,.057,alum);
+  k.solid(s*5.28,-eastGate,5.44,.18);
+  const x=5.5*s;
+  litBox(x,F+1.74,-eastGate,2.98,3.48,3.17,0xd0cabd);
+  k.solid(x,-eastGate,2.98,3.17);
+  for(const a of sides){
+   litBox(x,F+1.56,-eastGate+a*1.6,2.56,1.18,.06,0x45565e);
+   litBox(x,F+.94,-eastGate+a*1.64,2.8,.12,.23,alum)
+  }
+ }
+ for(const x of [-2.52,-1.26,0,1.26,2.52]){
+  k.solid(x,-eastGate,.4,2.26);
+  litBox(x,F+.46,-eastGate,.4,.92,2.26,0xa0a69d);
+  litBox(x,F+.98,-eastGate,.42,.14,2.29,0x303437);
+  for(const s of sides){
+   litBox(x,F+.63,-eastGate+1.14*s,.395,.56,.065,0x188442);
+   litBox(x,F+1.064,-eastGate+.93*s,.29,.035,.26,0x42daec)
+  }
+ }
+ sign(0,F+2.94,-eastGate,5.24,yaesu,way('東京駅　京葉地下八重洲口','Tokyo Station    Keiyo Yaesu Gate','JR'),0,1.03);
+ panel(0,F+h/2,-194,16,h,0,snow,wall,4);
+ panel(-8,F+h/2,-187.5,13,h,H,snow,tile,3);
+ panel(0,F+1.67,-193.98,5.2,.932,0,snow,way('八重洲二丁目・鍛冶橋方面','Yaesu / Kajibashi','1・2','',true));
+ panel(-11,F+1.72,-northEnd+.03,4.17,.748,0,snow,way('丸の内三丁目方面','Marunouchi 3-chome','3','',true));
+ tactile(5.815,F,-187,10.37,.32,false);
+ tactile(.63,F,-182.2,.32,9.6,false);
+ for(const z of [-178.85,-183.06,-187])tactile(.63,F,z,.6,.6);
+ sign(8.2,F+2.86,-187,4.33,backWest,yaesu,H,.32);
+ const exits=way('京葉地下八重洲口','Keiyo Yaesu Gate','','↑',true);
+ for(const a of [29,56,89,126,140])sign(0,F+2.94,-a,4.32,exits,backWest,0,1.12);
  tactile(0,F,3.526,.32,20.31,false);
  tactile(4.008,F,14,7.996,.32,false);
  tactile(0,F,14,.64,.64);
  for(const z of [1.91,6.01])tactile(0,F,z,1.05,.6);
  machines(k);
- litBox(0,F+3.007,4,16,1.09,1.286,0x383d3b);
+ litBox(0,F+3.007,4,16,1.09,.38,0xb6b5ab);
+ litBox(1.733,F+3.021,4,5.72,.91,1.296,coal);
+ litBox(5.201,F+3.023,4,.84,.84,1.292,coal);
  litBox(0,F+2.489,4.622,15.83,.034,.068,cream);
  const led=destinationBoard(),time=clock();
  panel(1.733,F+3.021,4.663,5.63,.84,0,snow,led);
  panel(1.733,F+3.021,3.331,5.63,.87,PI,snow,stationIdentity());
  panel(5.201,F+3.023,4.66,.79,.79,0,snow,time);panel(5.201,F+3.023,3.34,.79,.79,PI,snow,time);
  const path=texture(1500,209,(r,t)=>{
-  r(0,0,1500,209,'#f4f7f2');r(0,0,11,209,'#1a8046');t('↑',109,98,151,158);
-  t('丸の内パークビルディング　出口12',819,65,79,1260);
-  t('Marunouchi Park Building    /    Exit 12',819,154,46,1170)
+  r(0,0,1500,209,'#edece0');
+  for(const [x,d,ja,en] of [[139,'←','丸の内三丁目方面','for Marunouchi 3-chome'],[900,'↑','丸の内方面','for Marunouchi']]){
+   r(x,62,93,84,'#282724');t('出口',x+46,88,36,80,'#fcf7de');t('Exit',x+46,123,22,80,'#fff');
+   t(d,x===139?73:1411,103,110,110);t(ja,x+108,77,47,384,'#1c1a18','left');
+   t(en,x+108,131,29,369,'#30302d','left')
+  }
  });
  litBox(1.464,F+3.2,.746,4.97,.775,.146,0x272931);
  panel(1.464,F+3.2,.831,4.894,.713,0,snow,way('京葉線　のりば','Keiyō Line Platforms','JE','↑'));
  panel(1.464,F+3.2,.663,4.894,.713,PI,snow,way('京葉地下丸の内口','Keiyo Underground Marunouchi Exit','','↑',true));
  for(const x of [-.55,2.82])litBox(x,F+3.948,.732,.039,.786,.039,0x525450);
  // Free-passage branch visible directly beyond the gate.
- litBox(0,F+3.41,11.915,6.348,.916,.126,0x252722);
- panel(0,F+3.41,11.837,6.277,.852,PI,snow,path);
- panel(0,F+3.41,11.993,6.277,.852,0,snow,stationIdentity());
- for(const x of [-2.54,2.54])litBox(x,F+3.888,11.915,.039,.083,.039,0x41473d);
+ litBox(0,F+3.51,18.42,7.66,.756,.35,0xa09c93);
+ panel(0,F+3.51,18.211,7.65,.743,PI,snow,path);
+ for(const x of [-3.38,3.38])litBox(x,F+3.95,18.42,.048,.163,.042,0x41473d);
+ for(const s of sides){
+  litBox(s*3.96,F+3.379,18.42,.49,.316,.36,0xb3afa6);
+  litBox(s*3.53,F+3.863,18.42,.56,.035,.345,0xffffe8)
+ }
 
  // A muted reddish tile circle at the gate meets the yellow guide.
  const medallion=texture(1024,512,(r,t,g,d,c)=>{
@@ -941,15 +991,14 @@ function gate(scene,block){
 
 function landing(scene,block){
  const k=kit(scene,block,'京葉線 B3');
- const {litBox,sign,panel,spot,flight,pillar,tactile,wall,unlit,finish}=k;
- const h=3.71,top=F+h;
+ const {litBox,sign,panel,spot,pillar,tactile,wall,finish}=k;
  const tile=texture(48,512,(r,t,g)=>{
-  r(0,0,48,512,g(0,0,0,512,'#b6ac90','#f4eddb','#ebe4d2','#f6f2dc','#b9b39f'));
+  r(0,0,48,512,g(0,0,0,512,'#8f694f','#f8c583','#ffe5a8','#f5c185','#ba855e'));
   for(let i=0;i<2;i++)r(24*i,0,1.1,512,'#786d5c');
-  for(let i=0;i<14;i++)r(0,i*512/14,48,1.1,'#8c8376')
+  for(let i=0;i<17;i++)r(0,i*512/17,48,1.5,'#866241')
  });
- function blade(right){
-  const pair=right?[2,1]:[4,3];
+ function blade(right,reverse){
+  const pair=right?[2,1]:[4,3];if(reverse)pair.reverse();
   return texture(1200,200,(r,t,g)=>{
    r(0,0,1200,200,'#fffdf1');
    t(pair[0]+'',81,105,174,122);t(pair[1]+'',1119,105,174,122);
@@ -966,71 +1015,112 @@ function landing(scene,block){
   return texture(1024,313,(r,t,g)=>{
    r(0,0,1024,313,'#191d22');
    r(0,0,1024,98,'#383940');r(275,19,34,56,'#d63145');
-   t(s<0?'京葉線':'武蔵野線',146,36,46,225,'#fff');
-   t(s<0?'Keiyo Line':'Musashino Line',146,77,25,224,'#fff');
-   t(s<0?'舞浜・海浜幕張・蘇我方面':'舞浜・西船橋・新松戸方面',333,37,43,648,'#fff','left');
-   t(s<0?'for Maihama, Kaihimmakuhari & Soga':'for Maihama, Nishi-Funabashi & Shin-Matsudo',333,77,25,650,'#ddd','left');
-   t(s<0?'←':'→',121,195,112,138,'#ffc562');
+   t('京葉線・武蔵野線',146,36,46,225,'#fff');
+   t('Keiyo / Musashino Lines',146,77,25,224,'#fff');
+   t('舞浜・海浜幕張・西船橋方面',333,37,43,648,'#fff','left');
+   t('for Maihama, Kaihimmakuhari & Nishi-Funabashi',333,77,25,650,'#ddd','left');
+   t('↓',121,195,112,138,'#ffc562');
    t(num+' 番線',465,201,115,486,'#79eb8b');
    t('Tracks',857,203,72,253,'#fbd47b');
    for(let i=99;i<313;i+=7)r(0,i,1024,1.68,'#101116b4');
    for(let j=0;j<1024;j+=7)r(j,99,1.68,214,'#101116b4')
   })
  }
- k.hall(26,12.8,4.4,h);
- const out=way('京葉地下丸の内口','Keiyo Underground Marunouchi Gate','','↑',true);
- const time=clock();
+ // Full-length mezzanine. Parallel aisles run between the banks going up
+ // to B2 and the stair openings to the two island platforms below.
+ const h3=3.89;
+ // Guide bands follow the round column, visible from both approaches.
+ const band=(pair,arrow)=>texture(720,380,(r,t,g)=>{
+  r(0,0,720,380,g(0,0,720,0,'#131821','#342d29','#242427','#171b21'));
+  for(const [i,ja,en,col] of [[0,'京葉線','Keiyo Line','#cc273b'],[1,'武蔵野線','Musashino Line','#f67521']]){
+   r(152,25+i*75,34,58,col);t(ja,205,38+i*75,36,365,'#fffff0','left');
+   t(en,206,73+i*75,23,376,'#fff3d6','left')
+  }
+  t(arrow,179,238,124,148,'#fff3de');t(pair,413,243,133,303,'#ffffeb');
+  t('のりば  /  Tracks',350,341,30,390,'#fff')
+ });
+ const sleeves=[band('1・2','↙'),band('1・2','↘'),band('3・4','↙'),band('3・4','↘')];
+ function markedColumn(x,z,s){
+  const radius=.432;
+  pillar(x,z,0,h3,radius,snow,tile);
+  for(let j=0;j<18;j++){
+   const a=j*PI/9,i=(j+4)%9,face=(j<=4||j>13)?1:-1;
+   panel(x+.44*sin(a),2.16,z+.44*cos(a),.156,.692,a,snow,sleeves[(s>0?0:2)+(face*s>0?1:0)],1/9,1,i/9)
+  }
+ }
+ deckSlab(k,3,-23,185,-16,16,0,false,k.paving,0xfff3dc);
+ deckSlab(k,3,-23,185,-16,16,h3,true,k.roof,0xeee6db);
+ flightsAt(k,3,h3,way);
+ const out=way('京葉地下丸の内口','Marunouchi Gate','','↑',true);
+ const transfer=way('京葉地下八重洲口・のりかえ','Yaesu Gate & Transfers','','↑',true);
+ const time=clock(),dest=destinationBoard();
+ const row=texture(1024,208,(r,t,g)=>{
+  r(0,0,1024,208,g(0,0,0,208,'#eaece9','#fffcf3','#efede3'));
+  r(0,169,1024,27,'#b81938');r(0,196,1024,12,'#eb7025');
+  t('京葉線・武蔵野線',340,60,74,601);t('Keiyo Line  /  Musashino Line',331,132,35,600);
+  t('東京',840,57,80,268);t('Tokyo',840,130,39,249)
+ });
  for(const s of sides){
   const x=s*9.6,num=s<0?'3・4':'1・2';
-  panel(s*13,F+h/2,4.4,12.8,h,-s*H,snow,wall,3.2);
-  panel(s*12.425,F+h/2,-2,1.15,h,0,snow,wall,.35);
-  panel(s*7.625,F+h/2,10.8,10.75,h,PI,snow,wall,2.63);
-  pillar(s*6.43,1.18,F,h,.474,snow,tile);
-  pillar(s*6.43,8.26,F,h,.474,snow,tile);
-  flight(x,F,-2,0,false,h,way('京葉線 のりば','Keiyo Line Platforms',num));
-  for(const d of sides){
-   const X=x+d*2.112;
-   litBox(X,F+.47,-.73,.202,.94,2.55,0xbdb49b);
-   litBox(X,F+.963,-.73,.211,.067,2.55,0x4b4742);
-   k.solid(X,-.73,.218,2.55)
+  panel(16*s,h3/2,-81,208,h3,-s*H,snow,wall,52);
+  panel(0,h3/2,s===1?23:-185,32,h3,s===1?PI:0,snow,wall,8);
+  litBox(15.951*s,1.55,-81,.066,.115,208,0xa94741);
+  // Through paths remain legible even between adjacent shafts.
+  for(const a of [4.68,6.07,14.45]){
+   litBox(s*a,h3-.046,-81,.21,.114,208,0x777874);
+   for(let i=0;i<65;i++)litBox(s*a,h3-.109,21.4-3.2*i,.139,.034,3.072,cream)
   }
-  tactile(x,F,1.51,.32,4.98,false);
-  tactile(x,F,4,.681,.681);
-  sign(x,F+2.88,-.83,4.25,blade(s>0),null,0,.46);
-  const u=s*2.184;
-  litBox(u,F+2.79,1.02,3.52,1.057,.19,coal);
-  for(const v of [-1.23,1.23])litBox(u+v,F+3.52,1.02,.068,.41,.09,coal);
-  panel(u,F+2.79,1.123,3.457,1.007,0,snow,display(s,num));
-  sign(s*5.68,F+2.84,4.32,3.43,way('改札口','Ticket Gates','B2',s<0?'→':'←',true),
-   way('京葉線　のりば','Keiyo Line',num,s<0?'→':'←'),s*H,.62);
-  for(const a of [1.31,5.22,8.1,11.4]){
-   for(let i=0;i<7;i++)spot(s*a,top,-1.2+1.855*i)
+  for(let i=-2;i<=22;i++){
+   const z=-8*i;
+   for(const u of [3.62,13.47]){
+    pillar(s*u,z,0,h3,.418,snow,tile);
+    litBox(s*u,h3-.091,z,1.21,.182,1.21,0xc0b8a7);
+    for(const d of sides)spot(s*(u-.84),h3,z+d*1.8)
+   }
+   if(i%5===0)panel(15.89*s,1.85,z,4.59,.934,-s*H,snow,row)
   }
-  for(const v of [3.71,9.91]){
-   litBox(s*v,top-.02,4.4,.212,.114,12.8,0x797870);
-   for(let i=0;i<5;i++)litBox(s*v,top-.085,-.64+i*2.52,.144,.037,2.42,cream)
+  tactile(s*5.36,0,-81,.32,201,false);
+  const forward=blade(s>0,false),backward=blade(s>0,true);
+  for(const w of decks[3].wells.filter(w=>!w.up&&w.z===x)){
+   const u=(w.left+w.right)/2,z=-w.start+w.sign*1.7;
+   sign(u,2.94,z,4.63,w.sign>0?forward:backward,null,w.sign>0?0:PI,.59);
+   const col=s>0?w.left-.68:w.right+.68;
+   markedColumn(col,-w.start-.32*w.sign,s);
+   tactile(s*7.48,0,z+1.5*w.sign,4.26,.32,false);
+   tactile(s*5.36,0,z+1.5*w.sign,.62,.62);
+   tactile(x,0,z+.84*w.sign,.32,1.56,false)
+  }
+  const lcd=display(s,num);
+  for(const v of [-4,61,94,132,165]){
+   const z=-v;
+   litBox(x,2.91,z,3.52,1.068,.18,coal);
+   for(const f of sides){
+    litBox(x+f*1.36,3.667,z,.062,.455,.063,coal);
+    panel(x,2.91,z+.099*f,3.457,1.01,f>0?0:PI,snow,lcd)
+   }
+  }
+  for(const v of [18,58,103,128,159]){
+   sign(s*5.32,2.9,-v,3.24,transfer,out,0,.7)
   }
  }
- // The intermediate hall continues in line with the display.
- litBox(0,top-.265,-2,14.7,.53,.185,0xb5ad98);
- for(const s of sides)panel(6.875*s,F+h*.5,-2,.95,h,0,0xd9ccae,wall,.24);
- for(const d of sides){
-  panel(d*6.4,F+h/2,-11,18,h,-d*H,0xd9ccae,wall,4.5);
-  for(const v of [2.74,5.68]){
-   for(let j=0;j<4;j++)pillar(d*v,-3.12-j*4.52,F,h,.436,snow,tile);
-   for(let j=0;j<10;j++)spot(d*(v-1.02),top,-2.94-j*1.81)
+ // Transverse yellow strip leads to both islands. The centreline ends at
+ // each stair mouth instead of crossing the void.
+ for(const x of [-4,22,66,94,132,166]){
+  tactile(0,0,-x,10.72,.32,false);
+  for(const s of sides)tactile(s*5.36,0,-x,.64,.64);
+  litBox(0,2.986,-x,6.74,1.024,.213,coal);
+  for(const f of sides){
+   litBox(f*2.86,3.689,-x,.064,.406,.063,coal);
+   panel(f*.47,2.986,-x+f*.114,5.67,.872,f>0?0:PI,snow,dest);
+   panel(-f*2.823,2.986,-x+f*.117,.821,.821,f>0?0:PI,snow,time)
   }
  }
- k.slab(0,F,-11,12.8,18,k.paving,2.94,3.6,0xbec3bb);
- k.slab(0,top,-11,12.8,18,k.roof,3.06,3.75,0xe1debf,true);
- panel(0,F+h/2,-20,12.8,h,0,0xaaa694,wall,3.47);
- litBox(0,F+1.63,-19.92,14.7,.17,.083,0xbdb8a8);
- litBox(0,F+2.896,1.04,.838,.838,.19,coal);
- panel(0,F+2.896,1.142,.802,.802,0,snow,time);panel(0,F+2.896,.938,.802,.802,PI,snow,time);
- litBox(0,top-.205,1.04,.086,.409,.083,alum);
- flight(0,F,10.8,PI,true,h,out);sign(0,F+2.89,9.6,4.17,out,null,PI,.48);
- tactile(0,F,4,19.2,.32,false);
- tactile(0,F,7.02,.32,5.63,false);tactile(0,F,4,.64,.64);
+ for(const w of decks[3].wells.filter(w=>w.up)){
+  const z=-w.start+w.sign*2.64;
+  tactile(0,0,z,10.72,.32,false);
+  for(const s of sides)tactile(s*5.36,0,z,.62,.62);
+  tactile(0,0,z-w.sign*.48,.32,1.23,false)
+ }
  const route=texture(1280,340,(r,t,g,d)=>{
   r(0,0,1280,340,g(0,0,0,340,'#ecefee','#fff','#f2f5f6'));
   r(0,0,1280,82,'#19262c');r(0,0,12,82,'#cb1643');
@@ -1044,9 +1134,10 @@ function landing(scene,block){
    t(ja,x,243,38,163);t(en,x,287,24,161)
   })
  });
- panel(0,F+1.55,-19.83,5.28,1.4,0,snow,route);
- panel(-13+.024,F+1.56,4.4,5.28,1.4,H,snow,route);
- panel(13-.024,F+1.56,4.4,5.28,1.4,-H,snow,route);
+ for(const s of sides){
+  panel(0,1.61,s>0?22.94:-184.94,5.28,1.4,s>0?PI:0,snow,route);
+  for(const x of [4.4,-36,-86,-134])panel(s*15.89,1.61,x,5.28,1.4,-s*H,snow,route)
+ }
  finish()
 }
 
@@ -1194,12 +1285,11 @@ function platforms(scene,block){
     solid(x+s*2.62,z,5.38,.25)
    }
   }
-  // Roof opening over the ascending stair and a return route on both sides.
-  for(const [a,b] of [[-102,78],[83,102]])slab(x,h,(a+b)/2,2*w,b-a,roof,2.2,(b-a)/4.8,snow,true);
-  for(const s of sides)slab(x+s*3.817,h,80.5,3.17,5,roof,.66,1,snow,true);
+  deckSlab(k,4,-102,102,x-w,x+w,h,true,roof);
+  const nearWell=z=>decks[4].wells.some(q=>q.z===x&&abs(z+q.mid)<6.7);
   for(let j=-8;j<=8;j++){
    const z=j*12;
-   if(abs(z-80)<9)continue;
+   if(nearWell(z))continue;
    litBox(x,h-.09,z,2*w,.188,.296,0x8d8b86);
    if(abs(z)>7){
     k.pillar(x,z,0,h,.449,0xe9dfd2);
@@ -1208,7 +1298,7 @@ function platforms(scene,block){
      panel(x,1.773,z+s*.48,.326,.86,s>0?0:PI,snow,stationBlade)
     }
    }
-   if(abs(z)<92&&abs(z-80)>11){
+   if(abs(z)<92&&!nearWell(z+4.22)){
     sign(x,2.56,z+4.22,3.14,beyond,stairs,0,.516)
    }
   }
@@ -1228,13 +1318,7 @@ function platforms(scene,block){
    panel(x,1.68,s*3.288,1.389,.59,s<0?PI:0,snow,guide)
   }
   slab(x,.023,6.59,.92,.92,marker);
-  flight(x,0,78,PI,true,h,stairs,true);
-  litBox(x,1.638,82.935,4.84,3.29,.18,0xaca598);
-  panel(x,1.64,83.037,4.81,3.27,0,snow,wall,1.42);
-  panel(x,1.64,83.049,3.24,.58,0,snow,beyond);
-  solid(x,82.929,4.81,.186);
-  sign(x,2.596,76.85,4.105,stairs,null,PI,.33);
-  tactile(x,0,74.8,.32,4.15,false)
  }
+ flightsAt(k,4,h,way);
  finish()
 }

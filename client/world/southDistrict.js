@@ -13,7 +13,7 @@ export const district={
  ...brickWay,
  links:parts.flatMap(([p,x,,z])=>p.links.map(link=>({...link,x:link.x+x,z:link.z+z}))),
  contains(x,z,r=0){
-  return inside(x-r,z-r)&&inside(x-r,z+r)&&inside(x+r,z-r)&&inside(x+r,z+r)
+  return inside(x,z)&&inside(x-r,z-r)&&inside(x-r,z+r)&&inside(x+r,z-r)&&inside(x+r,z+r)
  },
  floor(x,z){
   if(x>=jr.west)return keiyoRooms.keiyoGate.floor(x-jr.x,z)-jr.y;
@@ -28,3 +28,25 @@ export const district={
  }
 };
 export {toSouth};
+
+// Load the station once. These levels share geometry; changing the walk
+// mask and translating the parent keeps both ends of every stair visible.
+import {escalators} from './keiyoFlights.js';
+import {stationOffsets} from './keiyoLayout.js';
+export function stackStation(scene){
+ const root=new Group(),masks={};
+ scene.add(root);
+ for(const [id,[x,y]] of Object.entries(stationOffsets)){
+  const layer=new Group(),blocks=masks[id]=[];
+  layer.position.set(x,y,0);root.add(layer);
+  const level=id==='brickWay'?district:keiyoRooms[id];
+  level.build(layer,(u,v,w,d)=>blocks.push({x:u,z:v,w:w/2,d:d/2}))
+ }
+ function focus(id){
+  const [x,y]=stationOffsets[id];
+  root.position.set(-x,-y,0);
+  return masks[id]
+ }
+ focus.animate=escalators(root);
+ return focus
+}

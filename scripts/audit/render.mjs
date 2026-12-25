@@ -39,13 +39,13 @@ mkdirSync(out,{recursive:true});ren.setPixelRatio(1);ren.setSize(W,H);
 let street,motion;
 if(check||only.some(id=>!vehicle(id))){
  realCity(root,add,true);scene.add(root);landmarks(scene,add,true);
- street=avenue(scene,add,true,realStreets);ren.capture(scene);motion=villageMotion(scene)
+ street=avenue(scene,add,true,realStreets,blocks);ren.capture(scene);motion=villageMotion(scene)
 }else ren.capture(scene);
 if(check){
  (await import('./routes.mjs')).checkRoutes(blocks,await load('world/realLayout'));
  writeFileSync(join(out,'blocks.json'),JSON.stringify(blocks));
 }
-const records=[];
+const records=[],layout=await load('world/realLayout');
 for(const id of only){
  const car=vehicle(id);
  const spec=car?{x:-105,z:169,yaw:0,elevation:-.065,eye:id.endsWith('Front')?1.65:1.3}:shots[id];
@@ -55,7 +55,8 @@ for(const id of only){
  cam.position.set(x,eye,z);cam.rotation.set(elevation,-yaw,0,'YXZ');cam.updateMatrixWorld();
  motion?.update(spec,cam.position,0,true);street?.update(0,cam);ren.render(scene,cam);
  if(car)scene.remove(sample);
- const blocked=blocks.some(b=>Math.abs(x-b.x)<b.w+.28&&Math.abs(z-b.z)<b.d+.28);
+ // Use each version's actual walk mask, including recesses made in the new version.
+ const blocked=(!car&&(layout.inside(x,z,.28)||layout.outside(x,z,.28)))||blocks.some(b=>Math.abs(x-b.x)<b.w+.28&&Math.abs(z-b.z)<b.d+.28);
  const data={id,x,z,yaw,elevation,eye,blocked,width:W,height:H,verticalFov:57};
  if(car)data.vehicleAngle=vehicleAngle(id);
  else data.manualView=streetView(spec,2*Math.atan(W/H*Math.tan(Math.PI*57/360))*180/Math.PI);

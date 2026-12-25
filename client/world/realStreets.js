@@ -1,10 +1,19 @@
+import {northExits} from '../sim/northExits.js';
+import {mutbCourt} from './mutbCourt.js';
+import {underRail} from './yurakuchoRail.js';
+import {masakado} from './masakado.js';
 import {yurakuchoStreets} from './yurakucho.js';
 import * as T from '../lib/three.js';
+import {streetWells} from '../sim/streetWells.js';
+import {m12Cut} from './stationM12.js';
+import {oteShaft} from './oteC10.js';
+import {cutGround} from './cutGround.js';
 import {grove} from './otemachiForest.js';
 export {forestFloor} from './otemachiForest.js';
 import {streetObjects} from './streetObjects.js';
-import {streets,buildings,links,inside,onRoad,onPaving,doors} from './realLayout.js';
+import {streets,buildings,links,inside,onRoad,onMedian,onPaving,doors} from './realLayout.js';
 const {PI,abs,hypot,sin,cos,atan2,floor,min,max}=Math, H=PI/2;
+const groundWells=[...streetWells,...northExits,m12Cut,oteShaft,mutbCourt];
 // Triangulate the clipped ground rings directly, preserving islands and holes.
 // Absolute UV coordinates keep the asphalt and paving continuous across tiles.
 function surface(scene,list,material,y,size,curb=false){
@@ -23,16 +32,13 @@ function surface(scene,list,material,y,size,curb=false){
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   if(top){g.setIndex(tri);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))}
-  g.computeVertexNormals();const o=new T.Mesh(g,m);o.receiveShadow=true;scene.add(o)
+  cutGround(g,groundWells);g.computeVertexNormals();const o=new T.Mesh(g,m);o.receiveShadow=true;scene.add(o)
  }
  add(v,material,true);
  if(curb)add(walls,new T.MeshLambertMaterial({color:0x938a7c,side:T.DoubleSide}),false)
 }
-// The T junction at Marunouchi 3rd has a crossing over the side street
-// only. Do not paint either half of Hibiya-dori up to the median.
-export function crossableArm(node,dz){
- return node.next.length>=3 && !(hypot(node.x+219.2,node.z-239.2)<.5 && abs(dz)>.98)
-}
+import {roadSection,crossings,signalSites} from './signalLayout.js';
+export {crossableArm} from './signalLayout.js';
 export function realStreets(scene,kit){
  const {inst,box,block,pole,sign,signMat,tree,bush,shade,cast,way,baked,bulbs,pavement,cyl,q,plane,painted,repeatMap,noise,rand,grassMat}=kit;
  const {lamp,bench,planter,verge,café,bollard}=streetObjects(kit);
@@ -52,15 +58,17 @@ export function realStreets(scene,kit){
  surface(scene,streets.filter(r=>r.kind==='S'),tile,.141,8,true);
  surface(scene,streets.filter(r=>r.kind==='M'),new T.MeshLambertMaterial({color:0x879276}),.132,7,true);
  const lot=repeatMap(pavement.clone(),1);lot.repeat.set(126,124);
- plane(lot,253,304,1002,960,-.015);
- const north=lot.clone();north.repeat.set(188,156);plane(north,-1,-800,1500,1248,-.015);
- // The two open stretches along the palace grounds have different shorelines.
- const water=painted(256,256,(c,w,h)=>{
-  c.fillStyle='#416b72';c.fillRect(0,0,w,h);noise(c,19);
-  for(let i=0;i<1800;i++){c.fillStyle=i%2?'#cae6e24a':'#38586360';c.fillRect(rand()*w,rand()*h,rand()*10,rand()*1.3)}
- });
- const w=repeatMap(water,16);w.repeat.x=2;plane(w,-480,-300,53,221,.013);
- box(-527,.31,-302,42,.62,226,0x597248);
+ // Cut the underlying lot too, even where a raised sidewalk covers it.
+ const base=new T.PlaneGeometry(1002,960).rotateX(-H).translate(253,-.015,304);
+ const ground=new T.Mesh(cutGround(base,groundWells),new T.MeshLambertMaterial({map:lot}));
+ ground.receiveShadow=true;scene.add(ground);
+ const north=lot.clone();north.repeat.set(188,156);
+ const northBase=new T.PlaneGeometry(1500,1248).rotateX(-H).translate(-1,-.015,-800);
+ const northGround=new T.Mesh(cutGround(northBase,groundWells),new T.MeshLambertMaterial({map:north}));
+ northGround.receiveShadow=true;scene.add(northGround);
+ // Reserve the previous water shader’s random samples to avoid shifting
+ // unrelated trees when building the new moat in palaceGrove.js.
+ for(let i=0;i<256*256+1800*4;i++)rand();
  box(-330,-.056,-32,170,.1,31,0x948d80);
  function rect(x,z,s,t,m,y=.046){inst(q,x,y,z,s,t,1,0xffffff,0,m,-H)}
  const floorMat=(w,h,draw,alpha=.45)=>new T.MeshLambertMaterial({map:painted(w,h,draw),alphaTest:alpha});
@@ -89,6 +97,8 @@ export function realStreets(scene,kit){
   }
   c.fillStyle='#7b7d79';c.fillRect(1,30,126,4)
  });
+ // Utility cover between the guide tiles and the north street lamp.
+ inst(q,-94.87,.156,-169.52,.71,.71,1,0xffffff,0,cover,-H);
  const arrow=floorMat(128,256,c=>{
   c.fillStyle='#f6f4e8';c.fillRect(52,50,24,201);
   c.beginPath();c.moveTo(6,96);c.lineTo(64,5);c.lineTo(122,96);c.lineTo(64,75);c.fill()
@@ -102,6 +112,13 @@ export function realStreets(scene,kit){
  })});
  const white=0xe3e1d9, yellow=0xe6ac40, steel=0x46535a;
  const stripe=(x,z,l,d,a,col=white,y=.023)=>inst(q,x,y,z,l,d,1,col,a,undefined,-H);
+ // Oazo / Marunouchi North: two carriageways separated by a median.
+ // Keep paint off the island and stop before the pavement at each end.
+ for(let j=0;j<29;j++){
+  const x=118+j*.615,z=x-310;
+  if([-1.6,0,1.6].every(t=>onRoad(x+t,z-t)&&!onMedian(x+t,z-t)))
+   stripe(x,z,4.52,.441,PI/4,white,.029)
+ }
  const nameCache=new Map();
  function plate(jp,en){
   if(!nameCache.has(jp))nameCache.set(jp,signMat(512,144,(c,w,h)=>{
@@ -109,32 +126,43 @@ export function realStreets(scene,kit){
   }));
   return nameCache.get(jp)
  }
+ // Only name a known junction. District-wide labels used to repeat
+ // 大手町 on unrelated crossings, including the back of the signal.
  function street(x,z){
-  if(z<-550)return ['大手町一丁目','Otemachi 1'];
-  if(z<-365)return x<-305?['大手門','Otemon']:['大手町','Otemachi'];
-  if(z<-100)return x<-100?['和田倉橋','Wadakurabashi']:['丸の内北口','Marunouchi North'];
-  if(z<8)return x<-150?['和田倉門','Wadakuramon']:x<-70?['行幸通り','Gyoko-dori']:['東京駅丸の内口','Tokyo Sta.'];
-  if(z<146)return x>0?['東京駅南口','Marunouchi South']:['丸の内二丁目','Marunouchi 2'];
-  if(z<350)return x<-160?['二重橋前','Nijubashimae']:['丸の内仲通り','Marunouchi Naka-dori'];
-  return x<-140?['馬場先門','Babasakimon']:['丸の内三丁目','Marunouchi 3']
+  if(hypot(x+224,z+385)<26)return ['大手町','Otemachi'];
+  if(hypot(x+402,z+386)<29)return ['大手門','Otemon'];
+  if(hypot(x+220,z+32)<56)return ['和田倉門','Wadakuramon'];
+  if(hypot(x+227,z-388)<44)return ['馬場先門','Babasakimon'];
+  return null
  }
  // Lane paint follows the axis inferred from each carriageway. Stop before
  // intersections, including the separate arms of divided avenues.
- const crossings=[],lens=new T.CircleGeometry(.5,11);
+ const zebras=crossings(),lens=new T.CircleGeometry(.5,11);
+ const stationZebras=zebras.filter(c=>c.arm);
+ // Short links can end inside the same junction. Keep dashes, lane
+ // arrows and bike markings clear of the full width of the crossing.
+ const paintClear=(x,z,margin)=>stationZebras.every(c=>{
+  const a=x-c.x,b=z-c.z;
+  return abs(a*c.u+b*c.v)>c.width/2+margin||abs(a*c.v-b*c.u)>c.radius+margin
+ });
  for(const {a,b,len} of links){
   if(len<17)continue;
-  const dx=(b.x-a.x)/len,dz=(b.z-a.z)/len,angle=atan2(-dz,dx);
-  const cx=(a.x+b.x)/2,cz=(a.z+b.z)/2;
-  let radius=1;
-  while(radius<15&&onRoad(cx-radius*dz,cz+radius*dx)&&onRoad(cx+radius*dz,cz-radius*dx))radius+=.5;
+  const {dx,dz,cx,cz,radius,shinBlock}=roadSection({a,b,len}),angle=atan2(-dz,dx);
+  if(cx< -425&&abs(cz+388.5)<6)continue; // Otemon bridge
+  // A routing link wholly inside the staggered north junction. Its
+  // three centre lines otherwise run straight through the open square.
+  if(hypot(cx,cz+181.8)<.1)continue;
   const divided=radius>8.5||abs(cz+32)<34&&cx<-5&&cx>-230||abs(cx+223)<22;
   const start=a.next.length>2?min(15,len*.21):.3,finish=b.next.length>2?min(15,len*.21):.3;
-  if(radius>=3.4){
+  // The unmarked block by Shin-Marunouchi has a pedestrian crossing
+  // with a roadside sign at its north end. See wadakuraStreet.js.
+  if(radius>=3.4&&!shinBlock&&!(abs(cx+312.8)<1&&abs(cz+385.5)<1)){
    const length=len-start-finish, n=Math.max(1,Math.round(length/9));
    for(let i=0;i<n;i++){
     const t=start+length*(i+.5)/n;
     for(const s of radius>=8?[-3.4,0,3.4]:[0]){
-     stripe(a.x+dx*t-dz*s,a.z+dz*t+dx*s,length/n*(divided?.48:.94),.138,angle,!divided&&radius>=4.5?yellow:white)
+     const x=a.x+dx*t-dz*s,z=a.z+dz*t+dx*s,width=length/n*(divided?.48:.94);
+     if(paintClear(x,z,width/2+.15))stripe(x,z,width,.138,angle,!divided&&radius>=4.5?yellow:white)
     }
    }
   }
@@ -149,39 +177,14 @@ export function realStreets(scene,kit){
     }
     if(radius>5.7&&len>47&&abs(cx+222)>24){
      const t=.255*len*side,px=cx+dx*t-dz*off,pz=cz+dz*t+dx*off;
-     if(!divided&&onRoad(px,pz))inst(q,px,.029,pz,1.24,4.32,1,0xffffff,angle+side*H,arrow,-H);
+     if(!divided&&onRoad(px,pz)&&paintClear(px,pz,2.4))inst(q,px,.029,pz,1.24,4.32,1,0xffffff,angle+side*H,arrow,-H);
     }
    }
    const px=cx-dz*radius*.69,pz=cz+dx*radius*.69;
-   if(onRoad(px,pz))inst(q,px,.029,pz,.71,.71,1,0xffffff,angle,cover,-H)
-  }
-  if(len<36||radius<3.4||cx< -465||cz< -880)continue;
-  for(const [node,dir] of [[a,1],[b,-1]]){
-   if(!crossableArm(node,dz))continue;
-   const x=node.x+dir*dx*min(14,len*.26),z=node.z+dir*dz*min(14,len*.26);
-   if(crossings.some(c=>hypot(c.x-x,c.z-z)<11))continue;
-   crossings.push({x,z});
-   const u=dir*dx,v=dir*dz,ang=atan2(u,v);
-   let stops=0;
-   for(let j=-floor((radius-.52)/.88);j<=floor((radius-.52)/.88);j++){
-    const px=x+v*.88*j,pz=z-u*.88*j;
-    if(onRoad(px+u*1.5,pz+v*1.5)&&onRoad(px-u*1.5,pz-v*1.5)){stripe(px,pz,3.66,.44,angle,white,.033);stops++}
-   }
-   if(stops<5)continue;
-   stripe(x+u*3.38-v*radius*.47,z+v*3.38+u*radius*.47,radius*.88,.32,ang);
-   let offset=radius-.7;
-   while(offset<radius+4&&onRoad(x-v*offset,z+u*offset))offset+=.36;
-   const ox=x-v*(offset+.46),oz=z+u*(offset+.46);
-   if(onRoad(ox,oz)||inside(ox,oz))continue;
-   pole(ox,oz,6.45,.18,steel);box(ox+v*2.1,6.03,oz-u*2.1,4.38,.125,.15,steel,ang);
-   const tx=ox+v*4.15,tz=oz-u*4.15;
-   box(tx,5.86,tz,1.7,.64,.36,0x273841,ang);
-   // A sign carries a second, outward-facing print on its reverse.
-   const label=plate(...street(x,z));
-   for(const side of [-1,1])sign(ox+1.49*v+.027*side*u,5.48,oz-u*1.49+.027*side*v,2.4,.68,side===1?ang:ang+PI,label);
-   for(let j=0;j<3;j++)inst(lens,tx+(j-1)*.505*v+.195*u,5.85,tz-(j-1)*.505*u+.195*v,.405,.405,1,0xffffff,ang,bulbs[(abs(u)>abs(v)?3:0)+j])
+   if(onRoad(px,pz)&&paintClear(px,pz,.52))inst(q,px,.029,pz,.71,.71,1,0xffffff,angle,cover,-H)
   }
  }
+ for(const {stripes,ang,width=3.66} of zebras)for(const [px,pz] of stripes)stripe(px,pz,width,.44,ang-H,white,.033);
  const planted=[],keep=[...Object.values(doors),{x:-113.6,z:183}];
  function safe(x,z){
   return !inside(x,z)&&!onRoad(x,z)&&!keep.some(p=>hypot(x-p.x,z-p.z)<5.3)&&!planted.some(p=>(p.x-x)**2+(p.z-z)**2<63)
@@ -193,19 +196,21 @@ export function realStreets(scene,kit){
    if(len<3)continue;
    const a=atan2(z-zz,xx-x),u=cos(a),v=-sin(a),cx=(x+xx)*.5,cz=(z+zz)*.5;
    if(onRoad(cx+v*.45,cz-u*.45))continue;
-   if(kind==='D'){
+   const bridge=cx< -429&&abs(cz+388.5)<6;
+   const shinEdge=kind==='D'&&abs(v)>.9&&cx> -108&&cx< -95&&cz> -173&&cz< -67;
+   if(kind==='D'&&!shinEdge&&!bridge){
     stripe(cx-v*.44,cz+u*.44,len,.125,a);
     stripe(cx-v*.151,cz+u*.151,len,.274,a,0x717574,.014);
     if(len>16){
      inst(q,cx-v*.163,.026,cz+u*.163,.63,.266,1,0xffffff,a,drain,-H);
      if(len>33&&abs(cx+106)>11)for(let k=8;k<len-4;k+=13){
       const bx=x+u*k-v*1.06,bz=z+v*k+u*1.06;
-      if(onRoad(bx,bz))inst(q,bx,.03,bz,.69,1.19,1,0xffffff,a-H,cycle,-H)
+      if(onRoad(bx,bz)&&paintClear(bx,bz,.78))inst(q,bx,.03,bz,.69,1.19,1,0xffffff,a-H,cycle,-H)
      }
     }
    }
    if(len<9||cx< -461||cz>742||cz< -838||cx>180||!onPaving(cx+v*.87,cz-u*.87))continue;
-   if(len>12&&onPaving(cx+v*2.88,cz-u*2.88)){
+   if(len>12&&!shinEdge&&!bridge&&onPaving(cx+v*2.88,cz-u*2.88)){
     const bands=Math.round(len/4.8),dist=len/bands;
     for(let m=0;m<bands;m++){
      const ix=x+u*(m+.5)*dist+v*2.57,iz=z+v*(m+.5)*dist-u*2.57;
@@ -218,10 +223,21 @@ export function realStreets(scene,kit){
     let px=x+u*t+v*1.07,pz=z+v*t-u*1.07;
     if(!onPaving(px,pz)||!safe(px,pz))continue;
     planted.push({x:px,z:pz});
+    // Keep this curb slot and the seeded sequence. Under the viaduct
+    // the lamps hang from beams and tall planting cannot clear the deck.
+    // The north block of Naka-dori has its own kerb, lamps and canopy.
+    const shinRow=px> -97.2&&px< -95&&pz> -171&&pz< -70;
+    if(bridge||shinRow||hypot(px+364.22,pz+399.73)<.5||underRail(px,pz,pz>636&&pz<655?8.6:5.2)){
+     if(k%4!==3){rand();kit.reserveTree(rand()<.53)}
+     continue
+    }
     if(k%4===3){
      // Leave the three bays of the Japan Industrial Club unobstructed.
      if(hypot(px+29.4,pz+189.9)<.8){px+=9.15;pz+=.205}
-     lamp(px,pz,a,planted.length);
+     // The stone approach has a young tree and its own curb beds.
+     // Shift this pole to the next clear bay to the west.
+     if(hypot(px+320.92,pz+575.42)<.6){px-=10.25;pz+=.49}
+     lamp(px,pz,a,planted.length);block(px,pz,.23,.23);
     }else{
      // Keep the original planting slot reserved, but move the foreground tree
      // half a bay along the curb so the Hoshinoya camera can see the entrance.
@@ -234,7 +250,12 @@ export function realStreets(scene,kit){
      if(hypot(px+30.63,pz+175.68)<.62){px-=9.13;pz-=.207}
      if(hypot(px+440.332,pz+692.309)<.55){px=-451.1;pz=-690.8}
      if(hypot(px+424.187,pz+694.669)<.55){px=-420.2;pz=-695.45}
-     tree(px,pz,.145,.81+rand()*.21);
+     if(hypot(px+304.34,pz+576.22)<.6){px+=7.62;pz-=.37}
+     // Same curb and spacing; move the crown away from the line of
+     // sight from the station-side crossing to the Oazo entrance.
+     if(hypot(px-125.04,pz+200.20)<.45){px=129.3;pz=-204.2}
+     const southRow=px< -246&&px> -380&&abs(pz+371.6)<1;
+     tree(px,pz,.145,(.81+rand()*.21)*(southRow?1.44+.17*cos(px):1));
      if(rand()<.53){
       planter(px,pz,3.38,1.26,a);
       if(abs(px+108)<45||planted.length%9===0)verge(px,pz,a,2.89);
@@ -264,18 +285,22 @@ export function realStreets(scene,kit){
    planter(x,z,6.7,2,0,.08,.36);verge(x,z,0,5.96);
    for(let j=-2;j<=2;j++)bush(x+j*1.18,z,1.61,.94,0,j%2)
   }
+  // Frame the central carriage porch with two lawns. No benches or
+  // planted islands on the central walking axis or in front of the JR door.
+  // Reference https://media.jreast.co.jp/articles/1151
+  const mid=-9+s*17.6;
   for(let i=0;i<6;i++){
-   const x=30+i*14,z=-29+s*16;
-   if(onRoad(x,z)||inside(x,z))continue;
-   rect(x,z,11,6,grassMat,.076);
-   tree(x,z,.148,1.05);bench(x+3,z,s<0?0:PI)
+   const x=37+i*11,z=s>0?11.6:-48;
+   rect(x,mid,10.999,7.4,grassMat,.061);
+   if(!onRoad(x,z)&&!inside(x,z)){
+    tree(x,z,.148,1.05);bench(x+3,z,s<0?0:PI)
+   }
   }
- }
- for(let i=0;i<12;i++){
-  const x=26+i*8;stripe(x,-28,7.99,.22,0,0x737879,.058);
-  for(let s of [-1,1])if(!onRoad(x,-28+s*9))bollard(x,-28+s*9)
+  for(const dz of [-3.77,3.77])stripe(64.5,mid+dz,66,.14,0,0xb5b1a7,.068);
+  for(const x of [31.5,97.5])stripe(x,mid,.16,7.66,0,0xb5b1a7,.068);
  }
  grove(scene,kit,bench);
+ masakado(scene,block);
  // Mature trees frame the recessed arcade while the central approach
  // from both sides of the street stays clear.
  tree(-40.91,-190.28,.145,1.13);
@@ -292,9 +317,29 @@ export function realStreets(scene,kit){
   if(!inside(x,z,.4)){tree(x,z,.13,1.19);if(z%2&&!inside(x,z+2.6,.4))bench(x,z+2.6,H)}
  }
  yurakuchoStreets(kit,stripe);
+ // Additional crowns beyond the tactile paving. Keep the central opening
+ // clear of branches and keep the original seeded positions elsewhere.
+ for(const [x,size] of [[-258,1.23],[-270,1.47],[-283,1.29],[-302,1.42],[-314,1.11],[-331,1.46],[-348,1.14],[-367,1.41]])
+  tree(x,-366.7,.145,size);
+ // Site poles last, after the furniture and actual tree positions are known.
+ for(const {x,z,u,v,radius,ang,ox,oz,tx,tz,width=3.66} of signalSites(zebras,kit.obstacles)){
+   const stop=width/2+1.55;
+   stripe(x+u*stop-v*radius*.47,z+v*stop+u*radius*.47,radius*.88,.32,ang);
+   pole(ox,oz,6.45,.18,steel);box(ox+v*2.1,6.03,oz-u*2.1,4.38,.125,.15,steel,ang);
+   block(ox,oz,.19,.19);
+   box(tx,5.86,tz,1.7,.64,.36,0x273841,ang);
+   // A sign carries a second, outward-facing print on its reverse.
+   const name=street(x,z);
+   if(name){
+    const label=plate(...name);
+    for(const side of [-1,1])sign(ox+1.49*v+.027*side*u,5.48,oz-u*1.49+.027*side*v,2.4,.68,side===1?ang:ang+PI,label)
+   }
+   for(let j=0;j<3;j++)inst(lens,tx+(j-1)*.505*v+.195*u,5.85,tz-(j-1)*.505*u+.195*v,.405,.405,1,0xffffff,ang,bulbs[(abs(u)>abs(v)?3:0)+j])
+ }
  if(baked)for(const {p,h,far} of buildings){
   if(far||h<28)continue;
   const X=p.map(t=>t[0]),Z=p.map(t=>t[1]),a=min(...X),b=max(...X),c=min(...Z),d=max(...Z);
-  cast((a+b)/2,(c+d)/2,(b-a)*.96,(d-c)*.96,min(42,h*.48))
+  const shadow=cast((a+b)/2,(c+d)/2,(b-a)*.96,(d-c)*.96,min(42,h*.48));
+  cutGround(shadow.geometry,groundWells)
  }
 }

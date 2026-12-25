@@ -8,15 +8,21 @@ import {disposeHall} from '../../client/world/underground.js';
 import {southRoom} from '../../client/world/southPassage.js';
 import {jrSouthRoom} from '../../client/world/jrSouth.js';
 import {domeRoom} from '../../client/world/southDome.js';
-import {district as brickWay,toSouth} from '../../client/world/southDistrict.js';
-import {routeViews} from '../../client/world/brickWay.js';
+import {district as brickWay,toSouth,stackStation} from '../../client/world/southDistrict.js';
+import {routeViews as parkViews} from '../../client/world/brickWay.js';
+import {oazoViews} from '../../client/world/oazoLayout.js';
+const routeViews={...parkViews,...oazoViews};
 import {yasudaWing} from '../../client/world/yasudaLink.js';
 import {keiyoRooms} from '../../client/world/keiyo.js';
 import {tokyoRooms} from '../../client/world/tokyoMetro.js';
-import {mapPosition} from '../../client/sim/undergroundAtlas.js';
+import {mapPosition,mapped} from '../../client/sim/undergroundAtlas.js';
 import {sheet} from '../../client/ui/parkMap.js';
 import {indoorMap,hasPlan} from '../../client/ui/indoorMap.js';
 import {maruRooms} from '../../client/world/marucube.js';
+import {kitteRooms} from '../../client/world/kitteFloors.js';
+import {shinmaruRooms} from '../../client/world/shinmaruRooms.js';
+import {oazoRooms} from '../../client/world/oazo.js';
+import {stationRooms} from '../../client/world/stationRooms.js';
 const {createCanvas}=createRequire(import.meta.url)('@napi-rs/canvas');
 const out=process.argv[2]||'/tmp/indoor-audit';
 mkdirSync(out,{recursive:true});
@@ -32,6 +38,9 @@ globalThis.document={createElement:()=>{
 const W=1120,H=630,positions=[];
 const PI=Math.PI,Hpi=PI/2;
 const poses={
+ keiyoB3:[['west',-4,0,-Hpi,.04],['length',-3.5,-5.25,Hpi],['island',-4,9.6,Hpi,-.19],['upper',-14,1.99,-Hpi,.17]],
+ keiyoB4:[['north',-68,-10,-Hpi,.1],['mid',-8,-12,Hpi,.07]],
+
  keiyoGate:[['forum',-14,1.1,PI,.066],['turn',-10.9,1.25,-2.69,.045],['paid',-.5,0,-Hpi]],
  brickWay:[['parkReturn',-90,-6.4,0,.24],['nijuTurn',-143,26,-Hpi,.019],['nijuStair',-113.5,26,-Hpi,.2],
   ['nijuReturn',-100,26,Hpi,.06],['babaReturn',-90,4,0,0],['atSign',-90,-44.48,-Hpi,-.04],['b2ahead',-90,-39.8,0,-.14],['b2left',-90,-42,-1.24,-.07],
@@ -40,29 +49,31 @@ const poses={
  yasudaB2:[['left',2.7,0,-Hpi],['door',-8,0,-Hpi],['hall',-25,0,-Hpi],['elevators',-46,0,PI],['food',-46,1.2,0],['toJR',-65,0,Hpi],['toC10',-62,0,-Hpi,-.02]],
  jrSouth:[['south',16,-15.2,Hpi],['board',10,-8,0],['A',4.3,-35,Hpi],['B',25,-14,0],['D',46,-14,0],['stairs',26,-23,0,.16],['gate',7,0,-Hpi]],
  southDome:[['ceiling',0,0,Hpi,1.16],['exit',0,0,-Hpi],['stair',-9,0,-Hpi,-.14]],
- tokyoSouth:[['stairs',0,24,Hpi],['link',0,35,PI],['down',0,55,PI,-.34],['artNorth',0,126,0],['turn',0,125,PI],['wheel',-.8,15,Hpi],['return',0,27,0]],
+ tokyoSouth:[['kitteTurn',0,42,Hpi],['kitteOpening',8.4,42,-Hpi],['stairs',0,24,Hpi],['link',0,35,PI],['down',0,55,PI,-.34],['artNorth',0,126,0],['turn',0,125,PI],['wheel',-.8,15,Hpi],['return',0,27,0]],
  tokyoB1:[['gyoko',-6.45,-18,-Hpi],['link',-8,-20,PI],['south',33.75,2,PI],['metro',-7,-12,Hpi]],
  maru:[['beams',0,-4.5,1.98,.035],['stair',9,-3,PI,-.3],['inside',0,13,2.95],['office',9,15.5,Hpi],['rear',4,19,PI,.17],['b1',5,36,Hpi,-.16],['south',-10.95,-8.45,Hpi],['west',7,-9,PI],['rise',-8.2,-10.47,PI,.38]],
  maruF2:[['landing',-8.2,6.6,Hpi,.16],['return',-8.2,6.6,0,-.26]],
  maruB2:[['stairs',0,2,0,.12]],
  maru3:[['balcony',-8.2,8.1,.51,-.45]]
 };
-for(const [name,[key,...pose]] of Object.entries(routeViews))poses[key].push([name,...pose]);
+for(const [name,[key,...pose]] of Object.entries(routeViews))(poses[key]??=[]).push([name,...pose]);
 // The landing and the hall are one walkable scene. Audit both sides even
 // when called with only the legacy B2 identifier.
 poses.brickWay.push(...poses.yasudaB2.map(([name,x,z,...angles])=>['yasuda-'+name,x+yasudaWing.x,z+yasudaWing.z,...angles]));
-for(const [id,level] of Object.entries({brickWay,jrSouth:jrSouthRoom,tokyoSouth:southRoom,southDome:domeRoom,...tokyoRooms,...keiyoRooms,...maruRooms})){
+for(const [id,level] of Object.entries({...oazoRooms,brickWay,jrSouth:jrSouthRoom,tokyoSouth:southRoom,southDome:domeRoom,...tokyoRooms,...keiyoRooms,...maruRooms,...kitteRooms,...shinmaruRooms,...stationRooms})){
  if(process.argv[3]&&!process.argv.slice(3).includes(id)&&!(id==='brickWay'&&process.argv.includes('yasudaB2')))continue;
  const scene=new T.Scene(),can=createCanvas(W,H),ren=new CPU(can,540000),cam=new T.PerspectiveCamera(70,W/H,.11,660);
  const actual=['tokyoSouth','keiyoGate'].includes(id)?brickWay:level;
- actual.build(scene,()=>{});ren.setPixelRatio(1);ren.setSize(W,H);ren.capture(scene);
+ if(['brickWay','keiyoB3','keiyoB4'].includes(actual===brickWay?'brickWay':id))stackStation(scene)(actual===brickWay?'brickWay':id);
+ else actual.build(scene,()=>{});
+ ren.setPixelRatio(1);ren.setSize(W,H);ren.capture(scene);
  for(const [name,x,z,yaw,elevation=0] of [['start',...level.start],...poses[id]||[]]){
   const at=toSouth(id,{x,z});
   cam.position.set(at.x,1.65+(actual.floor?.(at.x,at.z)||0),at.z);cam.rotation.set(elevation,-yaw,0,'YXZ');cam.updateMatrixWorld();
   const image=id+'-'+name+'.jpg',projected=mapPosition({id},{x,z},yaw);
   positions.push({
    image,room:id,local:{x,z,yaw,elevation},camera:{x:at.x,y:cam.position.y,z:at.z,verticalFov:cam.fov},
-   street:projected,marker:projected?[0,1,2].map(zoom=>sheet(id,x,z,zoom).here):null
+   street:projected,marker:projected&&mapped(id)?[0,1,2].map(zoom=>sheet(id,x,z,zoom).here):null
   });
   ren.render(scene,cam);writeFileSync(join(out,image),can.toBuffer('image/jpeg',90))
  }

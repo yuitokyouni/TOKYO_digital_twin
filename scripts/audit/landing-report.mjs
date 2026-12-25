@@ -85,7 +85,7 @@ export function maruReport(){
    geometry:'PLATEAU footprint and model transfer points aligned to supplied floor diagrams. Interior dimensions and storey heights estimated.',
    independentValidation:Object.fromEntries([...maruFrame.frames].map(([k,f])=>[k,f.validation]))},
   turns:{lift:'leave lift into passage'},
-  transfers:['outside-stairs','lift']})
+  transfers:['lift']})
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)

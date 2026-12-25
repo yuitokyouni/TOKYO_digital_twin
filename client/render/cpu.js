@@ -1,6 +1,7 @@
 // Perspective-correct, depth-buffered Canvas renderer for devices without WebGL 2.
 // It shares the scene, geometry, material maps, gameplay and camera with the GPU path.
 import * as T from '../lib/three.js';
+import {SKY_THETA} from '../world/sky.js';
 const {abs,min,max,ceil,floor,hypot,sqrt}=Math;
 const pack=(r,g,b)=>0xff000000|min(255,r)|(min(255,g)<<8)|(min(255,b)<<16);
 function mipmap(map,limit){
@@ -69,13 +70,24 @@ export class CPU{
   }
   return t
  }
+ // A station floor switch translates one root. Keep the decoded mipmaps:
+ // capture has already released the original canvases.
+ recapture(scene){
+  this.cacheKey='';this.objects.length=0;this.capture(scene)
+ }
  capture(scene){
   this.capturing=true;scene.updateMatrixWorld(true);
   const p0=new T.Vector3(),p1=new T.Vector3(),p2=new T.Vector3(),mx=new T.Matrix4(),N=new T.Vector3(),E=new T.Vector3(),C=new T.Color();
   this.static=new Set(scene.children);
   scene.traverse(o=>{
    if(!o.isMesh)return;
-   if(o.geometry.type==='SphereGeometry'){this.sky=this.surface(o.material).tex?.[0];return}
+   if(o.geometry.type==='SphereGeometry'){
+    // Sky has a dedicated texture; the compact material mip limit would blur
+    // it excessively when looking overhead. No duplicate retained canvas.
+    this.sky=mipmap(o.material.map,2097152)?.[0];
+    if(o.material.map?.image?.getContext){o.material.map.image.width=1;o.material.map.image.height=1}
+    return
+   }
    if(o.material.userData?.skyline&&!this.skyline)this.skyline=this.pixels(o.material.userData.skyline)?.[0];
    const s=this.surface(o.material),g=o.geometry,idx=g.index?.array,attr=g.attributes,pos=attr.position,uv=attr.uv,col=attr.color,n=idx?idx.length:pos.count,m=o.material,tex=m.map;
    let mats=new Map();
@@ -121,17 +133,51 @@ export class CPU{
  skyFill(cam){
   const {w,h,rgba,sky}=this;
   if(!sky){rgba.fill(0xffeacc98);return}
-  const yaw=-cam.rotation.y,v=cam.rotation.x,f=this.focus;
-  const col=new Int32Array(w),skyH=sky.h;
-  for(let x=0;x<w;x++){
-   let u=(.25+(Math.atan((x-w*.5)/f)+yaw)/6.28318)%1;
-   col[x]=floor(((u+1)%1)*sky.w)
+  // Perspective rays in world coordinates. In particular a ray that passes
+  // the zenith changes azimuth by 180°, so independent row/column angles
+  // cannot correctly describe an overhead view.
+  const m=cam.matrixWorld.elements,f=this.focus,sw=sky.w,sh=sky.h,px=sky.px;
+  const tau=2*Math.PI,polarScale=sh/SKY_THETA,azimuthScale=sw/tau;
+  // A smooth sky needs fewer samples than the geometry. Use a two-pixel
+  // grid on large CPU frames, interpolated in screen space, to avoid making
+  // slow devices pay for full-resolution spherical projection every move.
+  const step=w*h>350000?2:1,nx=Math.ceil(w/step),ny=Math.ceil(h/step);
+  const sample=step===1?rgba:new Uint32Array(nx*ny);
+  const ax=new Float64Array(nx),ay=new Float64Array(nx),az=new Float64Array(nx);
+  for(let x=0;x<nx;x++){
+   const u=(x*step+.5-w*.5)/f;
+   ax[x]=m[0]*u;ay[x]=m[1]*u;az[x]=m[2]*u;
   }
-  for(let y=0;y<h;y++){
-   let b=Math.atan((h*.5-y)/f)+v;
-   if(b<-.068){rgba.fill(0xffe7d8c1,y*w);break}
-   let row=min(skyH-1,max(0,(skyH*(1-b*.63))|0))*sky.w;
-   for(let x=0;x<w;x++)rgba[y*w+x]=sky.px[row+col[x]]
+  for(let y=0;y<ny;y++){
+   const v=(h*.5-y*step-.5)/f,bx=m[4]*v-m[8],by=m[5]*v-m[9],bz=m[6]*v-m[10];let j=y*nx;
+   for(let x=0;x<nx;x++,j++){
+    const dx=ax[x]+bx,dy=ay[x]+by,dz=az[x]+bz;
+    const theta=Math.atan2(sqrt(dx*dx+dz*dz),dy);
+    if(theta>SKY_THETA){sample[j]=0xffe7d8c1;continue}
+    // Same UV convention as three.js SphereGeometry. Wrap at its longitude
+    // seam and interpolate in texel-centred coordinates.
+    const s=Math.atan2(dz,-dx)*azimuthScale-.5, t=Math.max(0,Math.min(sh-1,theta*polarScale-.5));
+    const l=Math.floor(s),u=s-l,k=Math.floor(t),v=t-k;
+    const x0=(l+sw)%sw,x1=(x0+1)%sw,y0=k*sw,y1=Math.min(k+1,sh-1)*sw;
+    const a=px[y0+x0],b=px[y0+x1],c=px[y1+x0],d=px[y1+x1];
+    const A=(1-u)*(1-v),B=u*(1-v),C=(1-u)*v,D=u*v;
+    sample[j]=pack(Math.round((a&255)*A+(b&255)*B+(c&255)*C+(d&255)*D),
+      Math.round((a>>>8&255)*A+(b>>>8&255)*B+(c>>>8&255)*C+(d>>>8&255)*D),
+      Math.round((a>>>16&255)*A+(b>>>16&255)*B+(c>>>16&255)*C+(d>>>16&255)*D));
+   }
+  }
+  if(step===2){
+   const avg=(a,b)=>0xff000000|((a&b&0xffffff)+(((a^b)&0xfefefe)>>>1));
+   for(let y=0;y<h;y+=2){
+    const si=(y>>1)*nx,next=Math.min(si+nx,(ny-1)*nx);
+    for(let x=0;x<w;x+=2){
+     const k=x>>1,k1=Math.min(k+1,nx-1),j=y*w+x;
+     const a=sample[si+k],b=sample[si+k1],c=sample[next+k],d=sample[next+k1];
+     rgba[j]=a;
+     if(x+1<w)rgba[j+1]=avg(a,b);
+     if(y+1<h){rgba[j+w]=avg(a,c);if(x+1<w)rgba[j+w+1]=avg(avg(a,b),avg(c,d))}
+    }
+   }
   }
  }
  render(scene,cam){

@@ -2,6 +2,7 @@
 // architecture follow https://www.meijiyasuda-v.jp/about/ . The north lobby
 // has its own ceiling. The daylight span, mullions and finishes are estimates.
 import {finishes} from './villageInterior.js';
+import {southGallery} from './southGallery.js';
 import {atriumRoof} from './atriumRoof.js';
 import {atriumExpress} from './atriumExpress.js';
 const {PI,abs,cos,sin,round}=Math,H=PI/2;
@@ -164,40 +165,6 @@ function ends({box,panel,quad,beam,solid,opal,shade},{east,west,A,B,cross},{clea
   box(x-side*.47,.218,cross,2.35,.035,5.65,0x575c5c)
  }
 }
-// Seen looking west, the old building returns around the south gallery.
-// The triple lights and semicircular opening sit inside the existing plinth.
-function returnBay({box,panel,quad,arch},{left,B},{sash,chalk}){
- const z=B+1.85,x=left+.84,cap=0xcfc5b0;
- box(x-.38,14.03,z,.92,27.48,6.02,white,chalk,4.46,4.95);
- for(const [y,h] of [[.67,.51],[1.17,.14],[4.99,.22],[5.36,.26],[5.65,.16],[24.5,.41],[25.53,.28],[26.06,.33]]){
-  box(x+.125,y,z,.37,h,6.15,cap)
- }
- for(let i=0;i<5;i++){
-  const y=7.68+3.57*i;
-  box(x+.09,y,z,.085,2.53,4.22,0x655f55);
-  for(let k=-1;k<=1;k++){
-   const u=z+k*1.39;
-   panel(x+.148,y,u,1.19,2.39,H,white,sash,.294,.756,.02,.21);
-   box(x+.146,y,u+.657,.188,2.57,.176,cap)
-  }
-  box(x+.146,y,z-2.052,.188,2.57,.176,cap);
-  box(x+.177,y-1.328,z,.25,.144,4.48,cap)
- }
- const y=2.75,r=1.57;
- panel(x+.129,2.016,z,r*2,1.48,H,0x857854,sash,1,.63);
- for(let k=0;k<16;k++){
-  const p=t=>[x+.129,y+r*sin(t*PI/16),z+r*cos(t*PI/16)],c=[x+.129,y,z];
-  quad(c,p(k+1),p(k),c,0x262421)
- }
- arch(x+.125,y,z,H,r,r,.195,.152,0xb2a693,16);
- for(let i=-2;i<=2;i++){
-  const h=Math.sqrt(r*r-(i*.602)**2);
-  box(x+.16,y+h/2,z+i*.602,.045,h,.042,bronze)
- }
- for(const s of [-1,1])box(x+.19,2,z+s*(r+.099),.183,1.55,.195,0xb2a693);
- box(x+.17,1.275,z,.308,.13,3.65,cap)
-}
-
 // Stationary leaves to either side of the existing 4.6 m western opening.
 // The clear walking lane through the middle is unaltered.
 function drums({box,beam,quad,panel,lathe,solid,shade},x,cross,clear){
@@ -245,31 +212,12 @@ function courtyardTree({lathe,solid,shade,beam,panel,surface},x,z){
 
 export function atrium(tools,lot){
  const {box,panel,quad,beam,solid,lathe,slab,surface,opal,paving,shade}=tools;
- const {west,east,A,B,cross,laneX,left,right,south}=lot;
+ const {west,east,A,B,cross,left,right}=lot;
  const mat=materials(surface),{curtain,floor,glow}=mat;
- const {ceiling,metal}=finishes(surface);
+ const {metal}=finishes(surface);
  const liftEdge=-13.53;
  const W=east-west,X=(east+west)/2,mid=(A+B)/2,D=B-A;
- // A long gallery behind the historic building runs south of the atrium.
- paving(left,B,right,south,.207,white,floor,6,6);
- quad([left,5.02,B],[right,5.02,B],[right,5.02,south],[left,5.02,south],white,ceiling,1.7,18);
- box(laneX,5.19,(B+south)/2,right-left,.28,south-B,0x777770);
- // Recess the upper glass by one bay to expose the historic return.
- // The gallery and ground-floor ceiling keep their original footprint.
- panel(laneX,17.84,B+5.27,right-left,25.24,PI,white,curtain,1,2);
- box(laneX,30.49,B+2.635,right-left,.15,5.27,steel);
- // The east return still meets the express escalator landing and its braces.
- box(right-.87,17.84,B+2.586,1.77,25.24,5.348,0xc7c8c1);
- panel(right-.87,17.84,B-.101,1.77,25.24,PI,white,curtain,.17,2);
- panel(right-1.769,17.84,B+2.607,5.27,25.24,-H,white,curtain,.55,2);
- for(let i=0;i<7;i++)box(right-.91,5.29+4.16*i,B-.138,1.96,.147,.19,steel);
- for(const s of [-1,1]){
-  const x=laneX+s*(right-left)/2;
-  for(let j=1;j<8;j++)box(x,2.567,B+j*8.87,.49,4.84,.61,0xd6cebf);
-  box(laneX+s*3.52,1.93,south-.26,2.44,3.56,.19,white,mat.clear);
-  solid(laneX+s*3.52,south-.26,2.44,.19)
- }
- box(laneX,4.26,south-.27,right-left,1.7,.52,white,metal);
+ southGallery(tools,lot,mat);
  paving(west,A,east,B,.207,white,floor,6,6);
  paving(west,A+.75,east,B-.75,.215,white,glow,19,D-1.5);
  for(const v of [A+1.11,A+1.27,B-1.97,B-2.12]){
@@ -279,7 +227,6 @@ export function atrium(tools,lot){
   box(x,.211,mid,.098,.012,D-.07,0x83827c)
  }
  historic(tools,lot,mat);
- returnBay(tools,lot,mat);
  drums(tools,west+.42,cross,mat.clear);
  courtyardTree(tools,west+7.56,cross+7.14);
  ends(tools,lot,mat);

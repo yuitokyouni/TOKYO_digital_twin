@@ -1,0 +1,86 @@
+{
+  "version": 40,
+  "source": "国土交通省 Project PLATEAU",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "memberSuffix": "udx/ubld/53394611_ubld_6697_op.gml",
+  "crs": "EPSG:6697",
+  "axes": [
+    "lat_deg",
+    "lon_deg",
+    "h_m"
+  ],
+  "releases": [
+    {
+      "year": 2023,
+      "title": "東京都中央区・千代田区 地下街（UC23-05）",
+      "archive": "https://assets.cms.plateau.reearth.io/assets/f9/3d8356-9c45-4096-96b5-b52b02a166a4/13101_chiyoda-ku_ubld-mlit_2023_citygml_1_op.zip",
+      "gmlSha256": "afe15ade573e2b62917f70081540f04db24fb61c49bbc6dad60d27bdf4da5211",
+      "rooms": 736,
+      "rings": 3374,
+      "points": 21576,
+      "files": [
+        {
+          "path": "data/plateau/floors/2023-000.json",
+          "firstRoom": 0,
+          "lastRoom": 200,
+          "sha256": "dfb0e071cc7bb398ed7569218a08fb2944dfd31e4751271a3101009fb07d665e"
+        },
+        {
+          "path": "data/plateau/floors/2023-001.json",
+          "firstRoom": 201,
+          "lastRoom": 350,
+          "sha256": "5557eb3452b20d3dc00486d75b0a8c7aff6cf327e8cc2b6259fed027d7b1431f"
+        },
+        {
+          "path": "data/plateau/floors/2023-002.json",
+          "firstRoom": 351,
+          "lastRoom": 623,
+          "sha256": "499767e85b8e31b781df97fe19c9d3560eaf1e00ec9227970691afc9b3bb5977"
+        },
+        {
+          "path": "data/plateau/floors/2023-003.json",
+          "firstRoom": 624,
+          "lastRoom": 735,
+          "sha256": "13ce54026edefe72b0bbea25389180536604ca5c994e221e791aa3bc776c5910"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "千代田区 東京駅_B1地下通路",
+      "archive": "https://assets.cms.plateau.reearth.io/assets/d1/e11ec4-3ad6-4923-a441-32cbd7455dee/13101_chiyoda-ku_pref_2025_citygml_1_op.zip",
+      "gmlSha256": "8593fe799f8a37254981bbb4ab7cddea2743e9a01d32d8b077e1e2976b07b5af",
+      "rooms": 25,
+      "rings": 2515,
+      "points": 10060,
+      "files": [
+        {
+          "path": "data/plateau/floors/2025-000.json",
+          "firstRoom": 0,
+          "lastRoom": 23,
+          "sha256": "d16d87a7c8b77db9c9bfe546fecebbdf793b2d4c8434a5da0412751e8c312a37"
+        },
+        {
+          "path": "data/plateau/floors/2025-001.json",
+          "firstRoom": 24,
+          "lastRoom": 24,
+          "sha256": "dbd9d75691bc33f4b89acdfe769ba2821a747e5d97da71512fb912da47624a55"
+        },
+        {
+          "path": "data/plateau/floors/2025-002.json",
+          "firstRoom": 24,
+          "lastRoom": 24,
+          "sha256": "9b203401cffa4fe7d99fb87877d18a09f5eb790d2a480f460501906f9c886a2e"
+        }
+      ]
+    }
+  ],
+  "registration": "data/plateau/registration.json",
+  "processed": {
+    "client/data/tokyo.js": "dc15861fbb8349db61602344c55415fef9a813a0ee71199de3fc6ea8e19c7df8",
+    "client/data/skylines.js": "0c05879da9635f91bbff0c02c62a4f65694a0c892c3eaa0936a20d558a393d2f",
+    "client/data/rail.js": "305d6989b28dea97f42a354e0b69c005b83c22be88b3fe8ca4cc2ff892762553",
+    "scripts/plateau/gates.json": "643f95a961d216f144998c0ed303592f13210e7315952efcfba943fd9b572b3c",
+    "data/plateau/registration.json": "21bc3b6bf64f821d0092392d275f645de70cee2392da471cde5c54f580c9de18"
+  }
+}

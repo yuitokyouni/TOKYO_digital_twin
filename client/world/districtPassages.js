@@ -7,9 +7,15 @@
 // A continuous B1 mesh. Lengths, height changes and finishes are approximations.
 // The exhibition artwork is original, not a current exhibition schedule.
 import {b5} from '../sim/links.js';
+import {shinGyoko as shin} from './interiorConnections.js';
+import {drawGyokoEast} from './gyokoEast.js';
+import {drawGyokoWest} from './gyokoWest.js';
+import {drawMaruGyoko} from './maruGyoko.js';
+import {drawGyokoGallery} from './gyokoGallery.js';
+import {drawHibiya} from './hibiyaHall.js';
 import {drawB5} from './nijuSquare.js';
 const {sin,cos,PI,abs}=Math,H=PI/2,S=[-1,1],white=0xffffff;
-const main=3.25, branch=3.2, top=2.88, gallery=-288, south=336;
+const main=3.25, branch=3.2, top=2.88, gallery=-288;
 export function extendPassages({box,panel,beam,quad,block,horizontal:slab,inked,paving,light,dots,tactile,wall,oak}){
  const ink=0x232a31, steel=0x9fa7aa, glow=0xfffcdf,grey=0x656b70;
  const fabric=inked(480,384,(g,r)=>{
@@ -58,7 +64,6 @@ export function extendPassages({box,panel,beam,quad,block,horizontal:slab,inked,
  const c10via=['↑','二重橋前駅・大手町駅','Nijubashimae / Otemachi','7'];
  const turn=(r,d)=>[d,...r.slice(1)];
  const tokyo=['↑','JR 東京駅・丸ノ内線','JR Tokyo Sta.  /  Marunouchi Line','M17'];
- const yuraku=['↑','有楽町線 有楽町駅','Yurakucho Sta.  /  Yurakucho Line','Y18'];
  const toHibiya=['↑','三田線 日比谷駅','Hibiya Sta.  /  Mita Line','I08'];
  // Stone tiles, bright ceiling wells and edge strips. Keep the yellow path
  // on the east side at both existing joints with the concourse.
@@ -104,15 +109,12 @@ export function extendPassages({box,panel,beam,quad,block,horizontal:slab,inked,
   }
  }
  const b5Z=b5.metro.z;
- for(const [a,b,z] of [[-400,-265,gallery],[50,352,south]]){
-  run(a,b);edge(-1,a,b);
-  if(z===south){
-   edge(1,a,b5Z-2);edge(1,b5Z+2,z-branch)
-  }else edge(1,a,z-branch);
-  edge(1,z+branch,b);
-  slab(2.48,.027,z,.63,.64,white,dots,2,2);
-  slab(2.94,.022,z,.62,.32,white,dots,2,1)
- }
+ run(-400,-265);
+ edge(-1,-400,-265);edge(1,-400,gallery-branch);edge(1,gallery+branch,-265);
+ slab(2.48,.027,gallery,.63,.64,white,dots,2,2);
+ slab(2.94,.022,gallery,.62,.32,white,dots,2,1);
+ run(50,330);
+ edge(-1,50,330);edge(1,50,b5Z-2);edge(1,b5Z+2,330);
  const twoWay=[north,turn(miyuki,'→')];
  board(0,-279,0,3.1,twoWay,[toC10,hibiya]);
  board(0,-298,PI,3.1,[toC10,turn(miyuki,'←')],[north,['↑','行幸通り方面改札','Gyoko-dori Gate','D1']]);
@@ -129,8 +131,7 @@ export function extendPassages({box,panel,beam,quad,block,horizontal:slab,inked,
  slab(2.48,.021,b5Z,.64,.64,white,dots,2,2);
  slab(3.04,.018,b5Z,.77,.32,white,dots,2,1);
  for(const s of S)box(main-.09,1.56,b5Z+s*2.06,.18,3.12,.12,0x736757);
- board(0,325,PI,3.05,[toHibiya,turn(yuraku,'←')],[toC10,north]);
- board(0,343,0,3.13,[toC10,turn(yuraku,'→')],[toHibiya,['↑','東京国際フォーラム方面改札','Tokyo International Forum Gate','I08']]);
+ drawHibiya({box,panel,beam,quad,block,slab,inked,paving,light,dots,tactile,wall,ceiling});
  // Side facilities are landmarks on the free passage. They are not portals.
  for(const [s,z,ja,en,n] of [[1,-310,'行幸通り','Gyoko-dori Ave.','D1'],[-1,-321,'大手濠','Otemachi','D2'],[-1,201,'日比谷通り','Hibiya-dori','B6']]){
   panel(s*3.18,1.36,z,4.28,2.72,-s*H,0x41505a,light);
@@ -141,30 +142,8 @@ export function extendPassages({box,panel,beam,quad,block,horizontal:slab,inked,
   face(s*3.18,2.44,z,-s*H,3.75,.59,graphic([['',ja,en,n]]));
  }
  // Stair at exit 7. Eighteen 16 cm risers, continuous camera envelope.
- const begin=4,end=9.76;
- slab((main+begin)/2,0,gallery,begin-main,6.4,white,paving,.16,1);
- slab((main+begin)/2,3.12,gallery,begin-main,6.4,white,ceiling,.4,2,true);
- const roof=[[begin,3.12,gallery-branch],[end,6,gallery-branch],[end,6,gallery+branch],[begin,3.12,gallery+branch]];
- quad(...roof,white,ceiling,2.8,2.6);
- for(let j=0;j<18;j++){
-  const x=begin+j*.32,y=(j+1)*.16;
-  slab(x+.16,y,gallery,.32,6.4,0xc6c6c2,paving,.07,1.3);
-  slab(x+.032,y+.004,gallery,.057,6.4,0x524f48);
-  panel(x,y-.08,gallery,6.4,.161,-H,0x85847d,light)
- }
- for(let s of S){
-  const z=gallery+s*branch;
-  panel(3.625,1.56,z,.75,3.12,-s*H,white,fabric,.15,1);
-  const pts=[[begin,0,z],[end,top,z],[end,6,z],[begin,3.12,z]];
-  quad(...(s>0?pts.reverse():pts),white,fabric,1.25,1);
-  for(let u of [.72,.94]){
-   beam([3.65,u,z-s*.136],[4,u,z-s*.136],.057,steel);
-   beam([4,u,z-s*.136],[end,u+top,z-s*.136],.057,steel);
-   beam([end,u+top,z-s*.136],[10.36,u+top,z-s*.136],.057,steel)
-  }
-  beam([begin,3.09,gallery+1.91*s],[end,5.97,gallery+1.91*s],.123,glow)
- }
- for(const [x,y] of [[3.66,0],[10.23,top]])slab(x,y+.019,gallery,.58,5.89,white,dots,2,19);
+ const kit={box,panel,beam,quad,block,slab,inked,paving,light,dots,tactile,wall,ceiling,board,oak};
+ drawGyokoWest(kit);
  board(2.91,gallery,-H,4.4,[miyuki]);
  board(11.5,gallery,H,3.13,[turn(toC10,'←'),turn(north,'→')],[tokyo,['↑','行幸地下ギャラリー','Gyoko Underground Gallery','']],top);
  // Four original seasonal prints behind glass. Reflections and the strips
@@ -188,95 +167,19 @@ export function extendPassages({box,panel,beam,quad,block,horizontal:slab,inked,
   t(name,39,385,31,55,'#2f3641');t('MARUNOUCHI     /     TOKYO     '+('0'+(i+1)),102,386,13,408,'#394351');
   r(562,371,26,27,'#af4c37');r(0,0,640,37,'#fff8ca33')
  }));
- const poster=inked(648,312,(g,r,t)=>{
-  r(0,0,648,312,'#193a43');r(0,0,648,8,'#d5ad67');
-  t('行幸地下ギャラリー',324,116,54,543,'#fff9ea','center');
-  t('GYOKO UNDERGROUND GALLERY',324,191,24,548,'#dec195','center');
-  for(let a=1;a<=19;a++)r(a*31,260-sin(a*.5)*14,24,2,'#f3cb8b')
- });
- function transverse(start,stop,z,y,exhibit){
-  const n=Math.ceil((stop-start)/5.5),d=(stop-start)/n;
-  for(let i=0;i<n;i++){
-   const x=start+(i+.5)*d;
-   slab(x,y,z,d,6.4,exhibit?0xfff4df:0xf1f2f1,paving,d/5.76,1.12);
-   slab(x,y+3.12,z,d,6.4,exhibit?0xffffff:0xe8e5e0,ceiling,d/2,2.7,true);
-   slab(x,y+.012,z,d,.304,white,dots,d/.32,1);
-   for(let s of S){
-    const a=s<0?0:PI,v=z+branch*s;
-    panel(x,y+1.56,v,d,3.12,a,white,exhibit?oak:fabric,d/4.6,1);
-    panel(x,y+.13,v-.05*s,d,.26,a,ink,light);
-    slab(x,y+3.09,z+s*1.55,d,.29,0x393c40,light,1,1,true);
-    slab(x,y+3.08,z+s*1.55,d-.09,.184,glow,light,1,1,true);
-    if(exhibit){
-     panel(x,y+1.49,v-s*.061,d-.045,2.38,a,0x292f32,light);
-     panel(x,y+1.48,v-s*.074,d-.14,2.276,a,0xf2ede1,light);
-     panel(x,y+1.535,v-s*.088,3.165,2.05,a,white,i%9===0?poster:prints[(i+(s>0?1:0))%4]);
-     panel(x,y+2.604,v-s*.115,d-.14,.05,a,0xfff9cf,light);
-     panel(x,y+1.98,v-s*.109,d-.096,.016,a,0xfff8e7,light);
-     box(x+d/2-.02,y+1.55,v-s*.076,.065,3.1,.158,0x826745);
-     slab(x,y+.015,v-s*.278,d,.39,0x756148,paving,d/5,.08)
-    }else if(i%4===1){
-     const node=s<0?yuraku:toHibiya;
-     face(x,1.64,v,a,3.1,.491,graphic([turn(node,'→')],s<0?'#dec280':'#78bdf2'));
-     panel(x,2.88,v-s*.032,d,.118,a,0xb8a16e,light)
-    }else if(i%3===0){
-     panel(x,1.5,v-s*.03,2.34,2.1,a,0x47494a,light);
-     panel(x,1.51,v-s*.048,2.19,1.92,a,white,prints[(i+2)%4])
-    }
-   }
-  }
- }
- transverse(end,224,gallery,top,true);
- transverse(main,150,south,0,false);
- for(let x of [35,98,165,216])board(x,gallery,-H,3.92,[tokyo],[c10via],top);
- for(let x of [12,56,110])board(x,south,-H,3.64,[yuraku],[toHibiya],0,'#dcc18e');
- // Show the concourse beyond the crossing so the walkable connection
- // does not look like a wall just before the room changes.
- slab(236,top,gallery,24,6.4,white,paving,4,1.1);
- slab(236,top+3.12,gallery,24,6.4,white,ceiling,9,2.6,true);
- slab(236,top+.013,gallery,24,.304,white,dots,75,1);
- for(const s of S){
-  panel(236,top+1.56,gallery+s*branch,24,3.12,s>0?PI:0,white,wall,5,1);
-  slab(236,top+3.08,gallery+s*1.55,24,.184,glow,light,1,1,true);
-  for(const x of [227,233,239,245])box(x,top+1.56,gallery+2.92*s,.6,3.12,.54,steel)
- }
- board(232,gallery,-H,3.65,[tokyo],null,top);
- panel(248,top+1.56,gallery,6.4,3.12,-H,0x9eaaa9,wall);
- for(const s of S)box(223.36,top+1.56,gallery+2.89*s,1.24,3.12,.18,steel);
- // End at the actual fare boundary (no simulated ticketing). Ticket
- // machines and validator faces are in front of the tiled back wall.
- function terminus(x,z,a,ja,en,code,accent){
-  const coord=(u,v)=>[x+u*cos(a)+v*sin(a),z-u*sin(a)+v*cos(a)];
-  const cube=(u,h,v,w,l,d,c)=>{
-   const [X,Z]=coord(u,v);box(X,h,Z,a===-H?d:w,l,a===-H?w:d,c)
-  };
-  const [bx,bz]=coord(0,0);
-  panel(bx,1.57,bz,6.5,3.15,a,0xbdbfbd,wall);
-  const [sx,sz]=coord(0,2.41);
-  board(sx,sz,a,4.89,[['',ja,en,code]],null,0,accent);
-  const plaque=graphic([['',ja.split('　')[0],en.split(' / ')[0],code]],accent);
-  face(x,1.63,z,a,3.66,.574,plaque);
-  for(let n=-2;n<=2;n++){
-   const u=n*.891;
-   cube(u,.435,1.71,.309,.87,1.67,0x87969b);
-   cube(u,.907,1.71,.34,.102,1.684,ink);
-   cube(u,.97,2.217,.213,.034,.241,0x5688ed);
-   cube(u,.68,2.56,.234,.201,.026,ink);
-   cube(u,.67,2.58,.126,.037,.017,0xee6333);
-   if(n<2)cube(u+.445,.439,1.825,.59,.346,.073,0x1a3948)
-  }
-  for(let s of S){
-   cube(2.67*s,.985,1.2,.824,1.97,1.75,0xbabcc0);
-   cube(2.67*s,1.43,2.086,.73,.84,.048,0x203341);
-   cube(2.67*s,1.42,2.119,.619,.72,.03,0x91b8c3);
-   cube(2.67*s,.75,2.11,.46,.07,.047,0x2a3438)
-  }
-  const [X,Z]=coord(0,1.25);
-  block(X,Z,a===-H?2.65:6.5,a===-H?6.5:2.65);
-  const [U,V]=coord(0,3.05);
-  slab(U,.023,V,a===-H?.63:5.54,a===-H?5.54:.63,white,dots,a===-H?2:18,a===-H?18:2)
- }
- terminus(0,-400,0,'大手町駅　行幸通り方面改札','Otemachi / Gyoko-dori Gate','I09','#77bced');
- terminus(0,352,PI,'日比谷駅　東京国際フォーラム方面改札','Hibiya / Tokyo International Forum Gate','I08','#77bced');
- terminus(150,south,-H,'有楽町駅　日比谷方面改札','Yurakucho / Hibiya Gate','Y18','#d6b677');
+ drawGyokoGallery({...kit,prints});
+ drawMaruGyoko(kit);
+ drawGyokoEast(kit);
+ for(let x of [28,86,156,191])board(x,gallery,-H,3.34,[tokyo],[c10via],top);
+ const toMaru=['↑','丸ビル B1','Marunouchi Bldg.',''];
+ const toShin=['↑','新丸ビル B1','Shin-Marunouchi Bldg.',''];
+ board(shin.x-4.18,gallery,-H,3.37,[turn(toShin,'←'),turn(toMaru,'→')],[c10via],top);
+ board(shin.x+4.18,gallery,H,3.37,[turn(toMaru,'←'),turn(toShin,'→')],[tokyo],top);
+ board(shin.x,gallery-6.1,0,3.8,[toShin],[toMaru],top);
+ board(shin.x,gallery+5.98,PI,3.8,[toMaru],[toShin],top);
+ // The three I09 gate lines are along the public corridor in railHall.
+ // Keep the connection open on the approach from Nijubashimae.
+ run(-421,-400);edge(-1,-421,-400);edge(1,-421,-400);
+ board(0,-396,0,4.15,[north,['↑','行幸通り方面改札','Gyoko-dori Gate','D1']],[toC10]);
+ panel(0,1.57,-421,6.5,3.15,0,0xc0c3c2,wall)
 }

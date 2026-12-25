@@ -7,6 +7,7 @@
 // Dimensions of the reveals, finishes, office door positions and the repeat
 // on less visible sides are estimates. The glazing is an exterior backdrop.
 import {facadeTools,surface} from './marunouchi.js';
+import {otemonCourt} from './otemonCourt.js';
 const white=0xffffff,trim=0x364248,shadow=0x1b262c,stone=0xede9de;
 
 function windows(){
@@ -139,18 +140,30 @@ export function otemon(scene,block,b){
   const panel=(u,y,d,l,h,col,m,...uv)=>kit.panel(...pos(u,y,d),l,h,a,col,m,...uv);
   const slab=(u,y,d,l,h,t,col,m,...uv)=>kit.box(...pos(u,y,d),C?l:t,h,C?t:l,col,m,...uv);
   if(w<8){
+   // On the southeast return only a narrow strip of glass wraps the
+   // corner. Deep, solid end walls shelter it on both sides of the slot.
+   if(i===5||i===6){
+    const sign=i===5?1:-1,slot=1.25;
+    panel(0,top/2,.09,w+.2,top,white,corner,1,6);
+    slab(sign*slot/2,top/2,.146,w-slot,top,.27,white,tile,2,5);
+    for(const n of [0,.17])slab(sign*(w/2-n),top/2,.36,.08,top,.36,stone);
+    const glazing=-sign*(w-slot)/2;
+    for(const n of [-.56,.56])slab(glazing+n,top/2,.141,.081,top,.207,trim);
+    for(let k=0;k<=21;k++)slab(glazing,base+k*(cap-base)/21,.16,slot,.146,.107,trim);
+    continue
+   }
    // Inside corners step back to narrow, dark curtain walls.
    panel(0,top/2,.08,w+.2,top,white,corner,1,6);
    for(const k of [-1,0,1])slab(k*w*.42,top/2,.12,.075,top,.15,trim);
    continue
   }
-  const north=i===1,west=i===10;
+  const north=i===1,west=i===10,south=i===7,east=i===4;
   const bays=C?14:17,pitch=(w-.9)/bays;
   const piers=C?[0,3,4,7,10,11,14]:[0,3,4,7,10,13,14,17];
   const line=k=>(k-bays/2)*pitch;
   // LOD2 continues behind the screen above 19.5 m. Its stepped roof and
   // equipment remain visible. Fit 21 office courses below the metal crown.
-  panel(0,(base+cap)/2,.11,w+.18,cap-base,white,windows(),bays/4,21/4);
+  panel(0,(base+cap)/2,.11,w+.18,cap-base,south||east?0x8999a4:white,windows(),bays/4,21/4);
   panel(0,(cap+top)/2,.12,w+.18,top-cap,white,grille,bays,3);
   slab(0,cap,.28,w,.28,.61,stone);
   slab(0,top,.29,w,.21,.7,trim);
@@ -161,15 +174,25 @@ export function otemon(scene,block,b){
    // The broader supports extend to the pavement. A central reveal
    // separates each pair of stone blades above the entrance.
    if(major)slab(u,base/2,-.52,l,base,1.32,white,tile,1.2,4.8);
-   slab(u,(base+h)/2,.35,l,h-base,.8,white,tile,1.2,5.2);
-   if(major)panel(u,(base+h)/2,.77,.085,h-base,0x7a7871);
+   if(south||east){
+    // A deep pair of limestone blades around a dark vertical reveal.
+    const width=major?l:.66,blade=(width-.075)/2;
+    slab(u,(base+h)/2,.318,width,h-base,.787,0xc3c3ba,tile,1.2,5.2);
+    for(const side of [-1,1])slab(u+side*(blade+.075)/2,(base+h)/2,.978,blade,h-base,.725,white,tile,.81,4.73);
+    panel(u,(base+h)/2,.719,.079,h-base,0x54564e);
+   }else{
+    slab(u,(base+h)/2,.35,l,h-base,.8,white,tile,1.2,5.2);
+    if(major)panel(u,(base+h)/2,.77,.085,h-base,0x7a7871)
+   }
    if(!edge)slab(u,(cap+top)/2,.3,.11,top-cap,.42,trim)
   }
+  const court=(south||east)&&otemonCourt(kit,{pos,slab,panel,tile,light,grille,pane,south,w,base,cap,line});
   // Low recessed windows behind the colonnade. The north entrance to
   // 3×3Lab Future is towards Uchibori-dori, i.e. viewer's right.
   for(let j=1;j<piers.length;j++){
    const l=line(piers[j-1]),r=line(piers[j]),u=(l+r)/2,span=r-l;
-   const lab=north||(west&&j===1),door=(north&&j===piers.length-1)||(i===7&&j===1);
+   if(court&&court(j,u,span))continue;
+   const lab=north||(west&&j===1),door=north&&j===piers.length-1;
    const n=span<5?2:6;
    // Build the lobby behind the glass. Keep the return walls inside
    // the corner recess and stop the sill short of the supporting posts.
