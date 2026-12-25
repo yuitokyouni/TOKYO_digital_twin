@@ -4,6 +4,7 @@
 import * as T from '../lib/three.js';
 import {facadeTools,surface} from './marunouchi.js';
 import {northExits,exitHeight} from '../sim/northExits.js';
+import {northRoutes} from '../sim/northPlan.js';
 import {ashlar,shrubs} from './streetBays.js';
 const white=0xffffff,iron=0x455258,nickel=0xa7b5b7;
 const unlit=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
@@ -17,15 +18,15 @@ function metro(){
   g.bezierCurveTo(101,122,272,4,198,184);g.stroke()
  })
 }
-function sign(w){
- return surface('marunouchi-stairs-'+w.n,896,156,(g,W,H,r)=>{
+function sign(w,turn=0){
+ return surface('marunouchi-stairs-'+w.n+'-'+turn,896,156,(g,W,H,r)=>{
   r(0,0,W,H,'#263c40');r(8,8,153,H-16,'#f3cb52');g.textAlign='center';g.fillStyle='#242d33';
-  g.font='bold 73px sans-serif';g.fillText('M'+w.n,85,105,139);
+  g.font='bold 73px sans-serif';g.fillText(turn?(turn>0?'←':'→'):'M'+w.n,85,105,139);
   g.fillStyle='#fffef7';g.font='bold 57px sans-serif';g.fillText('東京駅　丸ノ内線・JR線',525,73,651);
   g.font='34px sans-serif';g.fillText('Tokyo Sta.  /  Marunouchi Line  /  JR Lines',525,131,654)
  })
 }
-function stair(scene,block,w){
+function stair(scene,block,w,indoor=false){
  const {n,x,z,width,length:L,yaw,top}=w;
  const {box,panel,beam,solid,finish}=facadeTools(scene,block,'東京駅 M'+n,x,z,Math.PI-yaw);
  const stone=n===10,dark=n!==9,frame=stone?0xceccc3:dark?0x3f5355:0xe3e3db;
@@ -33,7 +34,7 @@ function stair(scene,block,w){
  const tile=ashlar(),h=top+3.22,at=d=>exitHeight(w,d);
  const slab=(a,b,y)=>box(0,y-.11,(a+b)/2,width+.005,.22,b-a+.004,0xb7b9b5,unlit);
  const [f1,f2]=w.flights;
- slab(0,f1.a,top);slab(f1.b,f2.a,top-1.9);slab(f2.b,L+3.21,bottom);
+ slab(0,f1.a,top);slab(f1.b,f2.a,top-1.9);slab(f2.b,w.seam,bottom);
  for(const f of w.flights){
   const pitch=(f.b-f.a)/12;
   for(let j=0;j<12;j++){
@@ -85,12 +86,44 @@ function stair(scene,block,w){
  // The back parapet is above the B1 opening. Keep it clear of the return
  // spawn and put the station sign in sight from the descent.
  box(0,top+.213,L+.126,width+.55,1.385,.29,plinth);solid(0,L+.126,width+.55,.29);
- box(0,bottom+1.62,L+3.12,width+.44,3.35,.2,0xbfbfb8,unlit);
- box(0,bottom+3.42,L+1.56,width,.24,3.19,0x8b9290,unlit);
- for(const s of [-1,1])box(s*(H+.06),bottom+1.65,L+1.55,.14,3.33,3.16,0xc3c6c3,unlit);
- box(0,bottom+3.285,L+.75,2.7,.03,.26,white,unlit);
- box(0,bottom+2.49,L+.71,2.97,.54,.21,iron);
- panel(0,bottom+2.49,L+.595,2.95,.508,Math.PI,white,sign(w));
+ // A view of the continuation below the lip. Do not cap the passage
+ // immediately behind the sign. Real B1 takes over at w.seam.
+ if(!indoor){
+  // Look into the first real turn. Positive local x points to the left of
+  // the descending walker. Only the B1 scene owns this strip for collision.
+  const [,span,line]=northRoutes.find(([id])=>id==='M'+n);
+  const [cx,cz]=line.at(-2),[px,pz]=line.at(-3);
+  const side=Math.sign((px-cx)*Math.cos(Math.PI-yaw)-(pz-cz)*Math.sin(Math.PI-yaw));
+  const turn=w.seam+Math.hypot(cx-w.hall.x,cz-w.hall.z),end=turn+(n===11?3.15:span/2);
+  const a=w.seam,d=end-a;
+  slab(a,end,bottom);
+  box(0,bottom+1.62,end+.08,width+.44,3.35,.16,0xbfbfb8,unlit);
+  box(0,bottom+3.42,a+d/2,width,.24,d,0x8b9290,unlit);
+  for(const s of [-1,1]){
+   const length=s===side?turn-a-1.85:d;
+   box(s*(H+.06),bottom+1.65,a+length/2,.14,3.33,length,0xc3c6c3,unlit)
+  }
+  const tail=end-turn-1.85;
+  box(side*(H+.06),bottom+1.65,end-tail/2,.14,3.33,tail,0xc3c6c3,unlit);
+  box(0,bottom+.085,end-.012,width,.17,.04,0x5a6260,unlit);
+  for(const s of [-1,1]){
+   const length=s===side?turn-a-1.85:d;
+   box(s*(H-.025),bottom+.085,a+length/2,.06,.17,length,0x5a6260,unlit);
+   for(let y=.58;y<3.3;y+=.58)
+    box(s*(H-.012),bottom+y,a+length/2,.016,.012,length,0xa2a6a2,unlit)
+  }
+  for(let y=.58;y<3.3;y+=.58)box(0,bottom+y,end-.009,width,.012,.02,0xa2a6a2,unlit);
+  const reach=4.5;
+  box(side*(H+reach/2),bottom-.11,turn,reach,.22,3.7,0xb7b9b5,unlit);
+  box(side*(H+reach/2),bottom+3.42,turn,reach,.24,3.7,0x8b9290,unlit);
+  for(const s of [-1,1])box(side*(H+reach/2),bottom+1.65,turn+1.85*s,reach,3.33,.1,0xc3c6c3,unlit);
+  box(side*(H+reach),bottom+1.65,turn,.1,3.33,3.7,0xc3c6c3,unlit);
+  box(0,bottom+.012,(a+turn)/2,.32,.018,turn-a,0xe5b73b,unlit);
+  box(side*(H+reach)/2,bottom+.012,turn,H+reach,.018,.32,0xe5b73b,unlit);
+  box(0,bottom+3.285,turn,2.7,.03,.26,white,unlit);
+  box(0,bottom+2.49,L+.71,2.97,.54,.21,iron);
+  panel(0,bottom+2.49,L+.595,2.95,.508,Math.PI,white,sign(w,side));
+ }
  if(n!==9)panel(0,h-.099,-.257,2.77,.48,Math.PI,white,sign(w));
  else panel(0,top+.567,L-.033,2.04,.364,Math.PI,white,sign(w));
  if(n===8||n===10){
@@ -103,6 +136,11 @@ function stair(scene,block,w){
   }
  }
  finish()
+}
+// The lookout on B1 uses the very same flight as outdoors, translated
+// vertically to the local floor origin. No second collision volume.
+export function northStairViews(scene){
+ for(const w of northExits)stair(scene,()=>{},{...w,top:3.8},true)
 }
 function screens(scene,block){
  const k=facadeTools(scene,block,'丸の内北口 採光部と植栽',0,0,0);

@@ -151,7 +151,7 @@ at('south',-26.16);at('east',-4.55);at('north',-28.1);carry('oazo3','oazo2',0,-3
 at('north',-40);at('west',-6.75);at('south',-37.4);carry('oazo2','oazo1',0,-27.6,'z',1)
 at('south',-22);at('east',-5.1);at('south',-18.95);carry('oazo1','oazoB1',0,-9,'z',1)
 at('south',-3.8);at('east',0);at('south',68);thru('south','stationNorthB1')
-assert.equal(human.x,100.5)
+assert(abs(human.x-100.5)<.06)
 // The bookstore escalators run across the atrium axis. Board and let
 // both directions carry the player across every paired floor boundary.
 for(const [id,level] of Object.entries(oazoRooms)){
@@ -821,7 +821,7 @@ at('east',-12.5);thru('east',null);
 hash('shinmaruEast');push('W',()=>room?.id==='shinmaru',250);
 at('west',-20);at('south',-93.24);at('west',-22);
 thru('west','shinmaruB1');at('west',-38);at('north',-97);
-at('east',-20.8);at('south',-88);at('west',-23);at('east',7.5);thru('east','stationNorthB1');
+at('east',-20.8);at('south',-88);at('west',-23);at('east',-10.7);thru('east','stationNorthB1');
 save();thru('west','shinmaruB1');at('west',-23);at('south',-1);
 thru('south','niju3');at('south',-288);at('south',-248);at('west',165);at('south',-231);save();
 at('north',-248);at('east',176.66);at('north',-288);thru('north','shinmaruB1');
@@ -838,7 +838,7 @@ hash('stationCentralDoor');push('W',()=>room?.id==='stationCentral',320);at('eas
 assert.equal(room.id,'stationConcourse');at('east',158);at('south',51.5);at('west',149.5);at('south',59.5);thru('south','jrSouth');
 thru('north','stationConcourse');at('north',51.5);at('east',158);at('north',-116.88);at('west',150.1);portal();assert.equal(room.id,'stationNorth');
 at('west',-9);thru('west',null);
-hash('stationNorthB1');at('west',39.2);at('south',-12);thru('south','tokyoB1');
+hash('stationNorthB1');at('south',-13.4);at('east',39.2);thru('south','tokyoB1');
 thru('north','stationNorthB1');save();
 hash('stationM12');assert(!room&&human.x>116.3);
 at('west',113.5);assert(footY(human.x,human.z)<-.45);
@@ -849,7 +849,7 @@ at('east',119.6);assert(!room&&Math.abs(footY(human.x,human.z)-.005)<.02);
 for(const w of northExits){
  hash(w.key);assert(!room);const down=w.axis==='x'?'west':'south',up=w.axis==='x'?'east':'north';
  const q=w.at(3);at(down,w.axis==='x'?q[0]:q[1]);assert(footY(human.x,human.z)<-.6);
- thru(down,'stationNorthB1');save();thru('north',null);assert(footY(human.x,human.z)<-3.6);
+ thru(down,'stationNorthB1');save();thru(up,null);assert(footY(human.x,human.z)<-3.6);
  at(up,(w.axis==='x'?w.x:w.z)-w.sign*1.21);assert(!room);
 }
 for(const id of ['shinRoofSeats','shinRoofView','shinRoofArc']){
@@ -866,7 +866,8 @@ for(const [id,[,x,z]] of Object.entries(railViews)){
  assert(hypot(x-human.x,z-human.z)<.02&&!isBlocked(x,z,.278),id)
 }
 hash('stationNorthB1');mode=2
-at('west',39.2);at('north',-138.2);at('east',102);thru('east','tokyoOte')
+at('north',-159.2);at('east',41.74);
+at('north',-168);at('east',90);at('south',-138.2);at('east',102);thru('east','tokyoOte')
 const [jrWalk,diagWalk,mainWalk,mWalk,cWalk,iWalk]=railPaths
 function railWalk(points){
  for(const [x,z] of points){

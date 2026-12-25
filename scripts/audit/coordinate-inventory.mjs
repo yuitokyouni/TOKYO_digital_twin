@@ -194,7 +194,7 @@ function auditConnections(){
  const seen=new Set();
  const records=[];
  let total=0;
- const push=(id,rec)=>{if(seen.has(id))return;seen.add(id);records.push(rec)};
+ const push=(id,rec)=>{if(seen.has(id))return;seen.add(id);records.push({id,...rec})};
  for(const side of sides){
   total++;
   if(inMaru(side))continue;                       // measured by landing-report
@@ -212,6 +212,7 @@ function auditConnections(){
    // vs the street exit's outward gaze (the return faces back, so add PI).
    push(id,{...base,status:'audited',reverseVia:metroById.has(side.to)?'metro':'street',
     class:'ground-exit',aScene:side.scene,bScene:'street',door:side.door,
+    aGrid:[...side.grid],bGrid:[...exit.grid],
     offsetM:+hypot(side.grid[0]-exit.grid[0],side.grid[1]-exit.grid[1]).toFixed(5),
     headingDeg:headingDiffDeg(gridYaw(side.scene,side.x,side.z,side.yaw),exit.yaw+PI)});
    continue;
@@ -227,6 +228,7 @@ function auditConnections(){
   const id=boundaryId(side,rev);
   push(id,{...base,status:'audited',reverseVia:'link',class:gradeOf(side.scene,rev.scene),
    aScene:side.scene,bScene:rev.scene,
+   aGrid:[...side.grid],bGrid:[...rev.grid],
    closureM:+hypot(side.grid[0]-rev.grid[0],side.grid[1]-rev.grid[1]).toFixed(5),
    headingDeg:headingDiffDeg(gridYaw(side.scene,side.x,side.z,side.yaw),
     gridYaw(rev.scene,rev.x,rev.z,rev.yaw+PI))});

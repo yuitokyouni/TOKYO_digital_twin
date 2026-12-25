@@ -1,3 +1,5 @@
+import {northBounds} from '../sim/northPlan.js';
+import {northExits} from '../sim/northExits.js';
 import {inBrickPlan,brickMap} from './brickMap.js';
 // The map uses the model's walkable floor plan. Project the routes, POIs
 // and camera with the same registered transform. Never clamp the actor.
@@ -39,7 +41,7 @@ function floorMask(){
   ['forumB1',-7,7,-7,12,keiyoRooms.forumB1.contains],
   ['kitteB1',-14,18,-12,13,kitteRooms.kitteB1.contains],
   ['shinmaruB1',-90,11,-173,2,shinmaruRooms.shinmaruB1.contains],
-  ['stationNorthB1',9,119,-151,-8,stationRooms.stationNorthB1.contains]
+  ['stationNorthB1',...northBounds,stationRooms.stationNorthB1.contains]
  ]){
   for(let z=z0;z<z1;z+=.5){
    let start=null;
@@ -63,12 +65,11 @@ const stops=[
  [B,-137,26,'丸の内二重橋ビル','s',1],[B,-90,26,'新東京ビル','e',1],
  [F,0,5,'4  国際フォーラム','s',1],[B,37,-19.6,'11  TOKIA','n',1],
  [B,-13.75,0,'大名小路','n',2],[B,kLink.x-13.75,kLink.z-133.5,'KITTE B1','s',1],
- ['shinmaruB1',-23,-48,'新丸ビル B1','w',1],['stationNorthB1',39.2,-88,'丸の内地下北口方面','e',1],['stationNorthB1',100.5,-145.9,'オアゾ方面','n',1],['stationNorthB1',105.2,-143,'M12','e',2],
+ ['shinmaruB1',-23,-48,'新丸ビル B1','w',1],['stationNorthB1',7.6,-88,'丸の内地下北口方面','e',1],['stationNorthB1',100.5,-145.9,'オアゾ方面','n',1],['stationNorthB1',105.2,-143,'M12','e',2],
  [B,-13.75,-109.5,'丸の内地下南口','n',1],
  [B,-6.79,-109.5,'南口ドーム','s',2],[B,-13.75,-73,'京葉アートロード','w',2],
  [T,33.75,0,'東京駅','n',1],[M,146,-230,'丸ビル','s',1],
- ['stationNorthB1',29.4,-127.45,'M8','w',2],['stationNorthB1',19.7,-93,'M9','n',2],
- ['stationNorthB1',38.4,-142.45,'M10','n',2],['stationNorthB1',58.4,-142.45,'M11','n',2],
+ ...northExits.map(w=>['stationNorthB1',w.hall.x,w.hall.z,'M'+w.n,w.n===11?'e':'n',2]),
  [M,139,-288,'行幸地下ギャラリー','n',2],
  [M,0,-288,'7  行幸地下通路','n',1],[M,0,-230,'5a・5b','w',2],
  [M,0,-398,'大手町駅','e',1],

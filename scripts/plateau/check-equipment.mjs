@@ -2,13 +2,17 @@
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {catalog,rooms,equipment,bounds,closurePairs,toGrid} from './equipment.mjs';
+import {catalog,rooms,equipment,bounds,closurePairs,toGrid,b1ShellFile,b1Shell} from './equipment.mjs';
 
 const dir = new URL('../../data/plateau/equipment/',import.meta.url);
 const json = name => JSON.parse(readFileSync(new URL(name,dir)));
 assert.deepEqual(catalog.releases.map(x=>x.year),[2023,2025]);
 assert.deepEqual(readdirSync(dir).filter(f=>f.endsWith('.gz')).sort(),
-  catalog.releases.flatMap(y=>y.files.map(f=>f.file)));
+  [...catalog.releases.flatMap(y=>y.files.map(f=>f.file)),b1ShellFile].sort());
+const shell=b1Shell();
+assert.equal(shell.floors.length,123);
+assert.equal(shell.floors.flatMap(r=>r.holes).length,19);
+assert.equal(shell.features.length,123);
 const expected = {
   2023: [736,47,13013,713804,13,53,292],
   2025: [25,1,80,10509,0,0,0]
