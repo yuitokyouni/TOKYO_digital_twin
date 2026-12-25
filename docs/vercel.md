@@ -1,13 +1,14 @@
-# Digital Twin Tokyo を Vercel 向けにビルドする
+# Digital Twin Tokyo のベータ版を検証する
 
-この手順では手元に静的ファイルを作成します。Vercel のアカウントや API キーは不要です。既存の ChatGPT Sites 版は引き続き `npm run build` で生成できます。
+[ベータ版（Vercel）](https://tokyo-digital-twin.vercel.app/) が通常の確認先です。閲覧にはプロジェクトへのアクセス権が必要です。ローカルのビルドにアカウントや API キーは不要です。
 
 ## ローカルで確認する
 
 リポジトリ直下で実行します。検証環境は Node.js 24 です。最後のコマンドは Python 3 を使うローカルサーバーの例です。
 
 ```sh
-npm run build:vercel
+npm run build
+npm run validate
 python3 -m http.server 4173 --bind 127.0.0.1 --directory dist-vercel
 ```
 
@@ -17,11 +18,17 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory dist-vercel
 
 静的版は `localStorage` に1か所だけ保存します。同じブラウザでも URL のドメインが変われば保存先が分かれます。ストレージの書き込みができない場合は、ページを開いている間だけ今回の記録を使えます。ChatGPT ログインとクラウド同期はありません。
 
-既存のベータ版から場所を移すには、元の画面で「視点をコピー」を押し、リンクの `#` から後ろだけを静的版のトップページの URL に付けます。場所を確認してから静的版で保存してください。
+## 旧版からの移行
 
-## 初回デプロイ前の確認
+通常の動作確認と更新は Vercel 版で行います。保存場所を移す場合だけ [旧 ChatGPT Sites 版](https://otemachi-drive-tokyo.yhase0826.chatgpt.site/) を開き、「視点をコピー」を押し、リンクの `#` から後ろだけを静的版のトップページの URL に付けます。場所を確認してから静的版で保存してください。
 
-- 準備ブランチ `prep/vercel-static-beta` では [Git 経由の自動デプロイ](https://vercel.com/docs/project-configuration/git-configuration) を無効にしています。他のブランチや手動デプロイには適用されません。
-- 限定テストの場合は、最初のビルドを配信する前に [Vercel Authentication](https://vercel.com/docs/deployment-protection/methods-to-protect-deployments/vercel-authentication) の保護範囲に本番ドメインを含めます。検索エンジン向けの `noindex` だけでは閲覧者を制限できません。
-- 配信する版に `vercel.json` が含まれることを確認します。ルートは `./`、Framework Preset は Other、ビルドは `npm run build:vercel`、出力は `dist-vercel` です。リポジトリ全体や既存の Worker 用の `dist` は配信しません。環境変数は不要です。
-- 配信後は未ログインのウィンドウから本番ドメインとプレビュー URL の両方で閲覧制限を確認し、許可したアカウントで上の3項目を再検査します。
+## マージ後の配信
+
+1. GitHub の `main` と検査したコミットを照合します。マージだけでは Vercel 版は更新されません。
+2. [Vercel Authentication](https://vercel.com/docs/deployment-protection/methods-to-protect-deployments/vercel-authentication) の保護範囲が本番ドメインを含む `All Deployments` であることを確認します。`noindex` は検索エンジン用の指定です。
+3. リポジトリ直下の [vercel.json](../vercel.json) を使います。Framework Preset は Other、ビルドは `npm run build:vercel`（上のビルドと検証を順番に実行）、出力は `dist-vercel` です。環境変数は不要です。公開ディレクトリにリポジトリ本体や Worker 用の `dist` を指定しないでください。
+4. 配信後、常用 URL と個別のデプロイ URL で権限のない閲覧者が入れないことを確認します。アクセス権のあるアカウントで地図上部の β 識別子をビルドログと照合し、上の3項目を再検査します。
+
+## 旧版を再現する場合
+
+従来の Worker と保存 API を検証するときは `npm run build:sites && npm run validate:sites` を使います。出力は `dist/` です。ローカルの `npm run dev` はこちらの保存方式を使います。いずれのコマンドも外部への配信は行いません。
