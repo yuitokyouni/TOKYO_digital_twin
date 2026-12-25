@@ -5,6 +5,7 @@ import {writeFileSync} from 'node:fs';
 import {Scene,PerspectiveCamera} from '../../client/lib/three.js';
 import {CPU} from '../../client/render/cpu.js';
 import {concourse,disposeHall} from '../../client/world/underground.js';
+import {hibRender} from '../../client/sim/hibiyaFrame.js';
 import {b1Floor} from '../../client/sim/access.js';
 import {railRoom} from '../../client/world/railHall.js';
 import {jrSouthRoom} from '../../client/world/jrSouth.js';
@@ -27,7 +28,7 @@ const rows=[
   ['八重洲南口手前',125,-16,PI/2,0],
   ['京葉線連絡通路',138,43,PI,0]]],
  [{build:concourse,floor:b1Floor},'日比谷駅',[
-  ['出口 B2 方面',5.5,365,PI,.32],
+  ['千代田線の改札前',-3.5,511,PI+.37,0],
   ['日比谷線への下り',11,462,PI,-.33]]]
 ];
 const W=512,H=288,margin=20,canvas=createCanvas(W*2+3*margin,3*(H+66)+margin);
@@ -37,7 +38,8 @@ for(const [i,[room,label,poses]] of rows.entries()){
  room.build(scene,()=>{});ren.setPixelRatio(1);ren.setSize(W,H);ren.capture(scene);
  for(const [j,[name,x,z,yaw,pitch]] of poses.entries()){
   const a=margin+j*(W+margin),b=i*(H+66);
-  cam.position.set(x,1.65+(room.floor?.(x,z)||0),z);cam.rotation.set(pitch,-yaw,0,'YXZ');cam.updateMatrixWorld();
+  const [u,v]=room.build===concourse?hibRender(x,z):[x,z];
+  cam.position.set(u,1.65+(room.floor?.(x,z)||0),v);cam.rotation.set(pitch,-yaw,0,'YXZ');cam.updateMatrixWorld();
   ren.render(scene,cam);
   ctx.font='bold 21px "Noto Sans CJK JP", sans-serif';ctx.fillStyle=['#69dacd','#ff9d96','#ffc465'][i];
   ctx.fillText(label,a,b+43);ctx.fillStyle='#f7fafb';ctx.fillText(name,a+104,b+43);

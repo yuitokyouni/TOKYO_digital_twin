@@ -1,3 +1,4 @@
+import {bendHall} from './hibiyaMesh.js';
 import {canvasTexture} from '../render/texture.js';
 // C10 — B1 free passage, gates and the two rising links to Mitsubishi B1.
 import * as T from '../lib/three.js';
@@ -8,7 +9,7 @@ import {buildingLink} from './maruPassage.js';
 const {PI,abs}=Math,H=PI/2,white=0xffffff,ink=0x293139,steel=0x849099;
 const L=50,glow=0xfffef3,ash=0xb9bec0;
 export function concourse(scene,block){
- const {box,panel,beam,quad,finish}=facadeTools(scene,block,'二重橋前〈丸の内〉駅　地下通路',0,0,0);
+ const {box,panel,beam,quad,finish}=facadeTools(scene,block,'二重橋前〈丸の内〉駅　地下通路',0,0,0,bendHall);
  // Textures belong to this visit. CPU capture recycles the source canvases.
  const light=new T.MeshBasicMaterial({vertexColors:true});
  function inked(w,h,paint){

@@ -12,11 +12,11 @@ const id=createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(
 const prefix='/assets/'+id;
 const preload=Object.keys(files).filter(f=>f.endsWith('.js')&&f!=='/boot.js'&&!f.startsWith('/catalogue/'))
  .map(f=>'<link rel="modulepreload" href="'+prefix+f+'">').join('\n');
-files['/index.html']=files['/index.html'].replace('href="style.css"','href="'+prefix+'/style.css"')
+files['/index.html']=files['/index.html'].replace('β 開発版','β '+id.slice(0,7)).replace('href="style.css"','href="'+prefix+'/style.css"')
  .replace('src="boot.js"','src="'+prefix+'/boot.js"').replace('</head>',preload+'\n</head>');
 files['/buildings.html']=files['/buildings.html'].replaceAll('"catalogue/', '"'+prefix+'/catalogue/');
 const template=readFileSync('worker/index.js','utf8').replace('/*__PREFIX__*/""',()=>JSON.stringify(prefix));
 if(!template.includes('/*__ASSETS__*/{}')||!files['/index.html'])throw new Error('missing client');
 const code=template.replace('/*__ASSETS__*/{}',()=>JSON.stringify(files));
 writeFileSync('dist/server/index.js',code);
-console.log('Bundled '+Object.keys(files).length+' files');
+console.log('Bundled '+Object.keys(files).length+' files · β '+id.slice(0,7));

@@ -341,11 +341,12 @@ function stationEntrance({box,beam,panel,solid,opal}){
  }
  solid(0,25.04,9.82,1.28)
 }
-function facadeTools(scene,block,kind,x,z,rotation){
+function facadeTools(scene,block,kind,x,z,rotation,projectQuad){
  const root=new T.Group();root.name=titles[kind]?.[0]??kind;root.position.set(x,0,z);root.rotation.y=rotation;scene.add(root);
  const bins=new Map(),color=new T.Color(),co=cos(rotation),si=sin(rotation);
  function solid(a,b,w,d){block(x+a*co+b*si,z-a*si+b*co,abs(co)*w+abs(si)*d,abs(si)*w+abs(co)*d)}
- function quad(A,B,C,D,c,m=plain,u=1,v=1,u0=0,v0=0){
+ const quad=projectQuad?projectQuad(emit):emit;
+ function emit(A,B,C,D,c,m=plain,u=1,v=1,u0=0,v0=0){
   if(!bins.has(m))bins.set(m,{p:[],c:[],uv:[],i:[]});
   const b=bins.get(m),k=b.p.length/3;color.set(c);
   for(const p of [A,B,C,D]){b.p.push(...p);b.c.push(color.r,color.g,color.b)}

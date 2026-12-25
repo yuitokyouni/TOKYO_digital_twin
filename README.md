@@ -1,8 +1,8 @@
 # Digital Twin Tokyo ｜ 大手町・丸の内を歩く
 
-**開発は GitHub の `main` を基準に進めます。** 公開中の第43版からスマホ向け描画設定と大手町駅の変更を取り込み、地下の座標監査と統合しました。下の画像は開発版の描画です。現行サイトへの反映と一般公開は保留中です。
+**開発の基準は GitHub の `main` です。** [ベータ版](https://otemachi-drive-tokyo.yhase0826.chatgpt.site/) の地図を開くと、画面上部に `β` と7桁の識別子が表示されます。手元の `npm run build` が出力する識別子と比較すると、クライアントの版が分かります。GitHub への統合と配信は別工程です。
 
-![大手町駅の森のプラザ、東京駅の京葉線連絡通路、日比谷駅の出口と乗換階段](docs/station-preview.jpg)
+![大手町駅の森のプラザ、東京駅の京葉線連絡通路、日比谷駅の改札と乗換階段](docs/station-preview.jpg)
 
 **ベータ版の検証**　分岐・階・向き・距離・帰路を先に確認します。[3駅とPLATEAUの比較結果](scripts/audit/station-alignment.md) は `npm run stations:check` で再計算できます。実際の駅での経路案内には使えません。
 
@@ -28,7 +28,7 @@
 | --- | --- | --- |
 | [大手町駅](scripts/audit/otemachi-station.md) | `#oteTowerSplit`、`#oteForest` | 東西線の分岐から OOTEMORI 地下2階へ。森のプラザと店舗通路を経由し、丸ノ内線・半蔵門線側へ。B1へは上がれません。 |
 | [東京駅の改札内](scripts/audit/keiyo-transfer.md) | `#stationNorth`、`#stationCentral`、`#southDome` | 南通路を東へ進み、八重洲南口手前で右折。動く歩道3区間の先で下り、B2からB3を通って京葉線の両ホームへ。 |
-| [日比谷駅](scripts/audit/hibiya-station.md) | `#in/niju3/0/336/3.14159/0` | 三田線・有楽町線の改札前から日比谷線・千代田線の改札方面へ。出口B1・B2、A6・A7・A8・A10方面は地下の途中までです。 |
+| [日比谷駅](scripts/audit/hibiya-station.md) | `#in/niju3/0/336/3.14159/0`、`#hibiyaFork`、`#hibiyaC09` | 三田線・有楽町線の改札前から日比谷線・千代田線の改札方面へ。出口B1・B2、A6・A7・A8・A10方面は地下の途中までです。 |
 
 ## 東京駅を歩く
 
@@ -88,7 +88,7 @@ Three.js のライセンスは client/lib/THREE-LICENSE.txt に収録。
 
 ## GitHub での開発
 
-地点ごとのブランチは最新の `main` から分けて、検査した変更をプルリクエストで統合します。[現行サイト](https://otemachi-drive-tokyo.yhase0826.chatgpt.site/) の配信は別工程です。このリポジトリの .openai/hosting.json はテンプレートです。本番のプロジェクトIDや認証情報、保存記録を追加しないでください。GitHub への push で本番は更新されません。
+地点ごとのブランチは最新の `main` から分けて、検査した変更をプルリクエストで統合します。[現行サイト](https://otemachi-drive-tokyo.yhase0826.chatgpt.site/) の配信は別工程です。このリポジトリの .openai/hosting.json はテンプレートです。本番のプロジェクトIDや認証情報、保存記録を追加しないでください。GitHub への push で本番は更新されません。配信前に GitHub と Sites の双方で更新の有無を確認し、新しい差分がある場合は統合・検査をやり直します。β の識別子はクライアント内容の SHA-256 の先頭7桁です。Git コミット番号、サーバーのみの修正、閲覧権限は識別できません。
 
 Node.js 24 で npm run dev を実行し、表示されたローカル URL を開きます。通常の起動とビルドには追加の npm パッケージは不要です。静止画比較をするときのみ npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100 を使用します。
 

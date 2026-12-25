@@ -45,6 +45,7 @@ import {streetWells,wellHeight} from './sim/streetWells.js';
 import {metroExits} from './world/nijubashi.js';
 import {concourse,disposeHall} from './world/underground.js';
 import {platform} from './world/chiyoda.js';
+import {hibRender,hibMove} from './sim/hibiyaFrame.js';
 import {hibName,flights as hibFlights} from './sim/hibiya.js';
 import {stairsRise,roomStart,roomLimit,crossing,endId,b1Floor,actionAt,transfer,undergroundViews} from './sim/access.js';
 import {saves} from './data/progress.js';
@@ -920,6 +921,8 @@ function walk(dt){
    stride*=.05/Math.max(.05,hypot(a.x-b.x,a.z-b.z))
   }
   let nx=human.x+sin(yaw)*stride,nz=human.z-cos(yaw)*stride;
+  if(room?.metro&&!room.platform&&human.z>279)
+   [nx,nz]=hibMove(human.x,human.z,nx-human.x,nz-human.z);
   const link=nearbyLink(linksHere(),human,{x:nx,z:nz});
   if(link&&!link.manual){if(!crossThreshold(link,nx,nz))passDoor(link);return}
   const door=room?.level?null:crossing(room,human,nx,nz);
@@ -962,7 +965,9 @@ function footY(x,z){
 }
 function updateCamera(dt,snap=false){
 
- person.position.set(human.x,footY(human.x,human.z),human.z);person.rotation.y=-human.yaw;
+ const bent=room?.metro&&!room.platform&&actor.z>270;
+ const [ax,az]=bent?hibRender(actor.x,actor.z):[actor.x,actor.z];
+ person.position.set(ax,footY(human.x,human.z),az);person.rotation.y=-human.yaw;
  person.visible=mode!==2;
  if(easeView&&openingTilt)openingTilt=damp(openingTilt,0,4,dt);
  if(!inspect&&mode!==2&&finger.id===null)camYaw=chase.follow(camYaw,human.yaw,dt,mode===1);
@@ -987,7 +992,9 @@ function updateCamera(dt,snap=false){
      if(!room.level.contains(x,z,.14)||abs(footY(x,z)-h)>.55){desired=max(0,t-.14);break}
     }
     if(room.metro)for(let t=.1;t<desired;t+=.1){
-     if(roomLimit(true,actor.x-sn*t,actor.z+cs*t,.14,room.platform)||(!room.platform&&Math.abs(b1Floor(actor.x-sn*t,actor.z+cs*t)-h)>.52)){desired=max(0,t-.13);break}
+     const [x,z]=bent?hibMove(actor.x,actor.z,-sn*t,cs*t):[actor.x-sn*t,actor.z+cs*t];
+     if(roomLimit(true,x,z,.14,room.platform)||(!room.platform&&Math.abs(b1Floor(x,z)-h)>.52)||
+        bent&&((x===actor.x&&z===actor.z)||hitsBlock(roomBlocks,x,z,.14))){desired=max(0,t-.13);break}
     }
     for(let [u,v,b] of edge)if(abs(v)>.0001)desired=min(desired,max(0,(Math.sign(v)*b-u)/v));
     high=h+(mode===1?(room.metro||room.level&&room.id!=='maru'?2.41:3.3):2.01)
@@ -995,7 +1002,7 @@ function updateCamera(dt,snap=false){
   // Within the passage, thin piers and the drums of the doors matter
   // for the follow camera as well as for the pedestrian.
   const inPassage=!room&&town.firstFloor(actor.x,actor.z)!==null;
-  for(let o of room?roomBlocks:inPassage?obstacles:buildings){
+  if(!bent)for(let o of room?roomBlocks:inPassage?obstacles:buildings){
     if(abs(o.x-actor.x)>o.w+length||abs(o.z-actor.z)>o.d+length)continue;
     let t1=(o.x-o.w-actor.x)/(-sn||.000001),t2=(o.x+o.w-actor.x)/(-sn||.000001),t3=(o.z-o.d-actor.z)/(cs||.000001),t4=(o.z+o.d-actor.z)/(cs||.000001);
     const lo=max(min(t1,t2),min(t3,t4)),hi=min(max(t1,t2),max(t3,t4));
@@ -1006,7 +1013,7 @@ function updateCamera(dt,snap=false){
  if(camDist<.81)person.visible=false;
  const delta=camDist;
  if(mode!==2&&camDist<3.8)high=min(high,1.64+.16*camDist+h);
- camera.position.set(actor.x-sn*delta,max(h+.77,high+camPitch*delta),actor.z+cs*delta);
+ camera.position.set(ax-sn*delta,max(h+.77,high+camPitch*delta),az+cs*delta);
  // The 7F lookouts share the ordinary street controls. Leave the panorama
  // before the first step, so there is no unsupported elevated walk.
  if(terraceView&&(room||mode!==2||abs(actor.v)>.01||abs(terraceView.x-actor.x)+abs(terraceView.z-actor.z)>.05))terraceView=null;
@@ -1073,7 +1080,10 @@ function updateCamera(dt,snap=false){
   const along=actor[f.axis]-f.start,across=actor[f.axis==='x'?'z':'x']-f.at;
   if(abs(across)>f.w/2||along< -2.4||along>f.n*(f.step??.32)+2.4)continue;
   nearStairs=true;
-  const down=(f.axis==='x'?-sn:cs)*f.s;
+  const end=f.start+f.n*(f.step??.32);
+  const [a,b]=f.axis==='x'?hibRender(f.start,f.at):hibRender(f.at,f.start);
+  const [u,v]=f.axis==='x'?hibRender(end,f.at):hibRender(f.at,end);
+  const down=((v-b)*cs-(u-a)*sn)*f.s/hypot(u-a,v-b);
   if(autoStairs&&easeView&&abs(camPitch)<.12)
    aim=down*(down>0?.45:.25)*clamp(Math.min(along+2.4,f.n*(f.step??.32)+2.4-along)/2.4,0,1)
  }
@@ -1089,7 +1099,7 @@ function updateCamera(dt,snap=false){
  if(aim>0&&openingTilt<0)aim=max(0,aim+openingTilt);
  stairTilt=damp(stairTilt,aim,7,dt);
  let pitch=basePitch+camPitch-openingTilt+(mode===2?stairTilt:0);
- if(room&&mode!==2&&(room.metro||room.level))camera.position.y=min(camera.position.y,h+(room.id==='maru'||room.id==='maru3'?4.3:2.67));
+ if(room&&mode!==2&&(room.metro||room.level))camera.position.y=min(camera.position.y,h+(bent?2.13:room.id==='maru'||room.id==='maru3'?4.3:2.67));
  if(!room&&mode!==2&&abs(actor.x+161.8)<6&&actor.z>249&&actor.z<281){
   // Avoid intersecting the lintel even when using the high follow camera.
   const dist=abs(camera.position.z-255.62);

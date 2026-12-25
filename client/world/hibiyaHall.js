@@ -592,7 +592,7 @@ export function drawHibiya({box,panel,beam,quad,block,slab,inked,paving,light,do
  slab(-.95,.006,403.5,1.48,123,0x6c737a,paving,.34,26);
  for(let i=0;i<19;i++){
   const z=345.23+i*6.36;
-  if(Math.abs(z-park)>3.35&&Math.abs(z-turn)>3.48){
+  if(z<455&&Math.abs(z-park)>3.35&&Math.abs(z-turn)>3.48){
    post(-.95,z,.386);
    if(i%3===1)for(const s of [-1,1])panel(-.95,1.55,z+s*.394,.396,.238,s>0?0:PI,W,keepLeft);
   }
@@ -691,25 +691,35 @@ export function drawHibiya({box,panel,beam,quad,block,slab,inked,paving,light,do
  sign(11,472.44,0,lower,4.28,[['↑','I'],['↑','Y'],['↑','exit','A7・A8','Exit']],[['→','H'],['←','exit','A6','Exit']]);
  // Through branch: dip beneath the crossing and come back up to C09 B1.
  end(-3.25,-2.25,465,-1);end(2.25,3.25,465,-1);
- sign(0,459,PI,0,3.88,[['↑','C'],['↑','exit','A9–A14','出口  Exit']],toMita);
- const dip=hibFloor(0,476);
+ sign(0,457.4,PI,0,3.88,[['←','C'],['←','exit','A9–A14','出口  Exit']],toMita);
+ // The down and up staircases each have a flat intermediate landing.
+ for(const [a,b] of [[466.76,467.72],[486.24,487.2]]){
+  const y=hibFloor(0,(a+b)/2);
+  floor(-2.25,2.25,a,b,y);strip(-2.13,2.13,(a+b)/2,y);
+  for(const s of [-1,1]){
+   side(2.25*s,a,b,-s,y);
+   for(const dy of [.73,.976])beam([s*2.115,y+dy,a],[s*2.115,y+dy,b],.06,steel)
+  }
+ }
+ const dip=hibFloor(0,476),top=hibFloor(0,495);
  floor(-2.25,2.25,469.48,484.48,dip);
  for(const k of [-1,1])side(2.25*k,469.48,484.48,-k,dip);
  for(let z=471;z<484;z+=3)strip(-2.13,2.13,z,dip);
  guide(1.35,469.96,484,dip);
- floor(-2.25,2.25,488.96,489);floor(-6.5,3.25,489,501);
- for(const k of [-1,1])side(k*2.25,488.96,489,-k);
- end(-6.5,-2.25,489,1);end(2.25,3.25,489,1);
- side(-6.5,489,494,1);side(-6.5,498,526,1);side(3.25,489,501,-1);end(-.5,3.25,501,-1);
- floor(-6.5,-.5,501,526);side(-.5,501,526,-1);
- for(let z=490.5;z<501;z+=3)strip(-6.32,3.1,z);
- for(const x of [-4.56,2.43])post(x,491.73,.364,0,true);
- post(-1.45,498.45,.42,0,true);
- guide(1.35,489.56,496);across(-4.76,1.35,496);
- for(const x of [1.35,-4.76])warning(x,496,.63,.63);
- guide(-4.76,496,524.26);
- sign(-.45,493.12,PI,0,4.9,[['↗','C'],['→','exit','A10','Exit']],toMita);
- panel(1.36,1.58,500.98,3.52,.5,PI,W,directions([['→','C'],['→','exit','改札','Gate']]));
+ floor(-2.25,2.25,488.96,489,top);floor(-6.5,3.25,489,501,top);
+ for(const k of [-1,1])side(k*2.25,488.96,489,-k,top);
+ end(-6.5,-2.25,489,1,top);end(2.25,3.25,489,1,top);
+ side(-6.5,489,494,1,top);side(-6.5,498,514,1,top);side(-6.5,520,526,1,top);
+ side(3.25,489,501,-1,top);end(-.5,3.25,501,-1,top);
+ floor(-6.5,-.5,501,526,top);side(-.5,501,526,-1,top);end(-6.5,-.5,526,-1,top);
+ for(let z=490.5;z<501;z+=3)strip(-6.32,3.1,z,top);
+ for(const x of [-4.56,2.43])post(x,491.73,.364,top,true);
+ post(-1.45,498.45,.42,top,true);
+ guide(1.35,489.56,496,top);across(-4.76,1.35,496,top);
+ for(const x of [1.35,-4.76])warning(x,496,.63,.63,top);
+ guide(-4.76,496,524.26,top);across(-6.1,-4.76,c09,top);warning(-4.76,c09,.63,.63,top);
+ sign(-.45,493.12,PI,top,4.9,[['↗','C'],['→','exit','A10','Exit']],toMita);
+ panel(1.36,top+1.58,500.98,3.52,.5,PI,W,directions([['→','C'],['→','exit','改札','Gate']]));
  const pattern=inked(512,320,(g,r)=>{
   r(0,0,512,320,'#edeae1');
   for(let i=0;i<32;i++)for(let j=0;j<16;j++){
@@ -719,10 +729,11 @@ export function drawHibiya({box,panel,beam,quad,block,slab,inked,paving,light,do
    g.fillStyle=(i+j)%2?'#693440':'#973b4d';g.beginPath();g.moveTo(x,y);g.lineTo(x+16,y+20);g.lineTo(x+16,y);g.fill()
   }
  });
- panel(-.52,1.47,511,18,2.59,-Q,W,pattern,4,1);
- for(let z=502;z<526;z+=3)strip(-6.16,-.8,z);
- for(const z of [505,514,520])panel(-6.47,1.59,z,1.32,1.76,Q,W,notice);
- sign(-3.5,510,PI,0,4.14,[['↑','C'],['↑','exit','改札','Gate']],toMita);
- gate(-3.5,c09,PI,0,'C','日比谷交差点方面改札','Hibiya Crossing Gate',6,4.68);
- drawHibiyaExits({box,panel,beam,block,light,sign,floor,strip,side,end,warning,guide,across,cached,enamel,glass,landing,lower})
+ panel(-.52,top+1.47,511,18,2.59,-Q,W,pattern,4,1);
+ for(let z=502;z<526;z+=3)strip(-6.16,-.8,z,top);
+ for(const z of [505,512,522])panel(-6.47,top+1.59,z,1.32,1.76,Q,W,notice);
+ sign(-3.5,510,PI,top,4.14,[['→','C'],['→','exit','改札','Gate']],toMita);
+ gate(-6.5,c09,Q,top,'C','日比谷交差点方面改札','Hibiya Crossing Gate',6,4.68);
+ panel(-3.5,top+1.55,525.97,3.2,.48,PI,W,directions([['','','この先は再現範囲外','End of model']]));
+ drawHibiyaExits({box,panel,beam,block,light,sign,floor,strip,side,end,warning,guide,across,cached,enamel,glass,landing,lower,top})
 }
