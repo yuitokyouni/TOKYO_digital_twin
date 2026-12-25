@@ -20,6 +20,7 @@ export const upperTiles=[
  [-35,-29,-461,-435], // pharmacy and convenience store
  [-56,-35,-483,-477]  // lift and clinic corridor
 ];
+export const gardenBench=[-35,-33.6,-465.5,-458.5];
 export const upperBoundary=[[west,-483],[west,-461],[-29,-461],[-29,-435],[-35,-435],[-35,-477],[-56,-477],[-56,-483]];
 export const upperWalk=[[-32,-438],[-32,-480],[-53,-480]];
 export const plazaWalk=[[-32,-469],[-23,-469]];
@@ -28,6 +29,8 @@ export const upperLanes=towerLanes.map(z=>[[mid,z],[-23,z]]);
 // Keep B1 guard, side rails, stair divider and return escalator solid.
 // A corner sample alone could step across a thin rail, so test the centre too.
 function inside(x,z){
+ const [l,r,n,s]=gardenBench;
+ if(x>=l&&x<=r&&z>=n&&z<=s)return false;
  if(x>west-.21)return x<mid+.65&&towerLanes.some(c=>Math.abs(z-c)<.81);
  if(x<west&&x>west-1.49&&[-462,-482].some(c=>Math.abs(z-c)<.68))return false;
  return upperTiles.some(([a,b,c,d])=>x>=a&&x<=b&&z>=c&&z<=d)

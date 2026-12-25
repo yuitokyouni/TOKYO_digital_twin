@@ -2,6 +2,15 @@ import {jaPath,jaOutline,c2Cut,c6Cut,oazoPath,oazoTip,oazoJamb} from '../sim/nor
 import {yoiOutline,yoiPaths} from '../sim/yoimachi.js';
 import {drawYoi} from './yoimachi.js';
 import {drawNorth} from './northPassages.js';
+import {oldGateFace,gateWalls,trimSpur} from '../sim/oteGateJoin.js';
+import {drawWestConcourse,westExitBoard} from './oteWestConcourse.js';
+import {drawMaruPaid} from './oteMaruPaid.js';
+import {drawWestPaid} from './oteWestPaid.js';
+import {maruWalk,maruEscWalk} from '../sim/oteMaruPaid.js';
+import {westPaidWalk} from '../sim/oteWestPaid.js';
+import {mzOpening,northEscWalk} from '../sim/oteNorthBank.js';
+import {southBank,southLanes,rebuiltFace} from '../sim/oteSouthBank.js';
+import {drawNorthBank} from './oteNorthBank.js';
 import {mita,mitaDZ,mitaSouth} from '../sim/mitaSeam.js';
 import {districtFinishes} from './districtFinishes.js';
 import {extendPassages} from './districtPassages.js';
@@ -23,7 +32,8 @@ import {drawForest,forestSplit} from './oteForest.js';
 import {drawMinit} from './oteMinit.js';
 import {facadeTools} from './marunouchi.js';
 import {railFloor as Y,railContains,railPaths,railGates,oteShops,forestOpenings} from '../sim/rail.js';
-import {railWalls,railVertices,railFaces} from '../data/rail.js';
+import {railWalls as baseWalls,railVertices as baseVertices,railFaces} from '../data/rail.js';
+const railWalls=baseWalls.map(gateWalls),railVertices=baseVertices.map(trimSpur);
 const {sin,cos,abs,max,min,PI,ceil,hypot,atan2}=Math,H=PI/2,W=0xffffff,B=0x26323a;
 const height=3.28;
 const colors={T09:'#00a5d9',JR:'#2a9143',M18:'#e43b3f',Z08:'#8d77bb',C10:'#03a577',C11:'#03a577',I09:'#2670b7'};
@@ -110,11 +120,15 @@ function build(scene,block,mitaOnly=false){
  });
  // Floor and soffit UVs are in metres, independent of triangle scale.
  // Discard both triangles of the former blind spur, including its soffit.
- const faces=[];
+ const faces=[],ceilings=[];
  for(let i=0;i<railFaces.length;i+=3){
   const tri=railFaces.slice(i,i+3),points=tri.map(k=>railVertices[k]);
   if(points.some(oazoTip)||points.some(beyondMita)||(mitaOnly&&!points.some(nearMita)))continue;
-  faces.push(...tri)
+  if(rebuiltFace(points)||oldGateFace(points))continue;
+  faces.push(...tri);
+  // Replace the low station ceiling across the full B2 shopping aisle.
+  // All six original triangles end on the two station thresholds.
+  if(!points.every(([x,z])=>x>=-4&&x<=6&&z>=-501&&z<=-410))ceilings.push(...tri)
  }
  for(const upper of [false,true]){
   const pos=[],uv=[],rgb=[];
@@ -126,7 +140,7 @@ function build(scene,block,mitaOnly=false){
   geom.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geom.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
   geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  geom.setIndex(faces);geom.computeVertexNormals();
+  geom.setIndex(upper?ceilings:faces);geom.computeVertexNormals();
   const mesh=new T.Mesh(geom,upper?roof:floor);mesh.receiveShadow=true;scene.add(mesh)
  }
  // Segmented wall skirts under the inclined passages. The cuts match the vertical profile.
@@ -134,11 +148,14 @@ function build(scene,block,mitaOnly=false){
   const [x,z]=loop[i],[u,v]=loop[(i+1)%loop.length],dx=u-x,dz=v-z;
   if(oazoJamb(x,z)||oazoTip([x,z]))continue;
   if(x===104&&u===104)continue;
+  // Remove the old end walls at the two paid extensions.
+  if(x===-25.82&&u===-20.32&&z===-382.31||x===-20.38&&u===-6.98)continue;
+  if(x>=5.8&&u>=5.8&&(x===11.2||u===11.2)&&z>=-554.32&&z<=-548.88&&v>=-554.32&&v<=-548.88)continue;
   if(beyondMita([x,z])||beyondMita([u,v]))continue;
   if(mitaOnly&&!nearMita([x,z])&&!nearMita([u,v]))continue;
   const len=hypot(dx,dz),n=ceil(len/3.2);
   const cuts=Array.from({length:n+1},(_,j)=>j/n);
-  for(const [start,d,marks] of [[x,dx,[-207,-205,-202,-197,-192,-184,-181,-143,-135,-128,-122,-103,-90,-65,-16,-7,8.7,13.6,25.4,30.4]],[z,dz,[loft.north,loft.south,-530,-527,-518,...forestOpenings.flat(),-408.5,-403,-362,-349,-180,-168]]]){
+  for(const [start,d,marks] of [[x,dx,[-207,-205,-202,-197,-192,-184,-181,-143,-135,-128,-122,-103,-90,-65,-16,southBank.west,-7,8.7,13.6,25.4,30.4]],[z,dz,[loft.north,loft.south,-540,-501,...forestOpenings.flat(),southBank.landing,-410,-401,-362,-349,-180,-168]]]){
    for(const m of marks){const f=(m-start)/d;if(f>0&&f<1)cuts.push(f)}
   }
   const c2=c2Cut(z,v,u),c6=c6Cut(x,u,z);
@@ -151,6 +168,12 @@ function build(scene,block,mitaOnly=false){
    const a=x+dx*cuts[j-1],b=z+dz*cuts[j-1],c=x+dx*cuts[j],d=z+dz*cuts[j];
    if(c2&&(a+c)/2<jaOutline[0][0]&&(a+c)/2>jaOutline.at(-1)[0])continue;
    if(c6&&(b+d)/2>yoiOutline[0][1]&&(b+d)/2<yoiOutline.at(-1)[1])continue;
+   if(mzOpening((a+c)/2,(b+d)/2))continue;
+   const midZ=(b+d)/2;
+   if(midZ>-410&&midZ< -401&&abs(a)===3.5&&a===c)continue;
+   if(b===-401&&d===b&&(a+c)/2>southBank.west&&(a+c)/2<=-3.5)continue;
+   if(b===-410&&d===b&&a>=-4&&c>=-4)continue;
+   if(a===-4&&c===-4&&midZ>southBank.landing&&midZ< -410)continue;
    if(hallCut((a+c)/2,(b+d)/2))continue;
    if(portal&&abs((b+d)/2-d6.z)<d6.half)continue;
    const p=Y(a,b),h=Y(c,d),w=hypot(a-c,b-d);
@@ -192,11 +215,8 @@ function build(scene,block,mitaOnly=false){
  hang(147,-389.8,H-.035,4.12,'東西線　中央改札','Tozai Line / Central Gate','T09','↑',['東改札・JR東京駅','East Gate / Tokyo Sta.','JR']);
  hang(46,-393.2,H-.035,3.85,'西改札・丸ノ内線','West Gate / Marunouchi Line','T09','↖',['中央改札・東改札','Central / East Gate','T09']);
  hang(5,-389,H,4.8,'丸ノ内線・半蔵門線','Marunouchi / Hanzomon Line','M18','→',['中央改札・JR東京駅','Central Gate / Tokyo Sta.','T09']);
- hang(-11,-390,H,5.3,'西改札・千代田線・三田線','West Gate / Chiyoda / Mita Line','C11','↑',['丸ノ内線・半蔵門線','Marunouchi / Hanzomon Line','M18','←']);
- hang(0,-394,0,6.36,'丸ノ内線・半蔵門線・オーテモリ','Marunouchi / Hanzomon / OOTEMORI','M18','↑',forestSplit(surface));
- hang(1,-455,0,5.7,'丸ノ内線・半蔵門線','Marunouchi / Hanzomon Line','M18','↑',['東西線・千代田線・都営三田線','Tozai / Chiyoda / Mita Line','T09']);
- hang(1,-505,.04,3.35,'丸ノ内線・半蔵門線','Marunouchi / Hanzomon Line','M18','↑',east);
- hang(-.45,-539,.05,3.72,'丸ノ内線・半蔵門線','Otemachi 2-chome Gate','M18','↗',east);
+ hang(-18,-390,H,5.3,'西改札・千代田線・三田線','West Gate / Chiyoda / Mita Line','C11','↑',['丸ノ内線・半蔵門線','Marunouchi / Hanzomon Line','M18','←']);
+ hang(-8.5,-394,0,6.36,'丸ノ内線・半蔵門線・オーテモリ','Marunouchi / Hanzomon / OOTEMORI','M18','↑',forestSplit(surface));
  hang(2.55,-560,0,3.63,'半蔵門線','Hanzomon Line','Z08','↖',['丸ノ内線・東西線','Marunouchi / Tozai Line','M18']);
  hang(-26,-573.3,H+.04,3.3,'半蔵門線','Hanzomon Line','Z08','↑',['丸ノ内線','Marunouchi Line','M18']);
  hang(-104,-379.3,H+.06,3.7,'千代田線・都営三田線','Chiyoda / Toei Mita Line','C11','↑',east);
@@ -220,9 +240,13 @@ function build(scene,block,mitaOnly=false){
   const l=hypot(U-X,V-Z),a=(Z-V)*w/(2*l),b=(U-X)*w/(2*l),p=Y(X,Z)+h,r=Y(U,V)+h;
   quad([X-a,p,Z-b],[X+a,p,Z+b],[U+a,r,V+b],[U-a,r,V-b],c,m,1,v)
  }
+ const silver=surface(128,128,(g,r,t,grad)=>{
+  r(0,0,128,128,'#a39884');
+  for(let i=0;i<4;i++)r(i*32+3,0,22,122,grad(i*32+3,0,i*32+25,0,['#3d3731','#fffcea','#aca990','#3e3d39']));
+ });
  const flights=[
   [194,-349,196.3,-362,5.52,41],[30.4,-388.36,25.4,-388.45,4.22,17],
-  [13.6,-388.9,8.7,-389,4.2,17],[0,-403,0,-408.5,6.72,18],[.72,-518,.31,-527,3.85,32],
+  [13.6,-388.9,8.7,-389,4.2,17],
   [-7,-573.12,-16,-572.83,2.86,32],[-181,-375.65,-184,-375.65,8.37,9],
   [-192,-375.65,-197,-375.65,8.37,9],[-202,-375.65,-207,-375.65,8.37,9],
   [-205,-395.7,-197,-395.7,5.52,19],[-143,-387,-135,-387,5.52,21],[-128,-387,-122,-387,5.52,15]
@@ -235,17 +259,26 @@ function build(scene,block,mitaOnly=false){
   stripe(a,b,u,v,.39,height-.035,0x737472);
   stripe(a+.07*dx,b+.07*dz,u-.07*dx,v-.07*dz,.302,height-.048,0xfffef4)
  };
- const styled=(x,z)=>(x>=-25&&x<=8&&z>=loft.north&&z<=loft.south)||(x< -217&&abs(z-d6.z)<d6.half+3.1)||(x>=-27&&x<=6&&z< -410&&z> -501)||(x< -182.3&&z< -561)||(x< -220&&z<=-381)||(x< -206&&z< -381&&z>-410)||(x>=-121&&x<=-105&&z< -382.5&&z> -393);
+ const styled=(x,z)=>(x>=-15&&x<=6&&z>=-417&&z<=-400.7)||(z<-500&&z>-540&&x>=-3&&x<=6)||(x>=-25&&x<=8&&z>=loft.north&&z<=loft.south)||(x< -217&&abs(z-d6.z)<d6.half+3.1)||(x>=-27&&x<=6&&z< -410&&z> -501)||(x< -182.3&&z< -561)||(x< -220&&z<=-381)||(x< -206&&z< -381&&z>-410)||(x>=-121&&x<=-105&&z< -382.5&&z> -393);
  for(const points of railPaths)for(let j=1;j<points.length;j++){
   const [x,z]=points[j-1],[u,v]=points[j],l=hypot(x-u,z-v),dx=(u-x)/l,dz=(v-z)/l;
   if(mitaOnly&&!nearMita([x,z])&&!nearMita([u,v]))continue;
   // Walking directions (2017) explicitly describe no tactile strip on the D6 slope.
-  if(points===jaPath||points===oazoPath||yoiPaths.includes(points)||points===nichoStair||points===nichoWalk)continue;
+  if(points===jaPath||points===oazoPath||yoiPaths.includes(points)||
+     points===nichoStair||points===nichoWalk||points===maruWalk||points===maruEscWalk||
+     points===westPaidWalk||points===northEscWalk||southLanes.includes(points))continue;
   if(points===d6Walk&&x===d6.top&&u===d6.bottom)continue;
   const n=ceil(l/.44);
   for(let k=0;k<n;k++){
    const a=x+(u-x)*k/n,b=z+(v-z)*k/n;
-   if(!onFlight(a,b))stripe(a,b,a+dx*l/n,b+dz*l/n,.305,.024,0xfff9eb,yellow,l/n/.32)
+   if(!onFlight(a,b)&&!(b< -501&&b> -540&&a> -5&&a<5)&&!(b< -400.7&&b> -417.4&&a> -15&&a<6)){
+    const tower=b<=-409.8&&b> -518&&a>=-27&&a<6;
+    // The metal guides track the left side of the tiled aisle.
+    const across=(x,z)=>tower&&abs(dz)>.95&&x>=-1&&z<=-412
+     ?x+(-1.67-x)*max(0,min(1,(-412-z)/3,(z+500)/5)):x;
+    const next=b+dz*l/n,ax=a+dx*l/n;
+    stripe(across(a,b),b,across(ax,next),next,.305,.024,0xfff9eb,tower?silver:yellow,l/n/.32)
+   }
   }
   if(points===d6Walk||points===d6Stairs)continue; // Own recessed lights, clear of the I09 strip lights.
   for(let k=1.65;k<l;k+=4.6){
@@ -268,7 +301,7 @@ function build(scene,block,mitaOnly=false){
   }
   for(const a of [-1,1]){
    const s=a*(w*.5-.14),l1=at(-.21,s,low+.91),l2=at(l+.21,s,low+n*dh+.91);
-   beam(l1,l2,.078,0x255679);beam(at(0,s,low+.67),at(l,s,low+n*dh+.67),.045,0xb6bec0);
+   beam(l1,l2,.078,z===-403||z===-518?0xb6a487:0x255679);beam(at(0,s,low+.67),at(l,s,low+n*dh+.67),.045,0xb6bec0);
    const count=ceil(l/1.8);
    for(let j=0;j<=count;j++){
     const v=l*j/count,h=low+dh*n*j/count;
@@ -306,28 +339,18 @@ function build(scene,block,mitaOnly=false){
    quad([X,h+height-.32,Z],[u,h+height-.32,v],[u+(u-x)*d,h+height,v+(v-z)*d],[X+(X-x)*d,h+height,Z+(Z-z)*d],0xa8a9a3)
   }
  }
- if(!mitaOnly)for(const p of [[119,-132],[126,-159],[135.45,-169],[192.8,-374.9],[202,-373],[4,-396],[-5,-396],[-25,-385],[-39,-385],[-54,-385],[-77,-385],[-29,-397],[-43,-397],[-57,-397],[-71,-397],[-84,-397]])pier(...p);
- if(!mitaOnly)for(const z of [-420,-433,-446,-459,-472,-485,-498]){
-  for(const x of [-2.7,4.7]){
-   if(x<0&&z===-472)continue; // Forest Plaza sightline
-   const y=Y(x,z);
-   box(x,y+1.65,z,1,3.4,1.14,0xb4ac9d);
-   block(x,z,1,1.14);
-   const d=x<0?1:-1;
-   box(x+d*.515,y+1.64,z,.05,3.2,.17,0xffedc5);
-   stripe(x,z-6,x,z+6,.6,3.21,0xffe9be)
-  }
- }
+ if(!mitaOnly)for(const p of [[-10.8,-398.13],[119,-132],[126,-159],[135.45,-169],[192.8,-374.9],[202,-373],[4,-396],[-5,-396],[-25,-385],[-39,-385],[-54,-385],[-77,-385],[-29,-397],[-43,-397],[-57,-397],[-71,-397],[-84,-397]])pier(...p);
  // Fare banks have depth, angled card readers and closed paddles.
  for(const [X,Z,a,w,id,jp,en] of railGates){
   if(id==='C11'||(mitaOnly&&(id!=='I09'||!nearMita([X,Z]))))continue;
   if(id==='M18'){
    drawNicho({tools,surface,flat,steel,yellow,h:Y(X,Z),X,Z,a});
+   drawMaruPaid({tools,surface,steel,flat,yellow,board});
    continue
   }
   const palace=id==='Z08'&&X< -150,westGate=id==='T09'&&X<0;
   const cross=tools(jp,X,Z,a),{box,panel,beam}=cross;
-  const h=Y(X,Z),ww=min(5.72,w-.35),n=palace?2:Math.floor((w-1.7)/1.08);
+  const h=Y(X,Z),ww=min(5.72,w-.35),n=palace?2:westGate?4:Math.floor((w-1.7)/1.08);
   box(0,h+2.68,.36,ww+.1,.85,.2,B);
   panel(0,h+2.68,.468,ww,.758,0,W,board(jp,en,id,'',true));
   box(0,h+.001,0,w,.031,2.17,0x817d75);
@@ -340,7 +363,7 @@ function build(scene,block,mitaOnly=false){
    box(side*(n*.54+.45),h+1.04,.31,.75,.055,.053,0xcccdc4)
   }
   for(let i=0;i<=n;i++){
-   const x=(i-n/2)*(palace?1.44:1.08)+(westGate&&i>3?.36:0);
+   const x=westGate?[-2.12,-1.18,0,1.44,2.18][i]:(i-n/2)*(palace?1.44:1.08);
    box(x,h+.45,0,.32,.81,1.86,0xc0beb7,steel);
    box(x,h+.13,0,.35,.17,1.9,B);
    box(x,h+.83,.02,.34,.15,1.95,0x212c32);
@@ -353,11 +376,17 @@ function build(scene,block,mitaOnly=false){
     box(x,h+.94,-.61,.18,.015,.18,0xbedff2);
     panel(x,h+.61,-.944,.23,.47,PI,W,ic);
     if(palace&&i===0)box(-.72,h+.62,.08,1.14,.35,.05,0xb53d69);
-    if(westGate&&i!==3&&i<n)box(x+.54,h+.62,.08,.75,.35,.05,0xb53d69);
+    if(westGate&&i!==2&&i<n){
+     const span=[.94,1.18,1.44,.74][i];box(x+span/2,h+.62,.08,span-.32,.35,.05,0xb53d69)
+    }
    }else if(i<n){
     box(x+.35,h+.62,.08,.37,.35,.055,id==='JR'?0x4d9321:0xb53d69);
     box(x+.73,h+.62,.08,.34,.35,.055,id==='JR'?0x518e22:0xb8446f)
    }
+  }
+  if(westGate){
+   panel(0,h+2.68,.247,ww,.758,PI,W,westExitBoard(surface));
+   cross.finish();drawWestConcourse({tools,surface,flat,steel,board,h});drawWestPaid({tools,surface,flat,steel,floor,wall,roof,yellow,board,h});continue
   }
   // Light wells, fare-area information boards and railings at real depth.
   const brand=parseInt(colors[id].slice(1),16),end=-5.95;
@@ -384,7 +413,6 @@ function build(scene,block,mitaOnly=false){
   }
   box(0,h+2.54,-2.35,3.62,.63,.1,B);
   panel(0,h+2.54,-2.29,3.55,.56,0,W,strip);
-  if(westGate)panel(0,h+2.68,.247,ww,.758,PI,W,board('出口　西改札','Exit   /   West Gate','T09','↑'));
   if(palace){
    // Enclose the apron on the side adjacent to the unpaid east-west path.
    box(2.496,h+1.615,-2.327, .288,3.23,4.75,0x596b77);
@@ -424,6 +452,7 @@ function build(scene,block,mitaOnly=false){
   }
  }
  drawD6(q,surface,flat,height);
+ drawNorthBank({tools,surface,flat,steel});
  drawForest({tools,ink:surface,flat,steel,floor,roof,h:Y(0,-475)});
  const west={tools,ink:surface,flat,steel,h:-4.028};
  drawYoi(west);

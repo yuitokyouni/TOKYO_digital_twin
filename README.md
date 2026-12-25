@@ -1,6 +1,6 @@
 # Digital Twin Tokyo ｜ 大手町・丸の内を歩く
 
-**[ベータ版を開く（Vercel・閲覧制限あり）](https://tokyo-digital-twin.vercel.app/)**　[大手町駅](https://tokyo-digital-twin.vercel.app/#oteTowerSplit) · [京葉線連絡通路](https://tokyo-digital-twin.vercel.app/#keiyoWalkNorth) · [日比谷駅](https://tokyo-digital-twin.vercel.app/#hibiyaFork) · [建物一覧](https://tokyo-digital-twin.vercel.app/buildings.html)
+**[ベータ版を開く（Vercel・閲覧制限あり）](https://tokyo-digital-twin.vercel.app/)**　[大手町駅](https://tokyo-digital-twin.vercel.app/#oteTowerSplit) · [丸ノ内線から東西線へ](https://tokyo-digital-twin.vercel.app/#oteM18Platform) · [OOTEMORI](https://tokyo-digital-twin.vercel.app/#oteArt) · [京葉線連絡通路](https://tokyo-digital-twin.vercel.app/#keiyoWalkNorth) · [日比谷駅](https://tokyo-digital-twin.vercel.app/#hibiyaFork) · [建物一覧](https://tokyo-digital-twin.vercel.app/buildings.html)
 
 開発は GitHub の `main` を起点にし、動作確認と配信には Vercel 版を使います。マージ後の配信は手動です。地図上部の `β` と7桁の識別子を `npm run build` の出力と照合できます。現在地は同じブラウザに1か所保存できます。[ビルド・検証・保存場所の移行](docs/vercel.md)
 
@@ -14,7 +14,7 @@
 
 - 地名かメニューから地図を開く。地図タップで近くの歩道に移り、同じ向きのリンクをコピーできる。ストリートビューは別画面で近くの撮影位置を開く。
 - 方向キーまたは WASD、Q・E か横ドラッグ、スマートフォンではスティックと横スワイプを使う。上下ドラッグか I・K で見上げ・見下ろし、H で水平に戻す。上下方向の反転・固定、視野と速度はメニューで選択。既定は 3.45 m/s、Shift を押す間は 6.4 m/s。C で目線と2種の追従視点を切り替える。F または画面の入口ボタンで4施設の1階に出入りできる。
-- #club は日本工業倶楽部会館、#otemachi は大手町ビル、#forum は東京国際フォーラム、#kaikan は東京會舘、#fire は丸の内消防署、#taxi は行幸通り。#meiji は明治安田ヴィレッジの北口で、#startup と #escalator はその右手、北側のX字エスカレーターは #escalatorside、通路を直進した位置が #passage。#atrium はガラス屋根の東西アトリウム、#express は仲通りから左手にある3F直通。B2の通り抜けは #yasudaDoor から。北口の1階から上階や地下への乗り継ぎは未実装。
+- #club は日本工業倶楽部会館、#otemachi は大手町ビル、#forum は東京国際フォーラム、#kaikan は東京會舘、#fire は丸の内消防署、#taxi は行幸通り。#meiji は明治安田ヴィレッジの北口で、#startup と #escalator はその右手、北側のX字エスカレーターは #escalatorside、通路を直進した位置が #passage。#atrium はガラス屋根の東西アトリウム、#express は仲通りから左手にある3F直通。B2の通り抜けは #yasudaDoor から。北口のロビーからはX字エスカレーターでB1へ、アトリウムの直通エスカレーターで3Fへ乗り継げる（[下記](#明治安田ヴィレッジの-b11f3f)）。2Fは未実装。
 - #station は東京駅、#nakadori は丸の内仲通りビル、#walk は丸仲WALK、#forest は大手町の森、#garden は三菱一号館美術館の中庭。#kitte、#maru、#palace、#hoshinoya は玄関前で、末尾に -lobby を付けると1階を開く。
 - #villageWest は日比谷通り側、#seimeikan は明治生命館、#atriumReverse は西口方向、#moatFront は皇居の石垣。#brick はブリックスクエアの時計、#glassPlaza は国際フォーラムのガラス棟。#kaneko は仲通りビルの店頭。
 - #maruNear は東京駅側から丸ビルに向く。前進して館内へ入り、後退で戻れる。#niju3 と #niju1 は二重橋前駅の3・1番出口。階段前で歩くか F を押すと、地下通路へ切り替わる。#niju3-lobby から南へ進み、黄色の1番出口案内を東に曲がると地上に戻れる。地下は概略の再現で、現地の案内には使えない。
@@ -31,7 +31,7 @@
 | [東京駅から丸の内オアゾ](docs/oazo-link.md) | `#oazoNorth`、`#oazoArcade`、`#oazoMetro` | 地下北口側からオアゾ B1 の商業通路を通り、大手町駅の東西線側に下ります。 |
 | [大手町駅から JA ビル](docs/north-connections.md)・[よいまち](docs/yoimachi.md) | `#oteC2Passage`、`#oteJA`、`#oteC6a`、`#oteTullys` | C2b 方面は JA ビルの地下入口、C6a 方面は大手町パークビルディングのタリーズ前まで歩けます。 |
 | [丸の内北口ビルと周辺](docs/oazo-skyline.md) | `#oazoKitaguchi`、`#oazoPilotis` | 地上の線路側から列柱の間を通り、ガラスの入口前へ。 |
-| [大手町駅](scripts/audit/otemachi-station.md) | `#oteTowerSplit`、`#oteForest` | 東西線の分岐から OOTEMORI 地下2階へ。森のプラザと店舗通路を経由し、丸ノ内線・半蔵門線側へ。森のプラザのBエスカレーターでB1へ上がれます。1階への接続は未実装です。 |
+| [大手町駅](scripts/audit/otemachi-station.md) | `#oteM18Platform`、`#oteArt`、`#oteAtmTurn`、`#oteWestPlatform`、`#oteGarden` | 丸ノ内線1番線から OOTEMORI 地下2階を経て東西線西改札と3・4番線へ。ホームは階段付近のみで、改札や通路の一部は推定です。森のプラザのBエスカレーターでB1へ上がれます。1階への接続は未実装です。 |
 | [東京駅の改札内](scripts/audit/keiyo-transfer.md) | `#stationNorth`、`#stationCentral`、`#southDome` | 南通路を東へ進み、八重洲南口手前で右折。動く歩道3区間の先で下り、B2からB3を通って京葉線の両ホームへ。 |
 | [日比谷駅](scripts/audit/hibiya-station.md) | `#in/niju3/0/336/3.14159/0`、`#hibiyaFork`、`#hibiyaC09` | 三田線・有楽町線の改札前から日比谷線・千代田線の改札方面へ。出口B1・B2、A6・A7・A8・A10方面は地下の途中までです。 |
 
@@ -77,6 +77,7 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory dist-vercel
 | client/world/realCity.js、plateauTowers.js | 建物の統合と専用の外観 |
 | client/world/avenue.js、realStreets.js | 舗装、街路樹、信号、街路標識 |
 | client/world/interiors.js | 4施設の1階と家具の衝突 |
+| client/world/villageLayout.js、villageLevels.js、villageFloors.js | 明治安田ヴィレッジの B1・1F・3F、敷居とエスカレーターの継ぎ目、搬送と踏段の動き |
 | client/world/southFrame.js、southDistrict.js | 地下南部の共通座標、床の高さ、出入口と歩行範囲 |
 | client/sim/undergroundAtlas.js、client/ui/parkMap.js | 地下の位置・方位を街区に合わせ、案内図を描画 |
 | client/sim/realTraffic.js | 通過車両、歩行者、交差点 |
@@ -92,6 +93,13 @@ Three.js のライセンスは client/lib/THREE-LICENSE.txt に収録。
 ### 建物の現在地と階の照合
 
 丸ビルではメニューからB2〜3Fの階を切り替えられる。矢印は現在地と視線、別の階に出る十字は同じ平面位置を示す。見ている階を変えても歩行者は移動しない。B1からは地下全体の地図も開ける。形状・床標高・乗り場の配置は推定。[他の施設での座標合わせと丸ビルの検証結果](scripts/audit/survey.md) を参照。
+
+## 明治安田ヴィレッジの B1・1F・3F
+
+- 北口通路からロビー（#yasudaLobby）に入ると、X字エスカレーターの北側の列（#yasudaDown）でB1へ下り、南側の列（#yasudaUp）で1Fへ戻れる。乗り口に立つと自動で進み、歩けば追い越せる。2Fへ上がる2列には乗れない。
+- B1（#yasudaB1）はエレベーターホールから東へレストラン通路（#yasudaB1Shops）、南へお手洗いと喫煙室、西へセンチュリーコートの入口と西ホール（#yasudaB1West）。西ホールの2列でB2の丸の内 FOOD HALL・二重橋前駅側へ下り、B2では低層棟エレベーターの西隣から上れる。B2との継ぎ目は地下案内図の同じ点に合わせてある。B2への階段と仲通り側の階段はロープで閉じている。
+- アトリウムの直通エスカレーター（#yasudaExpress、街路側は #villageExpress）は北側の列で3Fの踊り場へ上がる。扉の先がオフィスロビー（#yasuda3F、#yasudaLounge）で、東の壁にナチュラルローソンとカフェ・ド・クリエ、西の壁に歯科とビューティーサロン。入館ゲートから先には進めない。南側の列（#yasuda3FDown）で1Fへ下りる。
+- 3つの階（#village1、#villageB1、#village3）は地上と同じ街区座標で、ロビーの敷居（#villageLobby、#villageSide）とエスカレーターの中間で当たり判定だけが切り替わる。メニューの案内図に現在地と乗り口を表示する。店舗の並び、階高、踏段と手すりの寸法は推定。資料と再検査の手順は [scripts/audit/village.md](scripts/audit/village.md)。
 
 ## 丸の内仲通りの1階
 

@@ -23,8 +23,13 @@ function bank(lower,x,z,dir,belts){
 // Keep the pair of eastern flights west of the shopfront turn.
 // The uninterrupted middle floor distributes people from either island to
 // both gates. Avoid two overlapping shafts, or a west-end-only interchange.
-for(const [x,dir] of [[-10.8,-1],[33,1],[76,1],[110,-1],[117,1]])bank(3,x,0,dir,[-1,1]);
-for(const z of islands)for(const [x,dir,belt] of [[-78,-1,1],[-47,1,-1],[9,1,1],[50,-1,-1],[92,-1,0]])
+// Walked and reported from the 3・4 platform (December 2026): the two
+// flights between that platform and the Marunouchi gate face away from the
+// gate. Coming from the platform you pass the flight, round its foot and
+// ride back east; from the gate you pass the top and board westwards. The
+// two banks keep their extents, only the climbing direction is turned.
+for(const [x,dir] of [[-20.4,1],[33,1],[76,1],[110,-1],[117,1]])bank(3,x,0,dir,[-1,1]);
+for(const z of islands)for(const [x,dir,belt] of [z<0?[-87.6,1,1]:[-78,-1,1],[-47,1,-1],[9,1,1],[50,-1,-1],[92,-1,0]])
  bank(4,x,z,dir,belt?[Math.sign(z)*belt]:[]);
 export const decks={};
 for(const n of [2,3,4]){

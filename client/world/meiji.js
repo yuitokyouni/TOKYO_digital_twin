@@ -9,6 +9,7 @@ import {nakadori} from './nakadori.js';
 import {villageStairs} from './villageStairs.js';
 import {villageEntry} from './villageEntry.js';
 import {frontage} from './frontage.js';
+import {lobby as LB} from './villageLayout.js';
 import {surface, masonry, glass, facadeTools} from './marunouchi.js';
 const {cos,sin,abs,PI,round,min,max}=Math, H=PI/2;
 const stone=0xe5decd, shadow=0xa69e8f, steel=0x585952, gold=0xc19b69, white=0xffffff;
@@ -244,7 +245,10 @@ function nakaRetail(){
  })
 }
 
-export function meiji(scene,block,kind,x,z,w,d){
+// options.indoor builds the same block inside the walkable village stack
+// (villageLevels.js), where the escalator wells stay open and the walk
+// masks replace the street collision.
+export function meiji(scene,block,kind,x,z,w,d,{indoor=false}={}){
  const village=kind==='village';
  const {box,quad,beam,solid,panel,finish}=facadeTools(scene,block,village?'明治安田ヴィレッジ':'丸仲WALK',x,z,0);
  const {lathe,slab,display,arch,wallLamps,door,lantern,opal}=frontage({box,quad,beam,panel},surface);
@@ -279,7 +283,12 @@ export function meiji(scene,block,kind,x,z,w,d){
  function paving(x1,z1,x2,z2,h,col,m=tile,u=5,v=5){
   quad([x1,h,z2],[x2,h,z2],[x2,h,z1],[x1,h,z1],col,m,(x2-x1)/u,(z2-z1)/v)
  }
- paving(-w*.5,-d*.5,w*.5,d*.5,.168,village?0xd6d2c8:0xbdbeb6);
+ if(village){
+  // The plinth leaves the escalator well open down to B1.
+  const {end,start,front,back}=LB;
+  paving(-w*.5,-d*.5,w*.5,front,.168,0xd6d2c8);paving(-w*.5,back,w*.5,d*.5,.168,0xd6d2c8);
+  paving(-w*.5,front,end,back,.168,0xd6d2c8);paving(start,front,w*.5,back,.168,0xd6d2c8)
+ }else paving(-w*.5,-d*.5,w*.5,d*.5,.168,0xbdbeb6);
  function planter(X,Z,r=.55){
   // Glazed tapering ceramic pots, radial fronds with a brighter central vein.
   shade(X,Z,3.8*r,3.8*r);
@@ -443,7 +452,7 @@ export function meiji(scene,block,kind,x,z,w,d){
   villageFront(tools,lot);
   villageHall(tools,{...lot,A});
   villageEntry(tools,lot);
-  villageStairs(tools,{left,A});
+  villageStairs(tools,{left,A,indoor});
   // Deep blue curtain walls with a setback crown and emphatic corner piers.
   const X=(right+east)/2-2,Z=-d*.011,W=width*.9,D=d*.674;
   box(X,87.4,Z,W,112,D,white,glass('blue'),12.8,16);
