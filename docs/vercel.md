@@ -18,7 +18,9 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory dist-vercel
 
 静的版は `localStorage` に1か所だけ保存します。同じブラウザでも URL のドメインが変われば保存先が分かれます。ストレージの書き込みができない場合は、ページを開いている間だけ今回の記録を使えます。ChatGPT ログインとクラウド同期はありません。
 
-ChatGPT Sites 版から場所を移すには、元の画面で「視点をコピー」を押し、リンクの `#` から後ろだけを静的版のトップページの URL に付けます。場所を確認してから静的版で保存してください。
+## 旧版からの移行
+
+通常の動作確認と更新は Vercel 版で行います。保存場所を移す場合だけ [旧 ChatGPT Sites 版](https://otemachi-drive-tokyo.yhase0826.chatgpt.site/) を開き、「視点をコピー」を押し、リンクの `#` から後ろだけを静的版のトップページの URL に付けます。場所を確認してから静的版で保存してください。
 
 ## マージ後の配信
 
@@ -27,6 +29,6 @@ ChatGPT Sites 版から場所を移すには、元の画面で「視点をコピ
 3. リポジトリ直下の [vercel.json](../vercel.json) を使います。Framework Preset は Other、ビルドは `npm run build:vercel`（上のビルドと検証を順番に実行）、出力は `dist-vercel` です。環境変数は不要です。公開ディレクトリにリポジトリ本体や Worker 用の `dist` を指定しないでください。
 4. 配信後、常用 URL と個別のデプロイ URL で権限のない閲覧者が入れないことを確認します。アクセス権のあるアカウントで地図上部の β 識別子をビルドログと照合し、上の3項目を再検査します。
 
-## ChatGPT Sites 版の保守
+## 旧版を再現する場合
 
 従来の Worker と保存 API を検証するときは `npm run build:sites && npm run validate:sites` を使います。出力は `dist/` です。ローカルの `npm run dev` はこちらの保存方式を使います。いずれのコマンドも外部への配信は行いません。

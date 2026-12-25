@@ -101,9 +101,9 @@ Three.js のライセンスは client/lib/THREE-LICENSE.txt に収録。
 
 最新の `main` から地点ごとのブランチを分け、検査した変更をプルリクエストで統合します。配信前に `main` の差分と Vercel の配信状況を確認し、並行作業の変更を取り込んで検査します。配信するのは `dist-vercel/` の中身です。β の識別子はクライアント内容の SHA-256 の先頭7桁で、Git のコミット番号とは別です。
 
-[従来の ChatGPT Sites 版](https://otemachi-drive-tokyo.yhase0826.chatgpt.site/) は独立して運用します。必要な場合は `npm run build:sites` と `npm run validate:sites` を実行します。`.openai/hosting.json` はテンプレートです。プロジェクトIDや認証情報、保存記録をリポジトリに追加しないでください。
+通常の動作確認・更新は Vercel 版に一本化しました。ChatGPT Sites 版から保存場所を移す場合は [旧版からの移行手順](docs/vercel.md#旧版からの移行) を参照してください。`.openai/hosting.json` はテンプレートです。プロジェクトIDや認証情報、保存記録をリポジトリに追加しないでください。
 
-Node.js 24 で npm run dev を実行し、表示されたローカル URL を開きます。通常の起動とビルドには追加の npm パッケージは不要です。静止画比較をするときのみ npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100 を使用します。
+通常の起動とビルドには追加の npm パッケージは不要です。静止画比較をするときのみ npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100 を使用します。
 
 Kiro でこのフォルダを開く場合は .kiro/steering/project.md と scripts/audit/issues.json を参照し、担当地点ごとのブランチで作業してください。
 

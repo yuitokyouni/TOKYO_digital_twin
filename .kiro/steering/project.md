@@ -1,6 +1,6 @@
 # Digital Twin Tokyo
 
-開発の起点は GitHub の最新の `main`。ベータ版の確認先は [Vercel](https://tokyo-digital-twin.vercel.app/)。作業の前と統合の直前に差分を確認する。配信は手動で、統合済みの版を検査し、配信後に地図の β 識別子と照合する。閲覧制限を維持する。ChatGPT Sites 版は独立して運用し、古い作業コピーで `main` を上書きしない。
+開発の起点は GitHub の最新の `main`。ベータ版の確認先は [Vercel](https://tokyo-digital-twin.vercel.app/)。作業の前と統合の直前に差分を確認する。配信は手動で、統合済みの版を検査し、配信後に地図の β 識別子と照合する。閲覧制限を維持する。ChatGPT Sites 版は通常の確認・配信対象から外す。古い作業コピーで `main` を上書きしない。
 
 ベータ版では、分岐の順序、改札の内外、階、向き、距離、逆方向の歩行を外観の調整より優先する。[3駅の照合](../../scripts/audit/station-alignment.md) と `npm run stations:check` で現状を確認する。模型内部で同じ座標を共有する接続点と、現地の位置の裏付けを区別する。
 
