@@ -19,6 +19,7 @@ import {kitteRooms} from '../world/kitteFloors.js';
 import {shinmaruRooms} from '../world/shinmaruRooms.js';
 import {stationRooms} from '../world/stationRooms.js';
 import {passageLinks} from './links.js';
+import {villageRooms} from '../world/villageLevels.js';
 
 const PI=Math.PI;
 
@@ -29,7 +30,9 @@ export const levels={
  tokyoSouth:southRoom,southDome:domeRoom,jrSouth:jrSouthRoom,
  ...kitteRooms,...shinmaruRooms,...stationRooms,tokyoOte:railRoom,oteB1:towerRoom,
  // Local paid-area model. It does not share the rail group's geometry or links.
- oteZC:oteZCRoom
+ oteZC:oteZCRoom,
+ // Meiji Yasuda Village floors, in street-grid metres.
+ ...villageRooms
 };
 
 // Extra B1 passage links a metro-concourse walker can use (formerly inline in
@@ -50,5 +53,6 @@ export const sceneGroups={
  shinmaru:new Set(Object.keys(shinmaruRooms)),
  station:new Set(Object.keys(stationRooms)),
  south:new Set(['brickWay','tokyoSouth','southDome','jrSouth']),
- rail:new Set(['tokyoOte','oteB1'])
+ rail:new Set(['tokyoOte','oteB1']),
+ village:new Set(Object.keys(villageRooms))
 };

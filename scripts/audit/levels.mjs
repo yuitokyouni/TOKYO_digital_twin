@@ -11,7 +11,8 @@ import {domeRoom} from '../../client/world/southDome.js';
 import {district as brickWay,toSouth,stackStation} from '../../client/world/southDistrict.js';
 import {routeViews as parkViews} from '../../client/world/brickWay.js';
 import {oazoViews} from '../../client/world/oazoLayout.js';
-const routeViews={...parkViews,...oazoViews};
+import {villageRooms,villageViews} from '../../client/world/villageLevels.js';
+const routeViews={...parkViews,...oazoViews,...villageViews};
 import {yasudaWing} from '../../client/world/yasudaLink.js';
 import {keiyoRooms} from '../../client/world/keiyo.js';
 import {tokyoRooms} from '../../client/world/tokyoMetro.js';
@@ -46,7 +47,7 @@ const poses={
   ['nijuReturn',-100,26,Hpi,.06],['babaReturn',-90,4,0,0],['atSign',-90,-44.48,-Hpi,-.04],['b2ahead',-90,-39.8,0,-.14],['b2left',-90,-42,-1.24,-.07],
   ['b2stairs',-92.68,-40.3,-.47,-.13],['b2outer',-87.32,-39.8,-.66,-.13],['b2return',-91.1,-43.3,2.87,.13],
   ['exit12',-20,-28,-Hpi],['coffee',-46.9,-26.44,-.64],['dogleg',-56,-28,PI],['lawson',-65,-18.1,0],['food',-69,-20,-Hpi],['right',-82,-20,-1.21],['stairs',-90,-22,0],['dining',-86,-20,Hpi],['baba',-90,-2,0],['annex',-90,-16,0],['turn',-82,0,-Hpi]],
- yasudaB2:[['left',2.7,0,-Hpi],['door',-8,0,-Hpi],['hall',-25,0,-Hpi],['elevators',-46,0,PI],['food',-46,1.2,0],['toJR',-65,0,Hpi],['toC10',-62,0,-Hpi,-.02]],
+ yasudaB2:[['left',2.7,0,-Hpi],['door',-8,0,-Hpi],['hall',-25,0,-Hpi],['elevators',-46,0,PI],['food',-46,1.2,0],['toJR',-65,0,Hpi],['toC10',-62,0,-Hpi,-.02],['escalator',-57.5,1,2.8,.05],['escalatorUp',-62,4.1,Hpi,.2],['liftWall',-50.5,2.4,1.25]],
  jrSouth:[['south',16,-15.2,Hpi],['board',10,-8,0],['A',4.3,-35,Hpi],['B',25,-14,0],['D',46,-14,0],['stairs',26,-23,0,.16],['gate',7,0,-Hpi]],
  southDome:[['ceiling',0,0,Hpi,1.16],['exit',0,0,-Hpi],['stair',-9,0,-Hpi,-.14]],
  tokyoSouth:[['kitteTurn',0,42,Hpi],['kitteOpening',8.4,42,-Hpi],['stairs',0,24,Hpi],['link',0,35,PI],['down',0,55,PI,-.34],['artNorth',0,126,0],['turn',0,125,PI],['wheel',-.8,15,Hpi],['return',0,27,0]],
@@ -60,7 +61,7 @@ for(const [name,[key,...pose]] of Object.entries(routeViews))(poses[key]??=[]).p
 // The landing and the hall are one walkable scene. Audit both sides even
 // when called with only the legacy B2 identifier.
 poses.brickWay.push(...poses.yasudaB2.map(([name,x,z,...angles])=>['yasuda-'+name,x+yasudaWing.x,z+yasudaWing.z,...angles]));
-for(const [id,level] of Object.entries({...oazoRooms,brickWay,jrSouth:jrSouthRoom,tokyoSouth:southRoom,southDome:domeRoom,...tokyoRooms,...keiyoRooms,...maruRooms,...kitteRooms,...shinmaruRooms,...stationRooms})){
+for(const [id,level] of Object.entries({...oazoRooms,brickWay,jrSouth:jrSouthRoom,tokyoSouth:southRoom,southDome:domeRoom,...tokyoRooms,...keiyoRooms,...maruRooms,...kitteRooms,...shinmaruRooms,...stationRooms,...villageRooms})){
  if(process.argv[3]&&!process.argv.slice(3).includes(id)&&!(id==='brickWay'&&process.argv.includes('yasudaB2')))continue;
  const scene=new T.Scene(),can=createCanvas(W,H),ren=new CPU(can,540000),cam=new T.PerspectiveCamera(70,W/H,.11,660);
  const actual=['tokyoSouth','keiyoGate'].includes(id)?brickWay:level;

@@ -5,7 +5,7 @@ import {parkShimizu} from './parkShimizu.js';
 import {parkLawson} from './parkLawson.js';
 import {parkOsio} from './parkOsio.js';
 import {parkDining,parkDiningContains} from './parkDining.js';
-import {parkCafe,parkContains,parkRise,parkTiles} from './parkCafe.js';
+import {parkCafe,parkContains,parkRise,parkTiles,parkBelt} from './parkCafe.js';
 import {art,jr,stores,parkLift} from './southFrame.js';
 // Local metres, east +x, south +z. Shortened connections between mapped
 // decision points. No photo textures. See scripts/audit/issues.json for sources.
@@ -22,7 +22,7 @@ const sideRise=x=>.24*max(0,min(1,(x+3)/4,(31-x)/4));
 const floor=(x,z)=>{
  const dy=parkRise(x,z);
  if(dy!==undefined)return top+dy;
- return x>=-4&&x<=jr.west&&z>2.43?sideRise(x):z>3 ? southLink.floor(x,z,top,rise) : x< -93.2 ? yasudaWing.floor(x-yasudaWing.x) : x< -80 ? rise(-z-7)-rise(-z-32) : z>=-3 ? 0 : rise(-x-27)
+ return x>=-4&&x<=jr.west&&z>2.43?sideRise(x):z>3 ? southLink.floor(x,z,top,rise) : x< -93.2 ? yasudaWing.floor(x-yasudaWing.x,z-yasudaWing.z) : x< -80 ? rise(-z-7)-rise(-z-32) : z>=-3 ? 0 : rise(-x-27)
 };
 function inside(x,z){
  const dining=parkDiningContains(x,z);if(dining!==undefined)return dining;
@@ -40,8 +40,11 @@ function inside(x,z){
 export const brickWay={
  label:'丸の内パークビル 地下連絡路',start:[-42,-28,-H],
  floor,contains:(x,z,r=0)=>[-r,r].every(i=>[-r,r].every(j=>inside(x+i,z+j))),
+ // Moving flights in this scene: the Park Building escalator and the
+ // Meiji Yasuda B2–B1 pair. The Keiyo belts stay with keiyoLayout.beltAt.
+ belt:(x,z)=>{const p=parkBelt(x,z);return p?[p,0]:yasudaWing.belt(x-yasudaWing.x,z-yasudaWing.z)},
  links:[
-  fromYasuda(yasudaWing.link), b5Exit
+  fromYasuda(yasudaWing.link), b5Exit, ...yasudaWing.seams.map(fromYasuda)
  ],build
 };
 export const routeViews={
