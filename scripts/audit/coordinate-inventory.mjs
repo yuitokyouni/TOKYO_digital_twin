@@ -1,173 +1,231 @@
 // Coordinate-system inventory and connection-error audit (Part A).
 //
-// One read-only pass over the registered frames and their tie points. It does
-// NOT load the renderer and never edits a coordinate. Two error families are
-// reported separately, as the data supports only the first as a measurement:
+// One read-only pass over the registered frames and every declared connection.
+// It does NOT load the renderer and never edits a coordinate. All comparison
+// coordinates are read from the model modules; none are written here.
 //
-//   1. modelClosure  - distance in the shared PLATEAU street grid between the
-//      two sides of one physical boundary, each evaluated with its own frame
-//      (undergroundAtlas.grid / maruFrame). This is a self-consistency check of
-//      the model, NOT geographic accuracy. See data/plateau/README.md §3.
-//   2. sourceDeviation - distance between the model and the extracted PLATEAU
-//      floor, from the one-time rail registration (data/plateau/registration.json).
-//      Reported only where real source floors exist (the Tokyo/Otemachi rail
-//      concourse). Everything else has no surveyed interior to deviate from.
-//
-// Corridors and fare gates added to walk the city are labelled `estimated` and
-// kept apart from `surveyed` frames (EPSG control points or PLATEAU floors).
+// THREE error families are reported separately (they are not comparable):
+//   1. yearRegistrationM  - PLATEAU 2023->2025 alignment residual, from the
+//      one-time rail registration (data/plateau/registration.json).
+//   2. sourceDeviationM   - current model vs the extracted PLATEAU floor, where
+//      a real source floor exists (the Tokyo/Otemachi rail concourse).
+//   3. modelClosureM      - distance in the shared PLATEAU street grid between
+//      the two sides of one connection, each mapped with its own frame and its
+//      OWN reverse crossing centre (never the arrival inset). Self-consistency
+//      of the model, NOT geographic accuracy. See data/plateau/README.md §3 and
+//      the reference pattern in tests/underground.mjs.
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {grid,mapped,facilityMapped} from '../../client/sim/undergroundAtlas.js';
-import {streetLinks,passageLinks,b5,b5Entry,streetReturn} from '../../client/sim/links.js';
+import {streetLinks,passageLinks,streetReturn} from '../../client/sim/links.js';
 import {connections} from '../../client/sim/maruLinks.js';
 import {maruFrame} from '../../client/sim/maruFrame.js';
 import {metroExits} from '../../client/world/nijubashi.js';
-import {yasudaWing} from '../../client/world/yasudaLink.js';
-import {shinGyoko} from '../../client/world/interiorConnections.js';
 import {railGates} from '../../client/data/rail.js';
+import {tokyoRooms} from '../../client/world/tokyoMetro.js';
+import {keiyoRooms} from '../../client/world/keiyo.js';
+import {shinmaruRooms} from '../../client/world/shinmaruRooms.js';
+import {stationRooms} from '../../client/world/stationRooms.js';
+import {kitteRooms} from '../../client/world/kitteFloors.js';
+import {district} from '../../client/world/southDistrict.js';
+import {yasudaWing} from '../../client/world/yasudaLink.js';
 import {maruReport} from './landing-report.mjs';
 
-const {hypot,abs,max}=Math;
+const {hypot,max}=Math;
 const registration=JSON.parse(readFileSync(new URL('../../data/plateau/registration.json',import.meta.url)));
 
+// Every scene that owns `links`. These supply the reverse crossing centre of
+// each connection, so a destination is compared on its OWN registered point.
+// The district (south frame) declares its links in the brickWay scene's local
+// metres, so its frame id for projection is 'brickWay', not the 'tokyoSouth'
+// bookmark alias. Keeping the alias here would place its openings ~100 m off.
+const rooms={...tokyoRooms,...keiyoRooms,...shinmaruRooms,...stationRooms,...kitteRooms};
+const districtScene='brickWay';
+
+// Map a scene-local point to the shared street grid with that scene's frame.
+// `null` for a scene the atlas does not project (so the caller can record it
+// as unverified rather than invent a number). `frameOf` lets a scene whose
+// coordinates belong to another frame (the district alias) project correctly
+// while still matching by its own id.
+const frameOf=id=>id==='tokyoSouth'?districtScene:id;
+function toGrid(id,x,z){
+ const f=frameOf(id);
+ if(maruFrame.frames.has(f)){const p=maruFrame.position(f,x,z,0,0);return [p.x,p.z]}
+ if(mapped(f)||facilityMapped(f))return grid(f,x,z);
+ return null;
+}
+
 // --- 1. Frame registry -------------------------------------------------------
-// Every facility coordinate frame, its evidence class and the status it reports.
-// `surveyed`  : positioned by EPSG control points or extracted PLATEAU floors.
-// `estimated` : hand-interpolated spans or inferred structures (the atlas, gates).
+// evidence  : how the frame is positioned (what kind of evidence anchors it).
+// status    : the validation state the frame itself reports.
+// heightRef : vertical datum status, kept apart from the horizontal frame.
 const frames=[];
-function register(id,label,evidence,status,note){frames.push({id,label,evidence,status,note})}
+const register=(id,label,evidence,status,heightRef,note)=>
+ frames.push({id,label,evidence,status,heightRef,note});
 
-// The PLATEAU street grid itself is the base frame for every facility.
-register('street','地上グリッド（PLATEAU千代田区2025 / EPSG:6677）','surveyed','reference',
+register('street','地上グリッド（PLATEAU千代田区2025 / EPSG:6677）','plateau-ground','reference','ground-datum',
  '建物輪郭609件・道路面1069件。survey.js の14°回転と平面直角座標系IX。');
-
-// Maru-no-uchi: one similarity fit per floor, with held-out checks.
 for(const [level,f] of maruFrame.frames)
- register('maru:'+level,'丸ビル '+f.name,'surveyed-fit',f.validation,
-  'floorFrame の相似変換。原点高は推定（status='+ 'estimated）。');
-
-// The Tokyo/Otemachi rail concourse: cut from the 2023/2025 PLATEAU floors.
-register('tokyoOte','東京駅・大手町駅 改札外通路（地下床）','plateau-floor','review',
- '2023年度地下街736室→2025年度25室へ水平位置合わせ。高さは未校正。');
-
-// Estimated corridors and bookmarks projected by undergroundAtlas.grid().
+ register('maru:'+level,'丸ビル '+f.name,'control-fit',f.validation,'estimated',
+  'floorFrame の相似変換（保留点検査あり）。階高・原点高は推定。');
+register('tokyoOte','東京駅・大手町駅 改札外通路（地下床）','plateau-floor','review','unverified',
+ '2023年度地下街→2025年度25室へ水平位置合わせ。鉛直基準は未照合。');
 for(const id of ['brickWay','keiyoGate','keiyoB3','keiyoB4','tokyoSouth','yasudaB2',
  'niju1','niju3','forumB1','tokyoB1','kitteB1','shinmaruB1','stationNorthB1'])
- register('atlas:'+id,'地下投影 '+id,'atlas-interp','estimated',
+ register('atlas:'+id,'地下投影 '+id,'atlas-interp','estimated','estimated',
   'undergroundAtlas の区分線形。区間長は実測でない（README §3 "spans are NOT measured"）。');
 
-// --- 2. Model-internal tie closure ------------------------------------------
-// A tie is ONE physical boundary registered independently by two scenes. We map
-// each scene's OWN threshold point into the shared grid and measure the gap.
-// The README (§3) defines this as comparing the centre of each side's crossing
-// test. Pairs that read exactly 0 share one tie coordinate (a shared estimate,
-// not an independent check); those are flagged so they are not counted as
-// measured agreement. The walker's `arrive` landing is a safety inset inside
-// the destination, NOT the seam, so it is never used here.
-const mapOf=(id,x,z)=>{
- if(maruFrame.frames.has(id)){const p=maruFrame.position(id,x,z,0,0);return [p.x,p.z]}
- if(mapped(id)||facilityMapped(id))return grid(id,x,z);
- return null;  // a street-grid-native scene; the point is already in-grid
-};
+// Evidence that counts as surveyed-derived (vs hand-interpolated or inferred).
+const SURVEYED_EVIDENCE=new Set(['plateau-ground','plateau-floor','control-fit']);
 
-const ties=[];
-function tie(name,label,a,b,klass,note){
- const ga=a[0]==='street'?[a[1],a[2]]:mapOf(...a);
- const gb=b[0]==='street'?[b[1],b[2]]:mapOf(...b);
- if(!ga||!gb){ties.push({name,label,class:klass,closureM:null,note:note||'frame not projected'});return}
- const closureM=+hypot(ga[0]-gb[0],ga[1]-gb[1]).toFixed(4);
- // Independent only when the two sides are distinct points that still agree.
- const shared=(a[0]!==b[0]||a[1]!==b[1]||a[2]!==b[2])&&ga[0]===gb[0]&&ga[1]===gb[1];
- ties.push({name,label,class:klass,aFrame:a[0],bFrame:b[0],closureM,
-  independent:shared?false:undefined,...(note?{note}:{})})
+// --- 2. Connection enumeration ----------------------------------------------
+// Recomputed on each inventory() call so a change to any model link coordinate
+// (in a frame module) is reflected, never cached. A connection is one physical
+// boundary; each directed link is paired with its reverse so both sides are
+// mapped on their own registered crossing centre.
+const nijuScene=s=>s==='niju1'||s==='niju3';
+const evA=s=>s==='street'?'plateau-ground':s==='tokyoOte'?'plateau-floor':
+ maruFrame.frames.has(frameOf(s))?'control-fit':'atlas-interp';
+const gradeOf=(a,b)=>evA(a)==='atlas-interp'||evA(b)==='atlas-interp'
+ ?(evA(a)==='plateau-floor'||evA(b)==='plateau-floor'?'mixed':'estimated'):'surveyed';
+
+function auditConnections(){
+ const sides=[];                      // {scene, to, x, z, label, key, kind, origin}
+ for(const [scene,room] of Object.entries(rooms))
+  for(const l of room.links||[])
+   sides.push({scene,to:l.to,x:l.x,z:l.z,label:l.label,key:l.key,kind:l.kind,origin:'room'});
+ // District (south frame): matched as 'tokyoSouth', projected via brickWay.
+ for(const l of district.links||[])
+  sides.push({scene:'tokyoSouth',to:l.to,x:l.x,z:l.z,label:l.label,key:l.key,kind:l.kind,origin:'district'});
+ for(const l of passageLinks)
+  sides.push({scene:l.room||'niju3',to:l.to,x:l.x,z:l.z,label:l.label,key:l.key,kind:l.kind,origin:'passage'});
+ // Meiji Yasuda B2 declares its reverse link standalone (not in a room array).
+ sides.push({scene:'yasudaB2',to:yasudaWing.link.to,x:yasudaWing.link.x,z:yasudaWing.link.z,
+  label:yasudaWing.link.label,kind:yasudaWing.link.kind,origin:'yasuda'});
+
+ // Street returns keyed by the sidewalk `key`, metro exits keyed by exit id.
+ const streetByKey=new Map();
+ for(const g of streetLinks){const r=streetReturn(g.key);if(r)streetByKey.set(g.key,{label:g.label,grid:[r.x,r.z]})}
+ const metroById=new Map(metroExits.map(e=>[e.id,{label:e.label,grid:[e.x,e.z]}]));
+ const streetReverse=side=>streetByKey.get(side.to)||(side.key&&streetByKey.get(side.key))||null;
+ const metroReverse=side=>metroById.has(side.to)&&nijuScene(side.scene)?metroById.get(side.to):null;
+
+ for(const s of sides)s.grid=toGrid(s.scene,s.x,s.z);
+ const maruSceneSet=new Set([...maruFrame.frames.keys()]);
+ const inMaru=s=>maruSceneSet.has(frameOf(s.scene))&&maruSceneSet.has(s.to);
+
+ // Underground scene↔scene reverse: the opposite-frame side that names this
+ // scene back, closest in the grid. Matches the physical opening even when the
+ // two scenes use different bookmark aliases (maruB1/niju3, tokyoSouth/
+ // brickWay), and keeps parallel escalators one-to-one. The proximity fallback
+ // is capped so a far-away same-name link can never win.
+ function undergroundPartner(side){
+  let best=null;
+  for(const o of sides){
+   if(o===side||!o.grid)continue;
+   if(frameOf(o.scene)!==frameOf(side.to))continue;
+   const named=frameOf(o.to)===frameOf(side.scene);
+   const d=hypot(o.grid[0]-side.grid[0],o.grid[1]-side.grid[1]);
+   if(!named&&d>2)continue;
+   if(!best||d<best.d)best={side:o,d,named};
+  }
+  return best;
+ }
+
+ const seen=new Set();
+ const records=[];
+ let total=0;
+ const record=r=>{if(!seen.has(r.key)){seen.add(r.key);delete r.key;records.push(r)}};
+ for(const side of sides){
+  total++;
+  if(inMaru(side))continue;                      // measured by landing-report
+  const base={boundary:side.scene+'→'+side.to,label:side.label};
+  if(!side.grid){
+   record({...base,key:'unv@'+side.scene+'~'+side.to+'@'+(side.key||side.x+','+side.z),
+    status:'unverified',reason:'投影不可の場面',scenes:[side.scene,side.to]});
+   continue;
+  }
+  // Street door / metro exit: reverse is the sidewalk point keyed by the exit.
+  const exit=metroReverse(side)||streetReverse(side);
+  if(exit){
+   const gapM=+hypot(side.grid[0]-exit.grid[0],side.grid[1]-exit.grid[1]).toFixed(5);
+   record({...base,key:'exit@'+(side.key||side.to)+'@'+side.scene,status:'audited',
+    reverseVia:metroReverse(side)?'metro':'street',
+    class:'street-door',aScene:side.scene,bScene:'street',gapM});
+   continue;
+  }
+  const rev=undergroundPartner(side);
+  if(!rev){
+   record({...base,key:'unv@'+side.scene+'~'+side.to+'@'+(side.key||side.x+','+side.z),
+    status:'unverified',reason:'目的側の逆方向接続中心が未登録',
+    framePair:[frameOf(side.scene),frameOf(side.to)].sort().join('~'),scenes:[side.scene,side.to]});
+   continue;
+  }
+  const b=rev.side,mid=[(side.grid[0]+b.grid[0])/2,(side.grid[1]+b.grid[1])/2];
+  record({...base,key:[frameOf(side.scene),frameOf(side.to)].sort().join('~')+'@'+mid.map(n=>n.toFixed(2)).join(','),
+   status:'audited',reverseVia:'link',class:gradeOf(side.scene,b.scene),
+   aScene:side.scene,bScene:b.scene,closureM:+rev.d.toFixed(5)});
+ }
+ return {total,records};
 }
 
-// 2a. Street thresholds: the sidewalk return vs the scene-side link point.
-// Both live in the street grid; the gap is the inset the walker steps in by,
-// not a registration error. Reported so the inset is visible, class 'inset'.
-for(const g of streetLinks){
- const ret=streetReturn(g.key);
- if(!ret)continue;
- tie('street/'+g.key,g.label,['street',g.x,g.z],['street',ret.x,ret.z],'inset');
-}
-
-// 2b. B5 passage. Both scenes register the same lower landing: the Hibiya-dori
-// concourse at b5.metro and the Marubiru B1 wall at b5.building.
-tie('b5',b5Entry.label,['niju3',b5.metro.x,b5.metro.z],
- ['brickWay',b5.building.x,b5.building.z],'estimated');
-
-// 2c. Underground passage links from the Hibiya-dori (niju3) concourse to a
-// separately registered scene. The source seam is the link's own point; the
-// destination seam is that scene's own reciprocal point (its back-link, or the
-// declared landing in destination-local metres). Maru B1 joints are measured
-// by the rigorous landing report (summary below), so they are skipped here.
-const reciprocalSeam={
- brickWay:[b5.building.x,b5.building.z],      // B5: Marubiru B1 wall, shared tie
- yasudaB2:[yasudaWing.link.x,yasudaWing.link.z],
- tokyoB1:[-38,0],                             // links.js arrive (tokyoB1 local)
- shinmaruB1:shinGyoko.arrive.slice(0,2)       // interiorConnections (shinmaruB1 local)
-};
-for(const g of passageLinks){
- if(!g.to||g.room==='maruB1')continue;         // Maru joints: see landing report
- const dst=reciprocalSeam[g.to];               // all top-level passage links sit in the niju3 concourse
- if(!dst){ties.push({name:'passage/'+g.to,label:g.label,class:'estimated',closureM:null,
-  note:'目的側の相互シームが未登録。片側のみの推定接続。'});continue}
- tie('passage/'+g.to,g.label,['niju3',g.x,g.z],[g.to,dst[0],dst[1]],'estimated');
-}
-
-// 2d. Metro exits: the street-grid stair head vs the niju bookmark origin that
-// the exit pavilion is placed from. Shared placement, so closure is 0.
-for(const e of metroExits)
- tie('metro/'+e.id,e.label,['street',e.x,e.z],['street',e.x,e.z],'estimated',
-  '出口あずまやは地上グリッドに直接配置。地下側との独立検証点なし。');
-
-// 2e. The station-north / rail-hall seam the README cites by number (0.40 m).
-// stationNorthB1 is an estimated corridor; tokyoOte is the PLATEAU floor.
-tie('rail/stationNorth','東京駅B1 連絡（stationNorthB1↔tokyoOte）',
- ['stationNorthB1',104.3,-138.2],['tokyoOte',104.7,-138.2],'mixed',
- '推定通路と原典床の継ぎ目。独立検証点。');
-
-// --- 3. Source deviation (rail concourse only) ------------------------------
-// From the one-time registration of the 2023 floors onto the 2025 floors.
-// Separate from §2: this compares model-to-PLATEAU, not model-to-model.
+// --- 3. Three separate error families ---------------------------------------
 const [p10,p30,p40,p50]=registration.distances_p10_p30_p40_p50_m;
-const sourceDeviation={
- facility:'tokyoOte',
- method:'八重洲側の共通床縁で2023→2025を剛体位置合わせ（register_rail）',
- edgeNearestPointM:{p10,p30,p40,p50,note:'中央値 '+p50+' m。現地の絶対精度ではない。'},
- m12ToV37M:{value:registration.M12_to_v37_m,
-  note:'位置合わせに使わなかったM12候補と第37版開口の差。独立検証点。'},
- heightM:null,heightNote:'相対高と原典高の基準が未照合のため鉛直差は未検証。'};
+const errorFamilies=maruSummary=>({
+ yearRegistrationM:{
+  scope:'PLATEAU 2023年度 → 2025年度 の床の水平位置合わせ残差',
+  edgeNearestPointPercentilesM:{p10,p30,p40,p50},
+  splitHalvesDeg:registration.split_deg_x_z.map(v=>v[0]),
+  note:'同一資料内の再現性。現地の絶対精度ではない。'},
+ sourceDeviationM:{
+  scope:'現在の模型 vs 抽出した原典床（tokyoOte のみ）',
+  m12ToV37M:registration.M12_to_v37_m,
+  heightM:null,heightNote:'相対高と原典高の基準が未照合のため鉛直差は未検証。',
+  note:'実在床のない施設には算出しない。'},
+ modelClosureM:{
+  scope:'模型内部：一つの境界を両側が各自の座標系と逆方向の接続中心で登録',
+  maxSceneSeamM:max(0,...maruSummary.records.filter(c=>c.closureM!=null).map(c=>c.closureM)),
+  maxStreetDoorGapM:max(0,...maruSummary.records.filter(c=>c.gapM!=null).map(c=>c.gapM)),
+  maruThresholdsM:maruSummary.maru.closure.horizontalM,
+  maruArrivalM:maruSummary.maru.movement.horizontalM,
+  note:'README §3 の両側接続中心の比較。arrive（到着インセット）は使わない。地上入口と地下扉の距離は別枠で全件掲載（大小で分類しない）。'}
+});
 
 // --- 4. Estimated gates ------------------------------------------------------
-// All fare lines are estimates (scripts/plateau/gates.json); PLATEAU has no
-// gate attribute. Catalogued here so the map legend can mark them as inferred.
 const gates=railGates.map(([x,z,,width,line,ja])=>({line,label:ja,x,z,widthM:width,class:'estimated'}));
 
-// --- Assemble and grade ------------------------------------------------------
-const maru=maruReport().summary;
-// Independent seams: distinct points on both sides that still had to agree.
-// Street insets and shared-coordinate ties are excluded from the error metric.
-const seamTies=ties.filter(t=>t.closureM!=null&&t.class!=='inset');
-const independentTies=seamTies.filter(t=>t.independent!==false);
-const maxSeamM=max(0,...independentTies.map(t=>t.closureM));
-const maxInsetM=max(0,...ties.filter(t=>t.class==='inset'&&t.closureM!=null).map(t=>t.closureM));
 export function inventory(){
+ // Maru interior joints are audited rigorously and separately by landing-report.
+ const maru=maruReport().summary;
+ const {total,records:connectionsAudited}=auditConnections();
+ const audited=connectionsAudited.filter(c=>c.status==='audited');
+ // Drop an unverified record whose frame-pair boundary was audited from the
+ // other direction (one physical boundary, counted once as audited).
+ const auditedPairs=new Set(audited.filter(c=>c.closureM!=null)
+  .map(c=>[frameOf(c.aScene),frameOf(c.bScene)].sort().join('~')));
+ const unverifiedRecords=connectionsAudited.filter(c=>c.status==='unverified'&&!auditedPairs.has(c.framePair));
+ const seams=audited.filter(c=>c.closureM!=null);
+ const over=seams.filter(c=>c.closureM>0.05);   // seams worth a note
  return {
   generated:'coordinate-inventory',planeCrs:'EPSG:6677',
   frames,
-  counts:{frames:frames.length,surveyed:frames.filter(f=>f.evidence!=='atlas-interp'&&f.evidence!=='reference').length,
-   estimated:frames.filter(f=>f.status==='estimated').length,ties:ties.length,
-   estimatedTies:ties.filter(t=>t.class==='estimated').length,gates:gates.length},
-  modelClosure:{
-   maxIndependentSeamM:maxSeamM,
-   maxStreetInsetM:maxInsetM,
-   maruThresholdsM:maru.closure.horizontalM,   // from the rigorous landing report
-   maruArrivalM:maru.movement.horizontalM,
-   independentSeams:independentTies.map(t=>({name:t.name,closureM:t.closureM,class:t.class})),
-   sharedCoordinateTies:ties.filter(t=>t.independent===false).map(t=>t.name),
-   ties},
-  sourceDeviation,
+  frameCounts:{total:frames.length,
+   surveyedDerived:frames.filter(f=>SURVEYED_EVIDENCE.has(f.evidence)).length,
+   estimated:frames.filter(f=>f.status==='estimated').length},
+  connections:{
+   total,                                  // every directed link declared
+   boundaries:connectionsAudited.length,   // unique physical boundaries
+   audited:audited.length,                 // both sides had a registered point
+   sceneSeams:seams.length,                // scene↔scene seams with a closure
+   streetDoors:audited.filter(c=>c.gapM!=null).length,
+   maruJoints:maru.joints,                 // measured separately by landing-report
+   unverified:unverifiedRecords.length,
+   unverifiedList:unverifiedRecords.map(c=>({boundary:c.boundary,reason:c.reason})),
+   nonZeroSeams:over.map(c=>({boundary:c.boundary,closureM:c.closureM,class:c.class})),
+   streetDoorGaps:audited.filter(c=>c.gapM!=null)
+    .map(c=>({boundary:c.boundary,gapM:c.gapM})).sort((a,b)=>b.gapM-a.gapM),
+   records:connectionsAudited},
+  errorFamilies:errorFamilies({records:connectionsAudited,maru}),
   gates};
 }
 
