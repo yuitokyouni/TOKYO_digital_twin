@@ -401,8 +401,6 @@ export function meiji(scene,block,kind,x,z,w,d){
     }
    }
   }
-  box(b+.09,2.66,Z,.25,4.94,12.1,0xafa999);
-  portal(b+.24,Z,H,2,8.3);
   portal(X,e,0,1,7.8)
  }
  const tools={box,beam,quad,panel,solid,lathe,slab,opal,surface,shade,paving,tile,stoneFloor,arch,door,display,label,glass,planter,wallLamps};
@@ -478,7 +476,7 @@ export function meiji(scene,block,kind,x,z,w,d){
    if(i%2===0)box(face-1.334,87.45,z-w*.46,.058,112.08,.069,0xb3c4d8)
   }
   box(face-1.04,143.67,Z,.94,.47,span+1.45,0xdee3e7);
-  atrium(tools,{...lot,A,B,cross});
+  atrium(tools,{...lot,A,B,cross,southWing});
   for(let [i,z0,c] of [[5,-.384,0x823f2d],[6,-.061,steel],[4,.112,0x8ebcb8],[7,.347,0x645340]])eastShop(i,d*z0,min(13,.125*d),c);
  }
  function northBlock(){

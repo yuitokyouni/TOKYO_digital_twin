@@ -1,12 +1,39 @@
+import {maruCenter} from './maruCenter.js';
+import {gardenTower} from './gardenTower.js';
+import {taisei,northHall} from './taisei.js';
+import {kitaguchiId,hotelId} from './oazoExteriorLayout.js';
+import {oazoExterior} from './oazoExterior.js';
+import {stationNorthCanopy} from './stationRooms.js';
+import {eitai} from './eitai.js';
+import {oteCenter} from './oteCenter.js';
+import {smbcEast,smbcEastAnnex} from './smbcEast.js';
+import {mizuho} from './mizuho.js';
+import {mizuhoCanopies,mizuhoId} from './mizuhoLayout.js';
+import {smbcMain} from './smbcMain.js';
+import {oteC10} from './oteC10.js';
+import {palaceGrove} from './palaceGrove.js';
+import {squareEast,squareWest,squareHall} from './firstSquareLayout.js';
+import {firstSquare} from './firstSquare.js';
+import {wadakuraStreet} from './wadakuraStreet.js';
+import {shinAvenue} from './shinAvenue.js';
+import {shinNorth} from './shinNorth.js';
+import {tokiaGarden} from './tokiaGarden.js';
+import {firstId} from './hibiyaLayout.js';
+import {hibiyaFirst} from './hibiyaFirst.js';
+import {tib} from './tib.js';
+import {kotsuSquare} from './kotsuSquare.js';
+import {yurakuchoRail} from './yurakuchoRail.js';
 import {kotsuKaikan,yurakucho} from './yurakucho.js';
 import {kitte} from './kitte.js';
+import {shinTokyo} from './shintokyo.js';
+import {shinTokyoId} from './shintokyoLayout.js';
 import {sideEntrances} from './sideEntrances.js';
 import * as T from '../lib/three.js';
 import {marunouchi,facadeTools} from './marunouchi.js';
 import {hotel} from './hotels.js';
 import {nijubashi} from './nijubashi.js';
 import {meiji} from './meiji.js';
-import {industrialClub,clubId,rearPodium} from './industrialClub.js';
+import {industrialClub,clubId} from './industrialClub.js';
 import {plateauTowers} from './plateauTowers.js';
 import {streetBase,skyline} from './skyline.js';
 import {fireStation} from './fireStation.js';
@@ -18,6 +45,7 @@ import {brickId} from './brickLayout.js';
 import {parkBuilding,otemachiOne} from './otemachiOne.js';
 import {jaKeidanren} from './jaKeidanren.js';
 import {otemon} from './otemon.js';
+import {parkExterior} from './parkExterior.js';
 import {parkEast} from './parkEast.js';
 import {tokiaFins,worksite} from './daimyo.js';
 import {mitsubishi,yusen} from './hibiyaEast.js';
@@ -27,7 +55,7 @@ import {yomiuri} from './yomiuri.js';
 import {tokyoKaikan} from './tokyoKaikan.js';
 import {tokioWorks} from './tokioWorks.js';
 import {urbanNet} from './urbanNet.js';
-import {buildings,marineSite,urbanTower,urbanScreen,forumBridgeIds,southCanopy,onRoad} from './realLayout.js';
+import {buildings,marineSite,urbanTower,urbanScreen,forumBridgeIds,southCanopy,northCanopy,onRoad} from './realLayout.js';
 
 // Shared by the production scene and the sign visibility audit.
 export const lots=[
@@ -43,7 +71,18 @@ export const lots=[
 // local facade with its measured parcel. The source rings remain on the map.
 export function realCity(scene,block,low){
  const exteriors=new Map([
+  ['bldg_b4bc92ce-65d1-4697-8d87-368cacf1af2b',maruCenter],
+  ['bldg_1a80f7fe-422c-4890-97bc-318e0d3b402e',gardenTower],
+  ['bldg_af23d6c8-ba9a-41f2-acc5-a7ab9171003b',taisei],
+  ['bldg_b040b4a2-9dd9-44c3-82d3-14887e7a15d4',northHall],
+  ['bldg_d842ba89-df3a-4ccc-b131-ab8ccfb439d0',smbcEastAnnex],
+  ['bldg_07e27f8a-ec78-4a19-a3d4-fbac2bd826d5',smbcEastAnnex],
+  ['bldg_af522b82-e98e-4452-8d29-16b04b1674b2',smbcEastAnnex],
+  [squareEast,firstSquare],[squareWest,firstSquare],[squareHall,firstSquare],
+  [shinTokyoId,shinTokyo],
+  ['bldg_2add4862-da32-4310-9ba4-e3d6ac61b833',tib],
   [brickId,brickSquare],
+  [firstId,hibiyaFirst],
   [marineSite.id,tokioWorks],[urbanTower,urbanNet],[urbanScreen,urbanNet],
   ['bldg_ecdcca3c-022a-49d1-a79a-85627df7754d',kotsuKaikan],
   ['bldg_29ca007f-3bd3-47e3-b095-01327f59a843',jaKeidanren],
@@ -71,22 +110,42 @@ export function realCity(scene,block,low){
   const feature=buildings.find(b=>b.id===id);
   if(feature)draw(scene,block,feature)
  }
- const base=buildings.filter(b=>!b.custom&&b.id!==southCanopy&&!exteriors.has(b.id)&&!forumBridgeIds.has(b.id)&&b.id!=='bldg_8549e3e7-9619-49c2-9d3c-88d63fab4629').map(streetBase);
+ const base=buildings.filter(b=>!b.custom&&b.id!==southCanopy&&b.id!==northCanopy&&!exteriors.has(b.id)&&!forumBridgeIds.has(b.id)&&b.id!=='bldg_8549e3e7-9619-49c2-9d3c-88d63fab4629').map(streetBase);
+ const parkPodium=base.filter(b=>b.id==='bldg_66be0e64-a0f8-4974-9b90-cd0da900205d');
+ for(const b of parkPodium)parkExterior(scene,block,b);
  const park=base.find(b=>b.id==='bldg_884a45d1-dbd4-405f-9cdf-b7e04ad964f5');
  if(park)parkBuilding(scene,block,park);
+ const center=base.find(b=>b.id==='bldg_92135098-81f8-4d64-824a-9ba234530f6f');
+ if(center)oteCenter(scene,block,center);
+ const smbc=base.find(b=>b.id==='bldg_a2708565-6f73-4e20-a44e-8d766386f30e');
+ if(smbc)smbcMain(scene,block,smbc);
  const gate=base.find(b=>b.id==='bldg_768ebcc0-2ca0-4148-a614-00d29b3449db');
  if(gate)otemon(scene,block,gate);
  const two=base.find(b=>b.id==='bldg_40c858e0-1b52-460b-87e7-30595af73a6b');
  if(two)maru2(scene,block,two);
- const materials=plateauTowers(scene,base.filter(b=>b!==two&&b!==park&&b!==gate).map(b=>b.id===clubId?rearPodium(b):b),low);
+ const east=base.find(b=>b.id==='bldg_b325487b-5b82-479f-8d92-a81a5e6407dc');
+ if(east)smbcEast(scene,block,east);
+ const bank=base.find(b=>b.id===mizuhoId);
+ if(bank)mizuho(scene,block,bank);
+ const terrace=base.find(b=>b.id==='bldg_2247a8b1-3c64-48a4-bc0e-0b28999a03de');
+ if(terrace)smbcEastAnnex(scene,block,terrace);
+ const oazo=base.filter(b=>b.id===kitaguchiId||b.id===hotelId);
+ oazoExterior(scene,block,oazo);
+ const bespoke=new Set([two,park,gate,smbc,center,east,bank,terrace,...oazo,...parkPodium]);
+ const materials=plateauTowers(scene,base.filter(b=>!bespoke.has(b)&&b.id!==clubId&&!mizuhoCanopies.has(b.id)),low);
  industrialClub(scene,block);
  skyline(scene,base,materials);
  tokiaFins(scene,block);
+ tokiaGarden(scene,block);
+ shinNorth(scene,block);
+ shinAvenue(scene,block);
+ wadakuraStreet(scene,block);
+ oteC10(scene,block);
+ palaceGrove(scene,block);
+ eitai(scene,block);
  yurakucho(scene,block);
- // A long roof crosses the street over the railway. Keep the road open underneath.
- const bridge=new T.Group();bridge.position.y=6;
- plateauTowers(bridge,buildings.filter(b=>b.custom==='overpass').map(b=>({...b,h:b.h-6,far:true})),low,materials);
- scene.add(bridge);
+ kotsuSquare(scene,block);
+ yurakuchoRail(scene,block,buildings.find(b=>b.custom==='overpass'));
  for(const [id,x,z,sx,sz,turn,sy] of lots){
   const group=new T.Group();group.scale.set(sx,sy,sz);group.position.set(x,0,z);
   const register=(u,v,w,h)=>block(x+u*sx,z+v*sz,w*sx,h*sz);
@@ -96,6 +155,7 @@ export function realCity(scene,block,low){
  meiji(scene,block,'village',-164.5,313,87,120);
  meiji(scene,block,'walk',-161.5,182,89,104);
  stationCanopy(scene,block,buildings.find(b=>b.id===southCanopy));
+ stationNorthCanopy(scene,block,buildings.find(b=>b.id===northCanopy));
  kitte(scene,block,buildings.find(b=>b.custom==='kitte'));
  sideEntrances(scene,block);
  nijubashi(scene,block)

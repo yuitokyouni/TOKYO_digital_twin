@@ -1,0 +1,32 @@
+{
+"groups": [
+{"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf31","name":"東京駅_B1地下通路","members":["ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room1","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room2","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room3","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room4","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room5","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room6","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room7","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room8","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room9","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room10","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room11","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room12","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room13","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room14","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room15","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room16","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room17","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room18","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room19","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room20","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room21","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room22","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room23","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room24","ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room25"]}
+],
+"rooms": [
+{"index":0,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room1","name":""},
+{"index":1,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room2","name":""},
+{"index":2,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room3","name":""},
+{"index":3,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room4","name":""},
+{"index":4,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room5","name":""},
+{"index":5,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room6","name":""},
+{"index":6,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room7","name":""},
+{"index":7,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room8","name":""},
+{"index":8,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room9","name":""},
+{"index":9,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room10","name":""},
+{"index":10,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room11","name":""},
+{"index":11,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room12","name":""},
+{"index":12,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room13","name":""},
+{"index":13,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room14","name":""},
+{"index":14,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room15","name":""},
+{"index":15,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room16","name":""},
+{"index":16,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room17","name":""},
+{"index":17,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room18","name":""},
+{"index":18,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room19","name":""},
+{"index":19,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room20","name":""},
+{"index":20,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room21","name":""},
+{"index":21,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room22","name":""},
+{"index":22,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room23","name":""},
+{"index":23,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room24","name":""},
+{"index":24,"id":"ubld_8182a1f3-d55c-4971-83cc-82a5826faf30_room25","name":""}
+]
+}

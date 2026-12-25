@@ -1,6 +1,7 @@
 // Street-scale interpretations of five Marunouchi buildings.
 // Origin is the centre of each lot. Public door faces +Z and sits at z=26.
 import * as T from '../lib/three.js';
+import {shinTower} from './shinTower.js';
 import {forum} from './forum.js';
 import {museumGarden} from './museumGarden.js';
 import {frontage} from './frontage.js';
@@ -420,7 +421,7 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
   solid(0,25.04,9.82,1.28)
  }
  // Shin-Marunouchi: east faces Tokyo Station, south faces Gyoko-dori.
- // Exterior framework and the east–west passage, not a new walk-through.
+ // Exterior framework and the east–west passage. Entry and passage axes follow the official access plan.
  // https://www.mjd.co.jp/projects/29049/
  // https://www.kikukawa.com/product/shinmarunouchi-building/
  // The street nameplates are scaled wayfinding aids, not surveyed signs.
@@ -443,67 +444,63 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
    face(n,u,4.92,depth+.344,3.53,.588,white,plate);
    return
   }
-  // Viewed from the station or Naka-dori, the repeated arches and pendant
-  // lights are seen through the glazing. The doors remain closed.
-  const passage=surface('shin-passage',1152,704,(g,w,h,r)=>{
-   const shade=g.createLinearGradient(0,0,0,h);
-   ['#8e8874','#ebd9b4','#332b25','#16191b','#c6a887'].forEach((col,j)=>shade.addColorStop(j/4,col));
-   r(0,0,w,h,shade);
-   for(let j=0;j<6;j++){
-    const k=.69**j;
-    g.save();g.translate(w/2,483);g.scale(k,k);
-    r(-567,-477,1134,694,'#26231f');r(-428,-454,856,642,'#807869');
-    r(-390,-432,780,594,'#ead8b6');r(-337,-413,674,541,'#867960');
-    r(-332,-407,664,522,'#fff1cf');
-    for(const s of [-1,1]){
-     r(s*483-34,-483,68,698,'#181715');r(s*483-12,-478,3,688,'#8a7563');
-     r(s*406-24,-138,48,293,'#463223');r(s*400-13,-124,26,211,'#ceaa7d');
-     g.fillStyle='#c7b399';g.beginPath();g.moveTo(s*496,215);g.lineTo(s*288,119);g.lineTo(0,119);g.lineTo(0,215);g.fill()
-    }
-    g.beginPath();g.ellipse(0,-67,437,353,0,PI,2*PI);g.strokeStyle='#161716';g.lineWidth=18;g.stroke();
-    for(const a of [-356,-238,238,356]){
-     const y=abs(a)===356?-217:-315;
-     r(a-2,-474,4,258,'#26221f');r(a-16,y,32,80,'#241f1c');r(a-13,y+6,26,68,'#ffebbc');r(a-7,y+6,10,68,'#fffdf4')
-    }
-    r(-292,-306,584,413,'#3b3531');g.restore()
-   }
-   r(529,443,94,64,'#c6d4cb');
-   for(let j=0;j<5;j++)r(529+j*23,443,4,64,'#746962');
-   const veil=g.createLinearGradient(0,0,w,h);
-   ['#6a9aa25a','#c7d4d01a','#66858537','#cccac521'].forEach((col,j)=>veil.addColorStop(j/3,col));
-   r(0,0,w,h,veil);
-   r(0,453,w,251,'#34545b30');r(0,573,w,7,'#efece6b6');r(0,585,w,3,'#efece677');
-   for(let i=0;i<8;i++)r(86+122*i,458,9,246,'#d8eeff29')
+  // The conference facility map locates the east/west through-entrance
+  // south of the building centre, not in the central display bay. The
+  // existing world lot transforms this shared offset to z=-102.1176.
+  // The passage is modelled behind the glass rather than painted on a door.
+  const u=n===0?-8.96:8.96,edge=2.205,back=.12;
+  const frosted=surface('shin-quiet-glazing',640,480,(g,w,h,r)=>{
+   const t=g.createLinearGradient(0,0,0,h);
+   ['#6b807e','#657372','#b7b5a4','#4e5350','#2d302e'].forEach((c,i)=>t.addColorStop(i/4,c));r(0,0,w,h,t);
+   r(0,66,w,7,'#e3dcc385');r(0,319,w,4,'#e3e3cd75');
+   for(let j=0;j<10;j++){r(64*j,0,3,h,'#292b28');r(64*j+3,0,2,h,'#e3e5d44f')}
+   for(let j=0;j<5;j++)r(29+128*j,13,6,423,'#c5d1c13a');
   });
-  const back=n===0?.145:.534;
-  band(0,2.764,back-.52,8.36,5.56,1.016,joint);
-  face(n,0,2.78,depth+back,8.30,5.58,white,passage);
-  for(const s of [-1,1]){
-   band(s*4.24,2.76,back+.123,.22,5.69,.68,bronze);
-   band(s*4.21,2.76,back+.483,.033,5.69,.051,lip);
-   band(s*3.77,2.76,back+.087,.093,5.69,.17,joint)
-  }
-  // A pair of double doors under a glazed transom.
-  for(let j=-4;j<=4;j++){
-   band(.884*j,1.035,back+.074,.058,2.07,.123,joint);
-   if(j%2===0)band(.884*j,4.05,back+.056,.046,2.95,.086,bronze);
-   if(abs(j)===2)for(const s of [-1,1])band(.884*j+s*.083,.955,back+.169,.026,.75,.055,lip)
-  }
-  for(const y of [.078,1.98,2.624,5.345])band(0,y,back+.073,8.37,.088,.133,joint);
-  band(0,2.318,back+.061,8.39,.591,.128,joint);
-  face(n,0,2.318,depth+back+.145,3.68,.553,white,plate);
-  for(const s of [-1,1])band(2.93*s,2.318,back+.141,1.69,.025,.027,lip);
-  // Suspended canopy sits above all lettering, with a clear soffit.
-  band(0,3.46,back+.891,8.32,.095,1.91,0x91a4a0);
-  band(0,3.465,back+1.864,8.46,.156,.118,bronze);
-  for(let i=-4;i<=4;i++){
-   band(i,3.393,back+.893,.067,.094,1.921,bronze);
-   if(i%2===0){
-    const p=(y,d)=>[i*cos(n*H)+(depth+back+d)*sin(n*H),y,(depth+back+d)*cos(n*H)-i*sin(n*H)];
-    beam(p(3.5,1.77),p(5.46,.12),.031,lip)
+  const floor=0xa9967c,stone=0x92816d;
+  for(let i=-5;i<5;i++){
+   const l=Math.max(i*4.48,n===2?-19.0:-25),r=Math.min((i+1)*4.48,n===0?19.0:25);
+   if(r-l<.03)continue;
+   for(const [a,b] of [[l,Math.min(r,u-edge)],[Math.max(l,u+edge),r]]){
+    if(b-a<.03)continue;const x=(a+b)/2,w=b-a;
+    band(x,2.88,-.68,w,5.72,1.0,0x41443f);
+    face(n,x,2.88,depth-.15,w,5.64,white,frosted,w/3.2,1);
+    for(const t of [a,x,b])band(t,2.84,-.08,.065,5.67,.12,joint);
+    for(const y of [.18,2.66,5.62])band(x,y,.012,w,.11,.17,bronze)
    }
   }
-  solid((depth+back+.13)*sin(n*H),(depth+back+.13)*cos(n*H),8.62,.38)
+  // Clear sliding leaves at the central opening, with no column or solid
+  // shop texture across the pedestrian path. The other leaves are parked.
+  for(const s of [-1,1]){
+   band(u+s*(edge+.055),2.84,back,.21,5.69,.73,bronze);
+   band(u+s*(edge-.42),1.25,back,.073,2.5,.12,joint);
+   band(u+s*(edge-.86),1.25,back,.073,2.5,.12,joint);
+   band(u+s*(edge-.43),1.26,back-.075,.75,2.51,.08,0x80918c);
+  }
+  band(u,2.56,back,4.52,.13,.15,joint);
+  face(n,u,3.15,depth+back,4.35,1.02,white,frosted);
+  band(u,3.76,back,4.59,.31,.38,bronze);
+  band(u,3.76,back+.26,4.01,.66,.09,bronze);
+  face(n,u,3.76,depth+back+.32,3.87,.595,white,plate);
+  band(u,4.3,back+.65,4.68,.13,1.46,bronze);
+  // Recessed west vestibule: the real portal has bronze steel frames,
+  // stone floor, pendant lighting and repeated arches behind the threshold.
+  band(u,.305,-6.72,4.46,.1,13.7,0xc1ac8d);
+  band(u,4.65,-6.72,4.46,.15,13.7,0xe7d7b6);
+  for(const s of [-1,1])band(u+s*2.26,2.42,-6.72,.1,4.84,13.7,0x8d7b65);
+  const pt=(v,y,d)=>[v*cos(n*H)+(depth+d)*sin(n*H),y,(depth+d)*cos(n*H)-v*sin(n*H)];
+  for(const d of [-1.1,-3.8,-6.45,-9.1,-11.75]){
+   for(const s of [-1,1])band(u+s*2.1,1.43,d,.2,2.87,.22,bronze);
+   for(let i=0;i<14;i++){
+    const a=i*PI/14,b=(i+1)*PI/14;
+    beam(pt(u+2.1*cos(a),2.86+1.27*sin(a),d),pt(u+2.1*cos(b),2.86+1.27*sin(b),d),.114,bronze)
+   }
+   for(const s of [-1,1]){
+    const v=u+s*.97;beam(pt(v,4.5,d),pt(v,3.58,d),.035,joint);
+    band(v,3.32,d,.18,.47,.18,0xffefc8)
+   }
+  }
+  face(n,u,2.39,depth-13.7,4.45,4.78,white,frosted);
+
  }
  if(kind==='museum'){
   // L-shaped three-storey brick frontage and a steep hipped slate roof.
@@ -563,12 +560,18 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
   const stone=kit?0xe9e7dd:shin?0x554e4a:0xc8a586;
   const trim=kit?0xbfc1bc:shin?0x302e29:0x967758;
   const low=kit?23.82:shin?20.84:28.92;
-  const top=kit?113:shin?128.4:114;
   const mat=glass(shin?'bronze':'sky');
-  solid(0,-.56,50.66,50.46);
+  // The northern six local metres of Shin-Maru are open underneath the
+  // podium. The front piers and physical walls are registered by shinNorth.
+  const cut=shin?6:0;
+  solid(-cut/2,-.56,50.66-cut,50.46);
   const merchandising=kind==='maru'?(side,point,k)=>side===0&&abs(point[0])<10?2:(k*3+side)%5:kit?1:shin?2:0;
-  display(0,-.56,49.58,49.26,5.8,merchandising);
-  slab(0,.33,-.56,50.12,.43,49.7,.56,trim);
+  // East/west faces are drawn by shinFront; the north face belongs to
+  // shinNorth. Preserve the six-unit recess introduced in v28 AND the
+  // southern offset of the public east–west passage introduced in v27.
+  display(-cut/2,-.56,49.58-cut,49.26,5.8,merchandising,shin?[3]:null);
+  if(shin){for(const [a,b] of [[-25.06,-11.165],[-6.755,25.06-cut]])slab((a+b)/2,.33,-.56,b-a,.43,49.7,.42,trim)}
+  else slab(0,.33,-.56,50.12,.43,49.7,.56,trim);
   const floors=kit||shin?4:6,step=(low-5.76)/floors;
   slab(0,(5.76+low)*.5,-.56,50,low-5.76,49.62,.69,kit?white:stone,masonry(false),6.25);
   for(let n=0;n<4;n++){
@@ -576,10 +579,11 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
    for(let i=-5;i<=5;i++){
     const u=i*4.48;
     // The Maru Building has a separate set of ground-level piers on this face.
-    if(n!==0||(abs(i)>0&&kind!=='maru')){
+    const arcade=shin&&(n===1||n===0&&i===5||n===2&&i===-5);
+    if(!arcade&&(n!==0||shin||(abs(i)>0&&kind!=='maru'))){
      const X=u*cos(n*H)+(centre-.096)*sin(n*H),Z=(centre-.096)*cos(n*H)-u*sin(n*H);
-     if(n===0&&abs(i)===1)continue;
-     if(shin&&n===2&&i===0)continue;
+     if(!shin&&n===0&&abs(i)===1)continue;
+     if(shin&&n%2===0&&i===(n===0?-2:2))continue;
      if(kit||n!==0){
       pier(n,u,2.97,centre-.096,kit?.58:.77,5.82,.76,stone);
       pier(n,u,.57,centre-.096,kit?.71:.92,.88,.9,trim);
@@ -604,7 +608,7 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
     }
    }
    if(shin&&n===0)for(let k=-5;k<5;k++){
-    if(k===-1||k===0)continue;
+    if(k===-3||k===-2||k>=2)continue;
     const U=(k+.5)*4.48;
     for(let t of [-1,1])beam([U+t*1.83,3.24,centre+.12],[U+t*1.11,4.5,centre+1.04],.094,gold)
    }
@@ -615,7 +619,7 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
     for(let i=-5;i<=5;i++){
      const u=i*4.48;
      for(const sign of [-1,1])pier(n,u+sign*.239,(low+5.7)/2,centre+.489,.046,low-5.68,.097,0x89837b);
-     if(n%2||abs(i)>1)for(const sign of [-1,1])pier(n,u+sign*.336,3.26,centre+.306,.045,4.42,.078,0x91877d)
+     if(n!==1&&!(n===0&&i===5||n===2&&i===-5)&&(n%2||i!==(n===0?-2:2)))for(const sign of [-1,1])pier(n,u+sign*.336,3.26,centre+.306,.045,4.42,.078,0x91877d)
     }
     for(const y of [5.69,low-.15]){
      for(const dy of [-.203,.203])pier(n,0,y+dy,centre+.581,49.24,.064,.099,0x8b847c);
@@ -644,13 +648,15 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
    }
   }else{
    // Set-back terrace parapets on the bronze building; lintel arcade on the ochre one.
-   for(let i=0;i<(shin?3:1);i++){
-    box(0,low+.55+i*1.48,-.68,49.83-i*2.2,1.31,49-i*2,0x354047);
-    box(0,low+1.21+i*1.48,-.68,50.03-i*2.2,.17,49.3-i*2,stone)
+   // The curved station-side terrace and handrail now follow shinNorth.
+   if(!shin){
+    box(0,low+.55,-.68,49.83,1.31,49,0x354047);
+    box(0,low+1.21,-.68,50.03,.17,49.3,stone)
    }
    for(let t of [-1,1])for(let j=0;j<4;j++){
     const q=t*(6.72+4.48*j);
     if(shin){
+     if(abs(q+8.96)<4.3||t===1&&j>=1)continue;
      slab(q,4.86,24.42,3.83,.31,2.28,.43,trim,plain,5,1);
      box(q,4.69,24.58,3.36,.063,1.67,white,opal)
     }else{
@@ -660,20 +666,23 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
   }
   if(kind==='maru')stationEntrance({box,beam,panel,solid,opal});
   else if(!shin)portal(5.47,kit?0xb4bab9:gold,trim);
-  const W=kit?42:shin?37.55:39.4,D=kit?36:shin?40:34,dz=kit?-5.7:-2.8;
-  const pitch=(top-low)/round((top-low)/3.81);
-  box(0,(low+top)/2,dz,W,top-low,D,white,mat,W/2.88,pitch*4);
-  for(let t of [-1,1]){
-   const count=kit?17:shin?19:13;
-   for(let i=0;i<=count;i++){
-    const u=i/count-.5;
-    box(W*u,(top+low)/2,dz+t*D*.5,kit?.14:shin?.34:.61,top-low,.51,kit?edge:stone);
-    box(t*W*.5,(top+low)/2,dz+D*u,.51,top-low,kit?.15:shin?.33:.58,kit?edge:stone)
+  if(shin)shinTower({box,panel,surface},low);
+  else{
+   const top=kit?113:114,W=kit?42:39.4,D=kit?36:34,dz=kit?-5.7:-2.8;
+   const pitch=(top-low)/round((top-low)/3.81);
+   box(0,(low+top)/2,dz,W,top-low,D,white,mat,W/2.88,pitch*4);
+   for(let t of [-1,1]){
+    const count=kit?17:13;
+    for(let i=0;i<=count;i++){
+     const u=i/count-.5;
+     box(W*u,(top+low)/2,dz+t*D*.5,kit?.14:.61,top-low,.51,kit?edge:stone);
+     box(t*W*.5,(top+low)/2,dz+D*u,.51,top-low,kit?.15:.58,kit?edge:stone)
+    }
    }
+   for(let y=low+pitch;y<top-.5;y+=pitch)box(0,y,dz,W+.29,kit?.17:.58,D+.29,trim);
+   box(0,top,dz,W+.58,.68,D+.58,stone);box(0,top+1.94,dz,W-3,3.29,D-3,dark);
+   for(let j=0;j<7;j++)box(0,top+.5+j*.49,dz,W-2.75,.132,D-2.75,edge)
   }
-  for(let y=low+pitch;y<top-.5;y+=pitch)box(0,y,dz,W+.29,kit?.17:shin?.36:.58,D+.29,trim);
-  box(0,top,dz,W+.58,.68,D+.58,stone);box(0,top+1.94,dz,W-3,3.29,D-3,dark);
-  for(let j=0;j<7;j++)box(0,top+.5+j*.49,dz,W-2.75,.132,D-2.75,edge)
  }
  finish()
 }

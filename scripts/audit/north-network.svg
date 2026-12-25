@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1162" viewBox="0 0 1440 1162" font-family="Noto Sans CJK JP, Yu Gothic, sans-serif">
+<title>東京駅北側の地下通路と M8〜M12 階段の新旧比較</title>
+<desc>左右とも同じ縮尺と模型座標。変更前の点線は下りの場面切替の前後を結ぶ。変更後の通路と出口番号の対応は推定。</desc>
+<defs><pattern id="grid" x="20" y="3" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M0 100V0H100" stroke="#dce8ee" stroke-width="2" fill="none"/></pattern></defs>
+<rect x="0" y="0" width="1440" height="1162" rx="0" fill="white"/>
+<text x="32" y="58" fill="#163047" font-size="34" font-weight="700" text-anchor="start">東京駅北側　地下通路と地上出口</text>
+<text x="1408" y="55" fill="#456178" font-size="22" font-weight="500" text-anchor="end">丸ノ内線 東京駅　／　改札外　B1</text>
+<circle cx="42" cy="106" r="8" fill="#163047" stroke="white" stroke-width="2"/>
+<text x="62" y="113" fill="#163047" font-size="19" font-weight="500" text-anchor="start">地上の階段上端（固定）</text>
+<rect x="310" y="96" width="39" height="20" rx="0" fill="#c5e8e3"/>
+<path d="M310 106h39" stroke="#006f6b" stroke-width="3.5" fill="none" />
+<text x="362" y="113" fill="#163047" font-size="19" font-weight="500" text-anchor="start">床と歩行経路</text>
+<rect x="547" y="101" width="10" height="10" rx="0" fill="#163047"/>
+<text x="570" y="113" fill="#163047" font-size="19" font-weight="500" text-anchor="start">他の通路への接続</text>
+<path d="M784 106h47" stroke="#b72949" stroke-width="3.6" fill="none" stroke-dasharray="4 6" stroke-linecap="round"/>
+<text x="846" y="113" fill="#163047" font-size="19" font-weight="500" text-anchor="start">変更前の下り切替</text>
+<circle cx="1104" cy="106" r="5.5" fill="white" stroke="#006f6b" stroke-width="3"/>
+<text x="1123" y="113" fill="#163047" font-size="19" font-weight="500" text-anchor="start">変更後の B1 接続点</text>
+<g transform="translate(32 148)">
+<rect x="0" y="0" width="676" height="924" rx="10" fill="#f5f9fb"/>
+<rect x="0" y="0" width="676" height="55" rx="8" fill="#163047"/>
+<text x="20" y="37" fill="white" font-size="24" font-weight="700" text-anchor="start">変更前　PR #5</text>
+<text x="655" y="36" fill="white" font-size="18" font-weight="500" text-anchor="end">8813e59</text>
+<rect x="0" y="55" width="676" height="869" rx="0" fill="url(#grid)"/>
+<path d="M595 127V83m-5 7 5-7 5 7M595 127h46m-7-5 7 5-7 5" stroke="#456178" stroke-width="2" fill="none" />
+<text x="595" y="79" fill="#456178" font-size="16" font-weight="600" text-anchor="middle">−z</text>
+<text x="653" y="132" fill="#456178" font-size="16" font-weight="600" text-anchor="start">x</text>
+<path d="M230.7 382.6H244.5V397.64H230.7ZM192.24 520.4H205.36V535.44H192.24ZM266.48 322.6H280.72V337.64H266.48ZM346.6 322.6H360.6V337.64H346.6ZM229.2 397H260V421H229.2ZM156 535H294.8V567H156ZM258.8 342.2H294.8V867.8H258.8ZM258.8 337H540V361.8H258.8ZM504 317H540V361.8H504ZM535.2 324.8H592V337.2H535.2Z" fill="#c5e8e3" stroke="#81c2bc" stroke-width="2"/>
+<path d="M230.7 382.6H244.5V397.64H230.7ZM192.24 520.4H205.36V535.44H192.24ZM266.48 322.6H280.72V337.64H266.48ZM346.6 322.6H360.6V337.64H346.6ZM229.2 397H260V421H229.2ZM156 535H294.8V567H156ZM258.8 342.2H294.8V867.8H258.8ZM258.8 337H540V361.8H258.8ZM504 317H540V361.8H504ZM535.2 324.8H592V337.2H535.2Z" fill="#c5e8e3"/>
+<path d="M161.2,551 276.8,551 276.8,862.6M276.8,551 276.8,349.4 524,349.4 524,331 537.2,331M198.8,551 198.8,531M276.8,407 237.6,407 237.6,393.2M276.8,349.4 273.6,349.4 273.6,333.2M353.6,349.4 353.6,333.2" stroke="#006f6b" stroke-width="3.5" fill="none" stroke-linejoin="round"/>
+<path d="M237.6,343.8L237.6,380.83" stroke="#456178" stroke-width="8" fill="none" />
+<path d="M237.6,343.8L237.6,380.83" stroke="white" stroke-width="5" fill="none" stroke-dasharray="1.7 3.7"/>
+<circle cx="237.6" cy="343.8" r="8" fill="#163047" stroke="white" stroke-width="2"/>
+<text x="218.6" y="350.8" fill="#163047" font-size="21" font-weight="700" text-anchor="end">M8</text>
+<path d="M237.6,380.83L237.6,397.88" stroke="white" stroke-width="6" fill="none" />
+<path d="M237.6,380.83L237.6,397.88" stroke="#b72949" stroke-width="3.6" fill="none" stroke-dasharray="4 6" stroke-linecap="round"/>
+<circle cx="237.6" cy="380.83" r="3.5" fill="#b72949" stroke="none" stroke-width="0"/>
+<circle cx="237.6" cy="397.88" r="4.5" fill="#b72949" stroke="white" stroke-width="1"/>
+<path d="M93.88,249L93.88,286.62" stroke="#456178" stroke-width="8" fill="none" />
+<path d="M93.88,249L93.88,286.62" stroke="white" stroke-width="5" fill="none" stroke-dasharray="1.7 3.7"/>
+<circle cx="93.88" cy="249" r="8" fill="#163047" stroke="white" stroke-width="2"/>
+<text x="76.88" y="256" fill="#163047" font-size="21" font-weight="700" text-anchor="end">M9</text>
+<path d="M93.88,286.62L198.8,535.68" stroke="white" stroke-width="6" fill="none" />
+<path d="M93.88,286.62L198.8,535.68" stroke="#b72949" stroke-width="3.6" fill="none" stroke-dasharray="4 6" stroke-linecap="round"/>
+<circle cx="93.88" cy="286.62" r="3.5" fill="#b72949" stroke="none" stroke-width="0"/>
+<circle cx="198.8" cy="535.68" r="4.5" fill="#b72949" stroke="white" stroke-width="1"/>
+<path d="M217.8,135.8L217.8,171.03" stroke="#456178" stroke-width="8" fill="none" />
+<path d="M217.8,135.8L217.8,171.03" stroke="white" stroke-width="5" fill="none" stroke-dasharray="1.7 3.7"/>
+<circle cx="217.8" cy="135.8" r="8" fill="#163047" stroke="white" stroke-width="2"/>
+<text x="235.8" y="129.8" fill="#163047" font-size="21" font-weight="700" text-anchor="start">M10</text>
+<path d="M217.8,171.03L273.6,337.88" stroke="white" stroke-width="6" fill="none" />
+<path d="M217.8,171.03L273.6,337.88" stroke="#b72949" stroke-width="3.6" fill="none" stroke-dasharray="4 6" stroke-linecap="round"/>
+<circle cx="217.8" cy="171.03" r="3.5" fill="#b72949" stroke="none" stroke-width="0"/>
+<circle cx="273.6" cy="337.88" r="4.5" fill="#b72949" stroke="white" stroke-width="1"/>
+<path d="M342.4,327L298.56,327" stroke="#456178" stroke-width="8" fill="none" />
+<path d="M342.4,327L298.56,327" stroke="white" stroke-width="5" fill="none" stroke-dasharray="1.7 3.7"/>
+<circle cx="342.4" cy="327" r="8" fill="#163047" stroke="white" stroke-width="2"/>
+<text x="361.4" y="334" fill="#163047" font-size="21" font-weight="700" text-anchor="start">M11</text>
+<path d="M298.56,327L353.6,337.88" stroke="white" stroke-width="6" fill="none" />
+<path d="M298.56,327L353.6,337.88" stroke="#b72949" stroke-width="3.6" fill="none" stroke-dasharray="4 6" stroke-linecap="round"/>
+<circle cx="298.56" cy="327" r="3.5" fill="#b72949" stroke="none" stroke-width="0"/>
+<circle cx="353.6" cy="337.88" r="4.5" fill="#b72949" stroke="white" stroke-width="1"/>
+<path d="M585.2,331L540.95,331" stroke="#456178" stroke-width="8" fill="none" />
+<path d="M585.2,331L540.95,331" stroke="white" stroke-width="5" fill="none" stroke-dasharray="1.7 3.7"/>
+<circle cx="585.2" cy="331" r="8" fill="#163047" stroke="white" stroke-width="2"/>
+<text x="601.2" y="338" fill="#163047" font-size="21" font-weight="700" text-anchor="start">M12</text>
+<path d="M540.95,331L532,331" stroke="white" stroke-width="6" fill="none" />
+<path d="M540.95,331L532,331" stroke="#b72949" stroke-width="3.6" fill="none" stroke-dasharray="4 6" stroke-linecap="round"/>
+<circle cx="540.95" cy="331" r="3.5" fill="#b72949" stroke="none" stroke-width="0"/>
+<circle cx="532" cy="331" r="4.5" fill="#b72949" stroke="white" stroke-width="1"/>
+<path d="M161.2,551L82 590" stroke="#456178" stroke-width="1.5" fill="none" />
+<rect x="157.2" y="547" width="8" height="8" rx="0" fill="#163047"/>
+<text x="27" y="616" fill="#456178" font-size="18" font-weight="600" text-anchor="start">新丸ビル B1</text>
+<path d="M276.8,862.6L319 863" stroke="#456178" stroke-width="1.5" fill="none" />
+<rect x="272.8" y="858.6" width="8" height="8" rx="0" fill="#163047"/>
+<text x="334" y="870" fill="#456178" font-size="18" font-weight="600" text-anchor="start">地下中央口方面</text>
+<path d="M522,319.4L522 274" stroke="#456178" stroke-width="1.5" fill="none" />
+<rect x="518" y="315.4" width="8" height="8" rx="0" fill="#163047"/>
+<text x="476" y="263" fill="#456178" font-size="18" font-weight="600" text-anchor="start">オアゾ B1</text>
+<path d="M537.2,350.2L584 391" stroke="#456178" stroke-width="1.5" fill="none" />
+<rect x="533.2" y="346.2" width="8" height="8" rx="0" fill="#163047"/>
+<text x="476" y="417" fill="#456178" font-size="18" font-weight="600" text-anchor="start">JR 地下北口方面</text>
+<rect x="335" y="480" width="308" height="276" rx="8" fill="white"/>
+<text x="351" y="513" fill="#b72949" font-size="20" font-weight="700" text-anchor="start">切替時の水平移動（m）</text>
+<text x="351" y="550" fill="#456178" font-size="18" font-weight="500" text-anchor="start">出口</text><text x="508" y="550" fill="#456178" font-size="18" font-weight="500" text-anchor="end">下り</text><text x="625" y="550" fill="#456178" font-size="18" font-weight="500" text-anchor="end">上り</text>
+<path d="M350 563h278" stroke="#d1e1e8" stroke-width="1" fill="none" />
+<text x="351" y="589" fill="#163047" font-size="18" font-weight="500" text-anchor="start">M8</text><text x="508" y="589" fill="#163047" font-size="18" font-weight="500" text-anchor="end">4.262</text><text x="625" y="589" fill="#163047" font-size="18" font-weight="500" text-anchor="end">3.709</text>
+<path d="M350 600h278" stroke="#d1e1e8" stroke-width="1" fill="none" />
+<text x="351" y="626" fill="#b72949" font-size="18" font-weight="700" text-anchor="start">M9</text><text x="508" y="626" fill="#b72949" font-size="18" font-weight="700" text-anchor="end">67.564</text><text x="625" y="626" fill="#b72949" font-size="18" font-weight="700" text-anchor="end">67.025</text>
+<path d="M350 637h278" stroke="#d1e1e8" stroke-width="1" fill="none" />
+<text x="351" y="663" fill="#163047" font-size="18" font-weight="500" text-anchor="start">M10</text><text x="508" y="663" fill="#163047" font-size="18" font-weight="500" text-anchor="end">43.983</text><text x="625" y="663" fill="#163047" font-size="18" font-weight="500" text-anchor="end">43.421</text>
+<path d="M350 674h278" stroke="#d1e1e8" stroke-width="1" fill="none" />
+<text x="351" y="700" fill="#163047" font-size="18" font-weight="500" text-anchor="start">M11</text><text x="508" y="700" fill="#163047" font-size="18" font-weight="500" text-anchor="end">14.026</text><text x="625" y="700" fill="#163047" font-size="18" font-weight="500" text-anchor="end">13.297</text>
+<path d="M350 711h278" stroke="#d1e1e8" stroke-width="1" fill="none" />
+<text x="351" y="737" fill="#163047" font-size="18" font-weight="500" text-anchor="start">M12</text><text x="508" y="737" fill="#163047" font-size="18" font-weight="500" text-anchor="end">2.237</text><text x="625" y="737" fill="#163047" font-size="18" font-weight="500" text-anchor="end">1.457</text>
+<path d="M35 812v9h100v-9" stroke="#163047" stroke-width="2.5" fill="none" />
+<text x="85" y="804" fill="#163047" font-size="18" font-weight="600" text-anchor="middle">25 m</text>
+</g>
+<g transform="translate(732 148)">
+<rect x="0" y="0" width="676" height="924" rx="10" fill="#f5f9fb"/>
+<rect x="0" y="0" width="676" height="55" rx="8" fill="#006f6b"/>
+<text x="20" y="37" fill="white" font-size="24" font-weight="700" text-anchor="start">変更後　階段と B1 を同じ座標で接続</text>
+<text x="655" y="36" fill="white" font-size="18" font-weight="500" text-anchor="end">推定配置</text>
+<rect x="0" y="55" width="676" height="869" rx="0" fill="url(#grid)"/>
+<path d="M595 127V83m-5 7 5-7 5 7M595 127h46m-7-5 7 5-7 5" stroke="#456178" stroke-width="2" fill="none" />
+<text x="595" y="79" fill="#456178" font-size="16" font-weight="600" text-anchor="middle">−z</text>
+<text x="653" y="132" fill="#456178" font-size="16" font-weight="600" text-anchor="start">x</text>
+<path d="M259.2 831.8H294.4V865.12H259.2ZM132.8 831.8H294.4V867H132.8ZM132.8 533.4H168V867H132.8ZM77.28 542H120.6V560H77.28ZM102.6 542H159.4V560H102.6ZM103.2 307.4H120V559.4H103.2ZM85.48 307.4H120V324.2H85.48ZM85.48 284.64H102.28V324.2H85.48ZM133.6 392.6H167.2V567.8H133.6ZM133.6 249.4H167.2V426.2H133.6ZM133.6 249.4H201.2V283H133.6ZM139.6 398.6H248.4V420.2H139.6ZM226.8 378.72H248.4V420.2H226.8ZM174 225.8H194.8V276.6H174ZM174 225.8H252.4V246.6H174ZM231.6 181.4H252.4V246.6H231.6ZM207.4 181.4H252.4V202.2H207.4ZM207.4 169.08H228.2V202.2H207.4ZM169.6 251.4H301.76V281H169.6ZM272.16 216.2H301.76V281H272.16ZM272.16 216.2H494.8V245.8H272.16ZM465.2 216.2H494.8V365H465.2ZM465.2 335.4H536.8V365H465.2ZM279.36 258.6H294.56V334.6H279.36ZM279.36 319.4H300.64V334.6H279.36ZM274.36 317.8H295.44V336.2H274.36ZM511.2 339.4H540.92V361H511.2ZM504 313H540V368.2H504ZM504 317.28H540V349H504ZM515.8 324.8H542.92V337.2H515.8Z" fill="#c5e8e3" stroke="#81c2bc" stroke-width="2"/>
+<path d="M259.2 831.8H294.4V865.12H259.2ZM132.8 831.8H294.4V867H132.8ZM132.8 533.4H168V867H132.8ZM77.28 542H120.6V560H77.28ZM102.6 542H159.4V560H102.6ZM103.2 307.4H120V559.4H103.2ZM85.48 307.4H120V324.2H85.48ZM85.48 284.64H102.28V324.2H85.48ZM133.6 392.6H167.2V567.8H133.6ZM133.6 249.4H167.2V426.2H133.6ZM133.6 249.4H201.2V283H133.6ZM139.6 398.6H248.4V420.2H139.6ZM226.8 378.72H248.4V420.2H226.8ZM174 225.8H194.8V276.6H174ZM174 225.8H252.4V246.6H174ZM231.6 181.4H252.4V246.6H231.6ZM207.4 181.4H252.4V202.2H207.4ZM207.4 169.08H228.2V202.2H207.4ZM169.6 251.4H301.76V281H169.6ZM272.16 216.2H301.76V281H272.16ZM272.16 216.2H494.8V245.8H272.16ZM465.2 216.2H494.8V365H465.2ZM465.2 335.4H536.8V365H465.2ZM279.36 258.6H294.56V334.6H279.36ZM279.36 319.4H300.64V334.6H279.36ZM274.36 317.8H295.44V336.2H274.36ZM511.2 339.4H540.92V361H511.2ZM504 313H540V368.2H504ZM504 317.28H540V349H504ZM515.8 324.8H542.92V337.2H515.8Z" fill="#c5e8e3"/>
+<path d="M276.8,862.6 276.8,849.4 150.4,849.4 150.4,551M79.8,551 111.6,551 150.4,551M111.6,551 111.6,315.8 93.88,315.8 93.88,286.76M150.4,551 150.4,409.4 150.4,266.2 184.4,266.2M150.4,409.4 237.6,409.4 237.6,380.84M184.4,266.2 184.4,236.2 242,236.2 242,191.8 217.8,191.8 217.8,171.2M184.4,266.2 286.96,266.2 286.96,231 480,231 480,350.2 522,350.2M286.96,266.2 286.96,327 298.52,327M522,350.2 538.8,350.2M522,350.2 522,331 522,319.4M522,331 540.8,331" stroke="#006f6b" stroke-width="3.5" fill="none" stroke-linejoin="round"/>
+<path d="M237.6,343.8L237.6,380.84" stroke="#456178" stroke-width="8" fill="none" />
+<path d="M237.6,343.8L237.6,380.84" stroke="white" stroke-width="5" fill="none" stroke-dasharray="1.7 3.7"/>
+<circle cx="237.6" cy="343.8" r="8" fill="#163047" stroke="white" stroke-width="2"/>
+<text x="218.6" y="350.8" fill="#163047" font-size="21" font-weight="700" text-anchor="end">M8</text>
+<circle cx="237.6" cy="380.84" r="5.5" fill="white" stroke="#006f6b" stroke-width="3"/>
+<path d="M93.88,249L93.88,286.76" stroke="#456178" stroke-width="8" fill="none" />
+<path d="M93.88,249L93.88,286.76" stroke="white" stroke-width="5" fill="none" stroke-dasharray="1.7 3.7"/>
+<circle cx="93.88" cy="249" r="8" fill="#163047" stroke="white" stroke-width="2"/>
+<text x="76.88" y="256" fill="#163047" font-size="21" font-weight="700" text-anchor="end">M9</text>
+<circle cx="93.88" cy="286.76" r="5.5" fill="white" stroke="#006f6b" stroke-width="3"/>
+<path d="M217.8,135.8L217.8,171.2" stroke="#456178" stroke-width="8" fill="none" />
+<path d="M217.8,135.8L217.8,171.2" stroke="white" stroke-width="5" fill="none" stroke-dasharray="1.7 3.7"/>
+<circle cx="217.8" cy="135.8" r="8" fill="#163047" stroke="white" stroke-width="2"/>
+<text x="235.8" y="129.8" fill="#163047" font-size="21" font-weight="700" text-anchor="start">M10</text>
+<circle cx="217.8" cy="171.2" r="5.5" fill="white" stroke="#006f6b" stroke-width="3"/>
+<path d="M342.4,327L298.52,327" stroke="#456178" stroke-width="8" fill="none" />
+<path d="M342.4,327L298.52,327" stroke="white" stroke-width="5" fill="none" stroke-dasharray="1.7 3.7"/>
+<circle cx="342.4" cy="327" r="8" fill="#163047" stroke="white" stroke-width="2"/>
+<text x="361.4" y="334" fill="#163047" font-size="21" font-weight="700" text-anchor="start">M11</text>
+<circle cx="298.52" cy="327" r="5.5" fill="white" stroke="#006f6b" stroke-width="3"/>
+<path d="M585.2,331L540.8,331" stroke="#456178" stroke-width="8" fill="none" />
+<path d="M585.2,331L540.8,331" stroke="white" stroke-width="5" fill="none" stroke-dasharray="1.7 3.7"/>
+<circle cx="585.2" cy="331" r="8" fill="#163047" stroke="white" stroke-width="2"/>
+<text x="601.2" y="338" fill="#163047" font-size="21" font-weight="700" text-anchor="start">M12</text>
+<circle cx="540.8" cy="331" r="5.5" fill="white" stroke="#006f6b" stroke-width="3"/>
+<path d="M79.8,551L82 590" stroke="#456178" stroke-width="1.5" fill="none" />
+<rect x="75.8" y="547" width="8" height="8" rx="0" fill="#163047"/>
+<text x="27" y="616" fill="#456178" font-size="18" font-weight="600" text-anchor="start">新丸ビル B1</text>
+<path d="M276.8,862.6L319 863" stroke="#456178" stroke-width="1.5" fill="none" />
+<rect x="272.8" y="858.6" width="8" height="8" rx="0" fill="#163047"/>
+<text x="334" y="870" fill="#456178" font-size="18" font-weight="600" text-anchor="start">地下中央口方面</text>
+<path d="M522,319.4L522 274" stroke="#456178" stroke-width="1.5" fill="none" />
+<rect x="518" y="315.4" width="8" height="8" rx="0" fill="#163047"/>
+<text x="501" y="263" fill="#456178" font-size="18" font-weight="600" text-anchor="start">オアゾ B1</text>
+<path d="M538.8,350.2L584 391" stroke="#456178" stroke-width="1.5" fill="none" />
+<rect x="534.8" y="346.2" width="8" height="8" rx="0" fill="#163047"/>
+<text x="476" y="417" fill="#456178" font-size="18" font-weight="600" text-anchor="start">JR 地下北口方面</text>
+<rect x="335" y="480" width="308" height="276" rx="8" fill="white"/>
+<text x="351" y="513" fill="#006f6b" font-size="20" font-weight="700" text-anchor="start">B1 接続点の座標（m）</text>
+<text x="351" y="550" fill="#456178" font-size="18" font-weight="500" text-anchor="start">出口</text><text x="508" y="550" fill="#456178" font-size="18" font-weight="500" text-anchor="end">x</text><text x="625" y="550" fill="#456178" font-size="18" font-weight="500" text-anchor="end">z</text>
+<path d="M350 563h278" stroke="#d1e1e8" stroke-width="1" fill="none" />
+<text x="351" y="589" fill="#163047" font-size="18" font-weight="500" text-anchor="start">M8</text><text x="508" y="589" fill="#163047" font-size="18" font-weight="500" text-anchor="end">29.40</text><text x="625" y="589" fill="#163047" font-size="18" font-weight="500" text-anchor="end">-130.54</text>
+<path d="M350 600h278" stroke="#d1e1e8" stroke-width="1" fill="none" />
+<text x="351" y="626" fill="#163047" font-size="18" font-weight="700" text-anchor="start">M9</text><text x="508" y="626" fill="#163047" font-size="18" font-weight="700" text-anchor="end">-6.53</text><text x="625" y="626" fill="#163047" font-size="18" font-weight="700" text-anchor="end">-154.06</text>
+<path d="M350 637h278" stroke="#d1e1e8" stroke-width="1" fill="none" />
+<text x="351" y="663" fill="#163047" font-size="18" font-weight="500" text-anchor="start">M10</text><text x="508" y="663" fill="#163047" font-size="18" font-weight="500" text-anchor="end">24.45</text><text x="625" y="663" fill="#163047" font-size="18" font-weight="500" text-anchor="end">-182.95</text>
+<path d="M350 674h278" stroke="#d1e1e8" stroke-width="1" fill="none" />
+<text x="351" y="700" fill="#163047" font-size="18" font-weight="500" text-anchor="start">M11</text><text x="508" y="700" fill="#163047" font-size="18" font-weight="500" text-anchor="end">44.63</text><text x="625" y="700" fill="#163047" font-size="18" font-weight="500" text-anchor="end">-144.00</text>
+<path d="M350 711h278" stroke="#d1e1e8" stroke-width="1" fill="none" />
+<text x="351" y="737" fill="#163047" font-size="18" font-weight="500" text-anchor="start">M12</text><text x="508" y="737" fill="#163047" font-size="18" font-weight="500" text-anchor="end">105.20</text><text x="625" y="737" fill="#163047" font-size="18" font-weight="500" text-anchor="end">-143.00</text>
+<path d="M35 812v9h100v-9" stroke="#163047" stroke-width="2.5" fill="none" />
+<text x="85" y="804" fill="#163047" font-size="18" font-weight="600" text-anchor="middle">25 m</text>
+</g>
+<text x="32" y="1109" fill="#456178" font-size="18" font-weight="500" text-anchor="start">左の点線は、場面が切り替わる前後の 1 フレーム（1/60 秒）の水平移動を示します。表の上り・下りは各方向の最初の切替です。</text>
+<text x="32" y="1140" fill="#456178" font-size="18" font-weight="500" text-anchor="start">両図とも模型の座標で、上は −z 方向です。地下の曲がり方・幅・出口との対応は推定です。高さは比較していません。</text>
+</svg>

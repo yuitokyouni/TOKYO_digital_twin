@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {maruReport} from '../scripts/audit/landing-report.mjs';
 import {maruRooms} from '../client/world/marucube.js';
-import {maruFrame,maruPose} from '../client/sim/maruFrame.js';
+import {maruFrame,maruPose,chika} from '../client/sim/maruFrame.js';
 import {roomLimit,b1Floor} from '../client/sim/access.js';
-import {connections,step} from '../client/sim/maruLinks.js';
+import {connections,step,naka,second} from '../client/sim/maruLinks.js';
 import {streetLinks,passageLinks,streetReturn} from '../client/sim/links.js';
 import {planeToGrid} from '../client/sim/survey.js';
 
@@ -56,7 +56,7 @@ for(const d of directions){
  assert.ok(abs(dx*cos(target.local.yaw)+dz*sin(target.local.yaw))<d.targetWidthM/2,id);
  assert.ok(d.closure.horizontalM<=.2,id+' horizontal closure');
  assert.ok(d.closure.heightErrorM<=.05&&d.movement.heightErrorM<=.05,id+' vertical closure');
- assert.equal(d.verticalTransfer,['southB1','lift'].includes(joint),id);
+ assert.equal(d.verticalTransfer,joint==='lift',id);
  if(d.verticalTransfer)assert.ok(abs(abs(d.expectedRiseM)-step)<1e-8,id);
  else assert.equal(d.expectedRiseM,0,id);
  assert.ok(abs(d.closure.riseM+reverse.closure.riseM)<1e-8,id);
@@ -75,22 +75,37 @@ for(const d of directions){
  }
 }
 assert.equal(summary.turns.length,2);
-assert.equal(summary.verticalTransfers,4);
-// West B1 uses a physical flight. Going south, stay in the same lane and
-// lose exactly one storey between the corrected street end and the old B1.
-for(const dx of [-1.45,0,1.45]){
- let prev=0;
- for(let i=0;i<=38;i++){
-  const t=i*.25,x=141+dx,z=-244.45+t;
-  assert.ok(!roomLimit(true,x,z,.278),'blocked Naka-dori escalator');
-  const p=maruPose('niju3',{x,z},Math.PI,b1Floor(x,z));
-  assert.ok(hypot(p.x+94.2-dx,p.z-67-t)<.001&&cos(p.yaw)<-.998);
-  assert.ok(p.relative<=prev+.0001&&prev-p.relative<.14);
-  if(i===0||i===38)assert.ok(abs(p.relative+(i?step:0))<1e-8);
-  prev=p.relative
+assert.equal(summary.verticalTransfers,2);
+// Neither entrance jumps a storey. Check both lanes and the centre on the
+// common street grid, including the intermediate and lower landings.
+for(const [well,X,Z,V,yaw] of [[naka,-94.2,76.5,-234.95,Math.PI],[second,-67,100.05,-225.05,0]]){
+ const radius=.278,edge=well.half-.25-radius;
+ for(const dx of [-edge+.01,0,edge-.01]){
+  let prev=0;
+  for(let i=0;i<=100;i++){
+   const t=well.length*i/100,x=well.u+dx,z=well.v+well.sign*t;
+   assert.ok(!roomLimit(true,x,z,radius),'blocked street stairs '+x+','+z);
+   const p=maruPose('niju3',{x,z},yaw,b1Floor(x,z));
+   assert.ok(hypot(p.x-X-dx,p.z-Z-well.sign*(t-well.length))<.001&&cos(p.yaw-yaw)>.998);
+   assert.ok(p.relative<=prev+.0001&&prev-p.relative<.08);
+   if(i===0||i===100)assert.ok(abs(p.relative+(i?step:0))<1e-8);
+   prev=p.relative
+  }
+  const start=well.flights[0].end,end=well.flights[1].start;
+  for(const t of [start,(start+end)/2,end]){
+   const x=well.u+dx,z=well.v+well.sign*t;
+   assert.ok(abs(maruPose('niju1',{x,z},yaw,b1Floor(x,z)).relative+step/2)<1e-8);
+  }
+ }
+ assert.ok(abs(well.v+well.sign*well.length-V)<1e-8);
+ for(const side of [-1,1]){
+  const z=well.v+well.sign*well.length/2;
+  for(const d of [edge+.01,well.half+.1])assert.ok(roomLimit(true,well.u+side*d,z,radius),'rail bypass');
+  // Just outside the landing, the adjoining hall must not jump in plan.
+  const u=well.u+side*(well.half+.3),a=chika(u,V-.001),b=chika(u,V+.001);
+  assert.ok(hypot(a.x-b.x,a.z-b.z)<.01,'shaft edge discontinuity')
  }
 }
-for(const dx of [-2.1,2.1])assert.ok(roomLimit(true,141+dx,-240,.278));
 console.log('Landing centres (model only):',JSON.stringify(summary,(_,v)=>typeof v==='number'?+v.toFixed(6):v))
 import {walkThrough} from '../client/sim/maruFrame.js'
 import {projectYaw} from '../client/sim/survey.js'

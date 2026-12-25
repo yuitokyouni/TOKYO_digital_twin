@@ -73,6 +73,7 @@ export function tokioWorks(scene,block,{p,h}){
   beam(at(31,0),[a+s*13.33,t+11,b+9.3],.056,0x41434b)
  }
  finish();
+ northReturn(scene,block,x1,z0);
  for(let n=0;n<4;n++){
   const {box,panel,beam,finish}=facadeTools(scene,block,'東京海上本店 建設中',x,z,n*Math.PI/2);
   const edge=(n%2?x1-x0:z1-z0)/2,width=n%2?z1-z0:x1-x0;
@@ -131,8 +132,9 @@ export function tokioWorks(scene,block,{p,h}){
    box(19,9.76,42.31,40,.125,.19,0xe5c8a1)
   }
   // The collision polygon extends to the hoarding, never across the street.
-  panel(0,1.66,edge,width,3.32,0,white,fence,width/4.95,1);
-  box(0,3.32,edge-.06,width,.074,.12,0x8797a6);
+  const trim=east?26:0;
+  panel(-trim/2,1.66,edge,width-trim,3.32,0,white,fence,(width-trim)/4.95,1);
+  box(-trim/2,3.32,edge-.06,width-trim,.074,.12,0x8797a6);
   for(const m of [-1,1]){
    const a=m*12.2;
    box(a,2.05,edge-.034,15.45,4.08,.061,grey);
@@ -151,4 +153,151 @@ export function tokioWorks(scene,block,{p,h}){
   panel(2.8,1.76,edge+.075,2.15,1.08,0,white,board());
   finish()
  }
+}
+
+// Naka-dori at the north-east corner, November 2026 street reference.
+// The temporary return, booth and working platforms have independent
+// geometry. Keep the original permanent lot for the other three sides.
+function northReturn(scene,block,x,z){
+ const {box,beam,quad,panel,solid,finish}=facadeTools(scene,block,'東京海上 新本店工事 仲通り北角',x,z,0);
+ const dark=0x3a4751,alm=0x818c92,post=0x9ca7b0,wall=0xd5dbe0;
+ const metal=surface('marine-return',512,384,(g,w,h,r,R)=>{
+  const t=g.createLinearGradient(0,0,0,h);
+  t.addColorStop(0,'#ecf0f3');t.addColorStop(.62,'#dbe2e8');t.addColorStop(1,'#cbd2d9');
+  r(0,0,w,h,t);
+  for(let j=0;j<4;j++){
+   r(j*128,0,1.5,h,'#acb5be');r(j*128+2,0,1,h,'#f8fafc');
+   for(let i=0;i<64;i++)r(j*128+R()*125,h-41+R()*40,R()*5,1.5,'#606a7416')
+  }
+  r(0,h-7,w,7,'#8b969d');r(0,0,w,2,'#cad2d8')
+ });
+ const pane=surface('marine-window',384,256,(g,w,h,r)=>{
+  const t=g.createLinearGradient(0,0,w,0);
+  for(const [k,c] of [[0,'#636f77'],[.33,'#a2afb9'],[.47,'#acb8c2'],[.62,'#91a0ad'],[1,'#78828c']])t.addColorStop(k,c);
+  r(0,0,w,h,t);
+  for(let k=0;k<10;k++)r(k*41,0,1,h,'#ffffff21');
+  r(0,0,w,20,'#28313d45');r(w-19,0,19,h,'#495661')
+ });
+ const line=[[0,0],[3.05,0],[5.2,2.15],[5.2,7.25],[4.95,21.2],[4.3,21.2],[4.3,26],[0,26]];
+ const cap=3.1;
+ for(let i=1;i<line.length;i++){
+  const [a,b]=line[i-1],[u,v]=line[i];
+  const len=Math.hypot(a-u,b-v);
+  quad([u,0,v],[a,0,b],[a,cap,b],[u,cap,v],white,metal,Math.ceil(len/3.6),1);
+  beam([a,cap,b],[u,cap,v],.052,wall);
+  beam([a,.054,b],[u,.054,v],.1,0x9a9fa3);
+  if(v===b)continue;
+  // Fill the fenced footprint, following the bevel without projecting
+  // a large axis-aligned bounding box onto the pedestrian crossing.
+  const n=Math.max(1,Math.ceil(Math.abs(u-a)/.12));
+  for(let j=0;j<n;j++){
+   const w=a+(u-a)*(j+.5)/n;
+   solid(w/2,b+(j+.5)*(v-b)/n,w,(v-b)/n)
+  }
+ }
+ // Four frosted leaves wrap the corner. A separate service door further
+ // along the run has a jamb, small latch and rain flashing.
+ for(const ang of [Math.PI*.75,Math.PI*.5]){
+  const diag=ang>Math.PI*.6,dx=Math.cos(ang),dz=-Math.sin(ang);
+  const x0=diag?4.125:5.2,z0=diag?1.075:3.43,w=diag?2.86:2.31;
+  panel(x0-dz*.02,1.64,z0+dx*.02,w,1.72,ang,white,pane);
+  for(let i=-2;i<=2;i++){
+   const u=x0+dx*i*w/4-dz*.045,v=z0+dz*i*w/4+dx*.045;
+   beam([u,.23,v],[u,3.1,v],.043,i%2?alm:0xc2cbd1)
+  }
+  for(const h of [.23,.77,2.51])beam([x0-dx*w/2,h,z0-dz*w/2],[x0+dx*w/2,h,z0+dz*w/2],.041,grey)
+ }
+ box(5.113,1.23,14.4,.084,2.46,1.31,alm);
+ box(5.16,1.22,14.4,.056,2.39,1.245,wall);
+ box(5.154,2.51,14.4,.19,.061,1.55,grey);
+ box(5.225,1.14,14.86,.113,.062,.18,dark);
+ // A stacked temporary office inside the fence. The upper windows and
+ // corrugated side panels sit behind a projecting silver scaffold.
+ const e=4.25,north=11.2,w=5.47,depth=9.42,top=10.65;
+ box(e-w/2,top*.5,north+depth/2,w,top,depth,white);
+ panel(e-w/2,(top+4.4)/2,north-.005,w,top-4.4,Math.PI,white,metal,1.5,1);
+ for(let j=0;j<=4;j++){
+  const d=north+j*depth/4;
+  box(e+.016,7.35,d,.08,6.61,.087,0xadb9c1);
+  if(j===4)break;
+  const k=d+depth/8;
+  box(e+.094,4.37,k,.38,.19,depth/4-.085,0x717f88);
+  beam([e-.08,3.44,d],[e+.33,4.26,d],.092,dark);
+  if(j!==2){
+   const h=7.65;
+   box(e+.068,h,k,.071,.935,1.36,0xb1bcc3);
+   box(e+.107,h,k,.039,.811,1.23,0x536774);
+   box(e+.139,h,k,.042,.82,.044,alm);
+   box(e+.18,h+.46,k,.34,.053,1.43,0x929da5)
+  }
+ }
+ for(const h of [4.47,top]){
+  box(e-w/2,h,north+depth/2,w+.16,.091,depth+.15,h===top?alm:0xc1cad3)
+ }
+ for(const k of [e,e-w])box(k,7.35,north-.045,.076,6.61,.077,grey);
+ box(e-w/2,9.58,north-.058,1.97,1.21,.085,0x949ea6);
+ box(e-w/2,9.58,north-.11,1.82,1.07,.041,0x536874);
+ box(e-w/2,9.58,north-.149,.049,1.12,.045,0xb8c1c5);
+ box(e-w/2,10.19,north-.155,2.09,.065,.28,0xa7b5be);
+ const edge=north-1.32;
+ for(const d of [edge,north-.17]){
+  for(let j=0;j<=4;j++){
+   const a=e-w+j*w/4;
+   beam([a,0,d],[a,8.47,d],.053,alm);
+   for(let k=0;k<3;k++){
+    const h=3.22+1.96*k;
+    if(d===edge)beam([a,h,edge],[a,h,north-.05],.051,dark);
+    if(j===4||d!==edge||k===2)continue;
+    beam([a,h+.06,d],[a+w/4,h+1.82,d],.031,post);
+    beam([a,h+1.8,d],[a+w/4,h+.06,d],.027,alm)
+   }
+  }
+  for(let k=0;k<3;k++){
+   const h=3.22+1.96*k;
+   for(const m of [0,.55,1.04])beam([e-w,h+m,d],[e,h+m,d],.051,alm);
+   if(d===edge)box(e-w/2,h-.064,edge+.55,w+.12,.095,1.15,0x788691)
+  }
+ }
+ // Service access at the end of the temporary run, with green guard
+ // rails and steel bracing over the panels.
+ for(let j=0;j<=5;j++){
+  const d=21.25+j*.932;
+  box(4.39,.64,d,.11,1.23,.08,0x4d855e);
+  if(j<5)for(const h of [.13,1.02])beam([4.4,h,d],[4.4,1.1-h,d+.93],.057,0x609673)
+ }
+ box(4.39,1.17,23.58,.12,.083,4.77,0x477653);
+ for(let j=0;j<=10;j++){
+  const d=2.17+j*1.89;
+  box(4.81,2.56,d,.053,5.12,.053,alm);
+  if(j===10)break;
+  beam([4.81,3.16,d],[4.81,5.05,d+1.89],.034,alm);
+  beam([4.81,5.05,d],[4.81,5.05,d+1.89],.049,alm)
+ }
+ // The north scaffold terminates beside a weather screen between
+ // two columns. Darkness behind the mesh is visible over the corner.
+ const screen=surface('marine-shade',256,128,(g,w,h,r)=>{
+  r(0,0,w,h,'#303943');
+  for(let i=0;i<w;i+=3)r(i,0,1,h,'#b9c8e227');
+  for(let i=0;i<h;i+=3)r(0,i,w,1,'#0a101952')
+ });
+ for(let j=0;j<3;j++){
+  const u=-1.57-3.3*j;
+  const h=i=>8.45-.66*Math.sin(Math.PI*i/3);
+  quad([u,2.9,8.7],[u-3.3,2.9,8.7],[u-3.3,h(j+1),8.7],[u,h(j),8.7],white,screen,2,6);
+  beam([u,h(j),8.7],[u-3.3,h(j+1),8.7],.072,dark)
+ }
+ for(const u of [-1.57,-11.47])box(u,4.28,8.7,.11,8.56,.11,steel);
+ // Scaffold on the north face, tied back to the tower. Leave the
+ // timber gallery to the south visible along the east elevation.
+ const a=-8.39,d=9.58;
+ box(a,16.72,d,7.67,11.3,1.66,white,scaffold(),10.28,10.05);
+ box(a,11.23,d,7.92,.33,1.8,steel);
+ box(a,11.75,d,7.88,.68,1.76,yellow);
+ for(const h of [11.44,12.26])box(a,h,d,7.94,.061,1.89,grey);
+ for(let k=-2;k<=2;k++){
+  const u=a+k*1.84;
+  box(u,16.9,d-.831,.058,11.72,.062,grey);
+  beam([u,11.04,d-.81],[u,6.62,12.04],.14,steel)
+ }
+ finish()
 }

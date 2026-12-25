@@ -1,7 +1,9 @@
+import {leaves} from './museumGarden.js';
 // Public approaches shown on the Marunouchi event plans and Forum plaza plan.
 // Ground openings are fitted to the walkable pavement between the original
-// buildings and trees. Never cut the street mesh below the surrounding block.
-import {naka} from '../sim/maruLinks.js';
+// buildings and trees. Street and B1 apertures share a registration.
+import {naka,second,step} from '../sim/maruLinks.js';
+import {streetFlight} from './streetFlight.js';
 import * as T from '../lib/three.js';
 import {surface,facadeTools,masonry} from './marunouchi.js';
 const {PI,cos,sin}=Math,H=PI/2,white=0xffffff,ink=0x263239,alloy=0x929e9d;
@@ -271,36 +273,39 @@ function lobby(scene,block,west){
  }
  finish()
 }
-function descent(scene,block,x,z,width,length,type){
+function descent(scene,block,x,z,width,length,type,indoor=null){
  const {panel,box,quad,beam,finish,solid}=facadeTools(scene,block,'地下連絡口',x,z,type===0?PI:0);
  const forum=type===2,tall=type===0,half=width/2;
  const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,opacity:.31,side:T.DoubleSide});
  const t=forum?1.23:tall?3.52:2.86,blue=0x588e98;
  // Naka-dori glass slopes down to the south, away from the street mouth.
  const top=v=>tall?t+.199*v:t;
- // The stairwell is dark beneath the balustrade. The level transition is
- // at the tactile warning strip, before the inclined flight.
- const steps=surface('street-down-treads',512,1024,(g,w,h,r)=>{
-  let c=g.createLinearGradient(0,0,0,h);c.addColorStop(0,'#0d1519');c.addColorStop(.73,'#313637');c.addColorStop(1,'#777972');r(0,0,w,h,c);
-  // The occluded flight projects into the existing surface aperture.
-  // Converging side walls accentuate the descending handrails.
-  for(let i=1;i<=18;i++){
-   let v=h*(i/19)**2;
-   r(1,v,w,2+i*.19,'#959691');r(1,v-5,w,2,'#141617');
-   for(let k of [14,493])r(k,v-2,6,7,'#bca453')
-  }
-  for(const side of [-1,1]){
-   const x=side>0?w:0;
-   g.fillStyle='#21292b';g.beginPath();g.moveTo(x,h);g.lineTo(x,0);g.lineTo(x-side*151,0);g.fill();
-   for(let j of [0,12,26]){
-    g.beginPath();g.moveTo(x-side*j,h);g.lineTo(x-side*(151+j*.4),0);
-    g.lineWidth=j===12?11:4;g.strokeStyle=j===12?'#14191a':'#818a87';g.stroke()
-   }
-  }
- });
  const depth=length/2+.15;
- box(0,.168,-depth,width,.034,length,ink);
- quad([-half,.268,-.15],[half,.268,-.15],[half,.192,-length-.15],[-half,.192,-length-.15],white,steps);
+ if(forum){
+  // The separate Keiyo entrance uses its own street depiction.
+  const steps=surface('keiyo-street-treads',512,1024,(g,w,h,r)=>{
+   let c=g.createLinearGradient(0,0,0,h);c.addColorStop(0,'#0d1519');c.addColorStop(.73,'#313637');c.addColorStop(1,'#777972');r(0,0,w,h,c);
+   // The occluded flight projects into the existing surface aperture.
+   // Converging side walls accentuate the descending handrails.
+   for(let i=1;i<=18;i++){
+    let v=h*(i/19)**2;
+    r(1,v,w,2+i*.19,'#959691');r(1,v-5,w,2,'#141617');
+    for(let k of [14,493])r(k,v-2,6,7,'#bca453')
+   }
+   for(const side of [-1,1]){
+    const x=side>0?w:0;
+    g.fillStyle='#21292b';g.beginPath();g.moveTo(x,h);g.lineTo(x,0);g.lineTo(x-side*151,0);g.fill();
+    for(let j of [0,12,26]){
+     g.beginPath();g.moveTo(x-side*j,h);g.lineTo(x-side*(151+j*.4),0);
+     g.lineWidth=j===12?11:4;g.strokeStyle=j===12?'#14191a':'#818a87';g.stroke()
+    }
+   }
+  });
+  box(0,.168,-depth,width,.034,length,ink);
+  quad([-half,.268,-.15],[half,.268,-.15],[half,.192,-length-.15],[-half,.192,-length-.15],white,steps);
+ }
+ // The street collision volume protects against walking through a side
+ // railing or the back. At the mouth the registered B1 walk takes over.
  solid(0,-depth-.3,width+.29,length-.6);
  for(const k of [-1,1]){
   const u=k*half;
@@ -313,18 +318,13 @@ function descent(scene,block,x,z,width,length,type){
   }
   beam([u,top(-.03),-.03],[u,top(-length-.27),-length-.27],tall?.136:.097,frameColor(t));
   for(const y of [.71,1.13])box(u,y,-depth,.11,.074,length+.24,frameColor(y));
-  beam([u-k*.2,1.09,.08],[u-k*.2,.293,-1.92],.082,ink);
-  if(tall){
-   const a=u-k*.39;
-   box(a,.81,-.8,.26,.54,1.86,0x444e51);
-   beam([a,1.19,.21],[a,1.19,-.85],.139,ink);
-   beam([a,1.19,-.85],[a,.345,-2.37],.139,ink)
-  }
+  if(forum)beam([u-k*.2,1.09,.08],[u-k*.2,.293,-1.92],.082,ink);
+  else solid(u,-depth,.27,length+.29)
  }
  function frameColor(y){return y>1.2?0x566569:0xb2bcbc}
  const low=top(-length-.11);
  panel(0,(low+.44)/2,-length-.11,width,low-.44,0,blue,mat);
- box(0,.34,-length-.17,width,.39,.26,ink);
+ box(0,type===1?.40:.34,-length-.17,width,type===1?.27:.39,.26,ink);
  if(!forum){
   quad([-half,top(-.06),-.06],[half,top(-.06),-.06],[half,low,-length-.2],[-half,low,-length-.2],0xa7d2ce,mat);
   for(let i=0;i<=4;i++)box(0,top(-.1-length*i/4),-.1-length*i/4,width,.072,.116,tall?alloy:ink);
@@ -351,19 +351,75 @@ function descent(scene,block,x,z,width,length,type){
    }
   }
  }
- if(tall||forum)beam([0,1.06,.04],[0,.31,-1.93],.093,alloy);
+ if(forum)beam([0,1.06,.04],[0,.31,-1.93],.093,alloy);
  const sy=forum?2.88:t-.29;
  box(0,sy,-.18,width+.16,.614,.214,ink);
- panel(0,sy,-.063,width-.09,.56,0,white,forum?label('keiyo','↓  JR  東京駅　京葉線','Tokyo Station    Keiyo Line',true):label('b1','↓  丸チカ   B1','Maruchika    /    Tokyo Station'));
+ if(!forum)panel(0,sy,-.294,width-.09,.56,PI,white,label('maru-exit','↑  地上   1F','Street Level'));
+ panel(0,sy,-.063,width-.09,.56,0,white,forum?label('keiyo','↓  JR  東京駅　京葉線','Tokyo Station    Keiyo Line',true):indoor||label('b1','↓  丸チカ   B1','Maruchika    /    Tokyo Station'));
  for(let i=-4;i<=4;i++){
   box(i*width/9,.177,.426,width/9-.02,.042,.416,0xe1bc46);
-  for(let j=0;j<5;j++)box(i*width/9,.203,.28+.069*j,width/9-.063,.017,.024,0xeccb5a)
+  for(let j=0;j<5;j++)for(let m=-2;m<=2;m++)
+   box(i*width/9+m*width/53,.203,.28+.069*j,.033,.015,.033,0xf1cd5c)
+ }
+ finish()
+}
+// Both frames share the canopy and handrail geometry. Recreate sign
+// canvases per indoor visit because the CPU renderer consumes its source.
+export function maruWell(scene,block,w,kit=null){
+ const road=w.sign>0,span=road?4.1:3.8,hood=road?w.length:4.06;
+ const lip=.152,grade=kit?kit.floor+step:lip;
+ const down=kit?kit.inked(1024,173,(g,r,t)=>{
+  r(0,0,1024,173,'#233837');r(0,166,1024,5,'#d9c290');
+  t('丸チカ　　東京駅方面',512,64,72,988,'#fafafa','center');
+  t('Maruchika    /    Tokyo Station',512,132,34,960,'#fafafa','center')
+ }):label('chikaStairs','丸チカ　　東京駅方面','Maruchika    /    Tokyo Station');
+ streetFlight(scene,w,grade,!!kit,down);
+ if(!kit){descent(scene,block,w.x,w.z,span,hood,road?0:1);return}
+ const group=new T.Group();group.position.y=grade-lip;scene.add(group);
+ const sign=kit.direction('丸チカ','Maruchika    /    Tokyo Station','B1','↓');
+ descent(group,()=>{},w.u,w.v,span,hood,road?0:1,sign);
+ // Compact outside shell for cold-start bookmarks in B1. Keep the
+ // elevated apron over the rest of the underground scene so that no
+ // adjacent roofs or shopfronts are visible through the glass.
+ const {box,beam,panel,finish}=facadeTools(group,()=>{},'歩道',w.u,w.v,road?PI:0);
+ box(0,lip-.1,12,32,.2,24,0xb0b1ac);
+ box(0,lip-.1,-w.length-3,32,.2,6,0xb0b1ac);
+ for(const k of [-1,1]){
+  box(k*(w.half+7),lip-.092,-w.length*.5,14,.184,w.length,0xb0b1ac);
+  for(let j=0;j<8;j++){
+   box(k*(w.half+2),lip+.006,-j*1.2,4,.01,.016,0x878b85);
+   box(k*(w.half+2),lip+.006,j,4,.01,.016,0x878b85)
+  }
+ }
+ const front=road?-w.length-.12:-4.48;
+ const row=(x,d,width,angle)=>{
+  const dx=sin(angle),dz=cos(angle);
+  panel(x,15.15,d,width,30,angle,0x769097);
+  for(let i=0;i<9;i++)panel(x+dx*.02,1+i*3.42,d+dz*.02,width,1.69,angle,0xc3c7c1);
+  for(let j=0;j<width/2;j++){
+   const q=-width/2+2*j;
+   panel(x+dx*.05+dz*q,15.16,d+dz*.05-dx*q,.16,30,angle,0x53646a)
+  }
+ };
+ row(0,21,32,PI);row(-4,5,34,H);row(15,7,32,-H);
+ if(!road)row(0,front,25,0);
+ else{
+  box(0,.063,front-1,9,.176,2,0xa3aaa9);
+  row(0,front-2,24,0)
+ }
+ const crown=leaves(surface);
+ for(const [x,d] of [[4,4],[5,13],[9,1],[-2.3,12]]){
+  box(x,2.47,d,.22,4.84,.21,0x574c3d);
+  for(let j=0;j<14;j++){
+   const dx=1.3*cos(j*2.4),dz=1.4*sin(j*2.4),h=4.15+j%4*.72;
+   beam([x,2.2,d],[x+dx,h,d+dz],.064,0x504531);
+   panel(x+dx,h,d+dz,3.52,3.18,j*.6,[0xdcf1c9,0xfffddf,0xe6fbe3][j%3],crown,.496,.496,.502,.002)
+  }
  }
  finish()
 }
 export function sideEntrances(scene,block){
  lobby(scene,block,true);lobby(scene,block,false);
- descent(scene,block,naka.x,naka.z,4.1,naka.length,0);
- descent(scene,block,-67,108,3.8,4.06,1);
+ maruWell(scene,block,naka);maruWell(scene,block,second);
  descent(scene,block,111,438,4.65,7.9,2)
 }

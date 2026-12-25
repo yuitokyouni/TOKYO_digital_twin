@@ -2,7 +2,7 @@
 // The three street thresholds are the locks. The shape between them follows
 // the footprint and control sections of the arcade. B1 has a separate frame.
 import {floorFrame,stationing} from './registration.js';
-import {connections,step,naka,onNaka} from './maruLinks.js';
+import {connections,step,naka,onNaka,second,onSecond} from './maruLinks.js';
 import {stairsRise} from './access.js';
 export const building='bldg_a98349a1-56c0-4ec4-b22c-abe49301bd04';
 export const outline=[[-88.29,9.33],[-13.5,11.13],[-11.55,12.06],[-9.96,14.67],[-10.98,100.74],[-11.97,102.93],[-14.94,104.82],[-89.85,103.17]];
@@ -39,6 +39,7 @@ const point=(id,index=0)=>{
 };
 const beams=point('beams'),ev=point('lift'),stairs=point('east'),esc1=point('eastEsc-0'),esc2=point('eastEsc-1');
 const outW=point('westB1'),outS=point('southB1');
+const landingW=outW.z+naka.sign*naka.length,landingS=outS.z+second.sign*second.length;
 // B1 survey sections. Keep the existing west throat and the JR connection
 // fixed. Interpolate wall positions first, then heights on those sections.
 // Avoid collapsing two stair banks onto the same location.
@@ -49,23 +50,29 @@ function opening(id,pos,index=1,scale=1){
  return [[x-width/2,pos.x-scale*width/2],[x,pos.x],[x+width/2,pos.x+scale*width/2]]
 }
 const xScale=(e.x-w.x)/(e.v-w.v);
-const left=naka.u-naka.half,right=naka.u+naka.half;
-const nx=stationing([[132,-100],[left,outW.x-naka.half],[right,outW.x+naka.half],...opening('beams',beams,1,(80-12)/(46-7)),[154,-52],[175,-15]]);
-const sx=stationing([[132,-100],...opening('lift',ev,1,.73),...opening('southB1',outS),...opening('lower',{x:-60},0),
+const shaft=w=>[[w.u-w.half,w.x-w.half],[w.u+w.half,w.x+w.half]];
+const nx=stationing([[132,-100],...shaft(naka),...opening('beams',beams,1,(80-12)/(46-7)),[154,-52],[175,-15]]);
+const sx=stationing([[132,-100],...opening('lift',ev,1,.73),...shaft(second),...opening('lower',{x:-60},0),
  [161.16,stairs.x-1.14*xScale],[162,stairs.x],[162.84,stairs.x+1.14*xScale],
  [162.9065,esc1.x-.85*xScale],[163.6765,esc1.x],[165.2235,esc2.x],[165.9935,esc2.x+.85*xScale],[175,-15]]);
-const nz=stationing([[-100,76.5],[outW.x-naka.half,outW.z+naka.length],[outW.x+naka.half,outW.z+naka.length],[beams.x,beams.z],[-52,76.5],[stairs.x,stairs.z-13],[esc2.x,esc2.z-13],[-15,34]]);
-const south=stationing([[-100,108],[ev.x-1.2,ev.z],[ev.x+1.2,ev.z],[outS.x-1.74,outS.z],[outS.x+1.74,outS.z],
+const nz=stationing([[-100,76.5],[outW.x-naka.half,landingW],[outW.x+naka.half,landingW],[beams.x,beams.z],[-52,76.5],[stairs.x,stairs.z-13],[esc2.x,esc2.z-13],[-15,34]]);
+const south=stationing([[-100,108],[ev.x-1.2,ev.z],[ev.x+1.2,ev.z],[outS.x-second.half,landingS],[outS.x+second.half,landingS],
  [-61.7,90],[-58.3,90],[-52,87],[stairs.x-1.56,arcade(15.44,32.14).z],[stairs.x,stairs.z],
  [esc1.x,esc1.z],[esc2.x,esc2.z],[esc2.x+1.15,arcade(15.44,38.55).z],[-15,49]]);
 export function chika(u,v){
- // The flat comb plate overlaps the edge of the B1 hall. Preserve the
- // scale of the shaft across its width, easing into the adjoining shops.
- if(v<=naka.v+naka.length&&u>=left&&u<=right)return {x:outW.x+(u-naka.u),z:outW.z+(v-naka.v)};
+ // The B1 hall is compressed. Each stair shaft has unit scale across
+ // its full landing, with a short transition clear of the adjacent lift.
  const t=(v+234.95)/9.9;
  const x=mix(nx(u),sx(u),blend(0,1,t));
- const base=mix(nz(x),south(x),t);
- const z=t>=0?base:mix(outW.z+(v-naka.v),base,blend(naka.half,4,Math.abs(u-naka.u)));
+ const northZ=nz(x),southZ=south(x);
+ let z=mix(northZ,southZ,t);
+ if(t<0||t>1){
+  const w=t<0?naka:second;
+  // Extend from the actual wall profile at this x. Blending out from a
+  // fixed centre coordinate would jump across the oblique EV and B2 returns.
+  const wall=t<0?northZ:southZ;
+  z=mix(wall+v-(w.v+w.sign*w.length),z,blend(w.half,w.half+.6,Math.abs(u-w.u)))
+ }
  // The BEAMS stairs run east and meet a southbound B1 landing. Turn the
  // landing over the approach, keeping the full width of the threshold.
  // Rotating by radius preserves distance from the corner and is invertible.
@@ -75,7 +82,7 @@ export function chika(u,v){
   return {x:beams.x+c*dx-s*dz,z:beams.z+s*dx+c*dz}
  }
  // Match the centreline of the adjoining underground atlas.
- return {x,z:z-2.25*(1-blend(132,141,u))*(1-Math.abs(2*t-1))}
+ return {x,z:z-2.25*(1-blend(132,141,u))*Math.max(0,1-Math.abs(2*t-1))}
 }
 const landing=chika(149.5,-225.05);
 const lower=(u,v)=>({x:landing.x+u,z:landing.z+v+7.55});
@@ -97,7 +104,7 @@ export const maruFrame=floorFrame({
  }
 });
 export function maruLevel(id,x,z){
- if((id==='niju1'||id==='niju3')&&(onNaka(x,z)||x>=131&&Math.abs(z+230)<=6.01))return 'maruB1';
+ if((id==='niju1'||id==='niju3')&&(onNaka(x,z)||onSecond(x,z)||x>=131&&Math.abs(z+230)<=6.01))return 'maruB1';
  return maruFrame.frames.has(id)?id:null
 }
 export function maruPose(id,{x,z},yaw,y){

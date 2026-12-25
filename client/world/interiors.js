@@ -3,12 +3,14 @@
 import {genkan} from './hoshinoya.js';
 export {hoshinoyaFloor} from './hoshinoya.js';
 import {maruRooms} from './marucube.js';
+import {kitteShops} from './kitteShops.js';
+import {buildKitteFlight,flightRect} from './kitteFlight.js';
 import * as T from '../lib/three.js';
 const {cos,sin,PI,abs}=Math,H=PI/2;
 export function interior(scene,block,kind){
  if(Object.hasOwn(maruRooms,kind))return maruRooms[kind].build(scene,block);
  const hotel=kind==='palace',post=kind==='kitte';
- const high=hotel?8.4:post?23.4:14.3;
+ const high=hotel?8.4:post?29:14.3;
  let rng=2031;
  const random=()=>((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296);
  const ebon=0x221f1d,brown=0x54372b,oak=0xb37a49,brass=0xbd9454,
@@ -128,7 +130,19 @@ export function interior(scene,block,kind){
    }
    for(let j=-1;j<=1;j++)box(x,y+j*(h/2-.04),z,w,.12,.19,rail,a)
  };
- plane(0,0,0,28.4,24.4,0,floor,white,-H);
+ if(post){
+   // Keep the old tile scale on the four pieces of floor surrounding the
+   // new B1 cut. Identical UVs prevent a patchwork seam at the opening.
+   const [a,b,l,r]=flightRect;
+   function slab(x1,x2,z1,z2){
+    const x=(x1+x2)/2,z=(z1+z2)/2;
+    const g=new T.PlaneGeometry(x2-x1,z2-z1),p=g.attributes.position,uv=g.attributes.uv;
+    for(let i=0;i<p.count;i++)uv.setXY(i,(x+p.getX(i)+14.2)/28.4,(-z+p.getY(i)+12.2)/24.4);
+    add(g,x,0,z,1,1,1,white,0,floor,-H);g.dispose();
+   }
+   slab(-14.2,a,-12.2,12.2);slab(b,14.2,-12.2,12.2);
+   slab(a,b,-12.2,l);slab(a,b,r,12.2)
+ }else plane(0,0,0,28.4,24.4,0,floor,white,-H);
  for(let s of [-1,1]){
   box(s*14.12,high/2,0,.23,high+1,24.4,wall);
   box(0,high/2,s*12.12,28.4,high+1,.23,wall);
@@ -275,93 +289,200 @@ export function interior(scene,block,kind){
   }
   for(let s of [-1,1])for(let t of [-1,1])cyl(1.2*s,7.14,-1.71+t*1.25,.045,2.51,brass)
  }
- function shop(s,z,sign,c){
-   const a=-s*H;
-   box(s*13.73,2.1,z,.43,4.2,7.28,rail);
-   box(s*13.42,1.83,z,.22,3.45,6.78,0x564436);
-   for(let j=0;j<3;j++){
-    box(s*13.05,.56+j*.76,z,.68,.112,6.7,oak);
-    for(let k=-6;k<=6;k++){
-      const h=.23+.35*random();
-      const tint=[milk,oak,gold,0xa96a46,glass,0x738d63][Math.floor(random()*6)];
-      const x=s*13.05,y=.618+j*.76,v=z+k*.47;
-      if(sign.includes('Floral')){
-       if(k%2===0)flowers(x,y,v,.33,13,(j+k)%3===0)
-      }else if(sign.includes('BURDIGALA')){
-       add(orb,x,y+.114,v,.25,.256,.47,[0xc78542,0xde9d51,0xd99f6a][j],-H);
-       for(let r=-1;r<=1;r++)box(x-s*.071,y+.199,v+r*.091,.125,.026,.019,gold,.21)
-      }else{
-       box(x,y+h/2,v,.29,h,.33,tint);
-       if(sign.includes('豊岡')||sign.includes('DELSEY')){
-        for(let r of [-1,1])box(x,y+h+.038,v+r*.084,.036,.09,.033,ebon);
-        box(x,y+h+.085,v,.038,.032,.198,ebon);
-        box(x-s*.151,y+h*.78,v,.017,.039,.084,brass)
-       }else box(x-s*.16,y+h*.55,v,.045,.123,.234,0xe0d3ba)
-      }
-    }
-   }
-   for(let j=-1;j<=1;j++)box(s*12.68,1.86,z+3.42*j,.11,3.7,.11,brass);
-   box(s*12.93,3.84,z,.62,.89,7.26,ebon);
-   box(s*12.91,3.37,z,.49,.05,6.86,0xffefc1,0,lit);
-   text(s*12.59,3.83,z,5.84,.81,sign,'#201d1b',c,a);
-   block(s*13.27,z,1.39,7.25)
- }
  function kitteHall(){
-   // Suspended galleries taper towards the post office at the far end.
-   for(let s of [-1,1]){
-    for(let j=0;j<3;j++)shop(s,(j-1)*7.62,(s<0?['サザコーヒー   SAZA COFFEE','豊岡鞄    TOYOOKA','DELSEY   PARIS']:['Floral Design Kate Rose','BURDIGALA  STAND','+S   Spiral Market'])[j],'#ffe9cd');
-    for(let j=-1;j<=1;j++){
-     cyl(s*10.87,11.66,j*8.34,.74,23.34,bone);
-     cyl(s*10.87,.23,j*8.34,.82,.43,iron);block(s*10.87,j*8.34,.8,.8);
-     shadow(s*10.87,j*8.34,3,2.3)
+   // Ground plan registered topologically from the operator's 1F diagram.
+   // Its station end maps to the existing local room entrance (+z); the
+   // through passage runs straight ahead, with triangular atrium to the left.
+   // The public hall remains a compressed local scene; the side-bank flight
+   // now has a registered connection to B1. No working upper-floor access.
+   // https://www.tokyocity-i.jp/wp-content/uploads/2024/10/fcfda07dc6f44b913c92e5cd4f88a885.pdf
+   // https://www.tokyocity-i.jp/kitte_eventspace/atrium/
+   const A=[-2.8,9.8],B=[-12.25,-10.3];
+   const dx=B[0]-A[0],dz=B[1]-A[1],len=Math.hypot(dx,dz),a=Math.atan2(-dz,dx);
+   const wallPoint=f=>[A[0]+dx*f,A[1]+dz*f];
+   function display(item,x,z,w,a){
+    const nx=sin(a),nz=cos(a),tx=cos(a),tz=-sin(a);
+    const place=(u,y,d,b,h,l,c,m=null)=>box(x+tx*u+nx*d,y,z+tz*u+nz*d,b,h,l,c,a,m);
+    const cafe=['coffee','bakery','restaurant'].includes(item.kind);
+    const lightShop=['bags','luggage','gifts','scent'].includes(item.kind);
+    const frame=item.kind==='bags'?0x43484a:0x363b38,back=lightShop?0xe4e1d8:cafe?0x9c8364:0x75604d;
+    place(0,2.2,-1.15,w,4.4,.18,back);
+    place(0,.08,-.47,w,.16,1.12,0x918e82);
+    for(const sign of [-1,1]){
+     place(sign*(w/2-.045),2.13,0,.09,4.27,.17,frame);
+     place(sign*(w/2-.12),2.13,-.46,.19,4.27,.89,0xcac3b6);
     }
-    for(let q=0;q<5;q++){
-     const y=4.68+3.82*q,xx=8.72+.21*q;
-     box(s*13.72,y+1.76,0,.33,3.6,24,q%2?0x675749:0x3b3934);
-     for(let j=-5;j<=5;j++){
-      box(s*13.37,y+1.68,j*2,.27,2.37,1.75,j%3?0xae8556:0x684b37);
-      box(s*13.12,y+2.71,j*2,.11,.13,1.53,0xffefc1,0,lit)
+    if(cafe){
+     place(0,.56,-.28,w-.28,1.12,.72,0x665749);
+     place(0,1.14,-.27,w-.2,.08,.78,brown);
+     // A category interpretation of the counters, not a store interior plan.
+     for(let k=-1;k<=1;k++){
+      const u=k*w*.26;
+      place(u,1.25,-.13,.14,.17,.14,bone);
+      place(u,2.63,-.48,.21,.13,.33,0xffd6a0,lit);
+      place(u,3.08,-.48,.035,.79,.04,0x44413a);
+      for(let j=0;j<2;j++){
+       place(u,1.87+j*.46,-.99,w*.26,.07,.3,0xe8ddca);
+       for(let b=-1;b<=1;b++)place(u+b*w*.06,2.01+j*.46,-.97,w*.041,.21,.19,item.kind==='bakery'?0xc19a6d:[0xb6a180,0xe5dfd3,0x6e5140][(b+1+j)%3]);
+      }
+      if(k===0&&item.kind==='coffee'){
+       place(u,1.38,-.22,.43,.39,.52,0x42484b);place(u,1.5,.05,.37,.08,.04,0xd7d0c4);
+      }else if(item.kind==='bakery'){
+       place(u,1.39,-.21,w*.23,.42,.05,0x8a9a99);
+       for(let j=0;j<3;j++)place(u+(j-1)*w*.058,1.27,-.31,w*.049,.14,.22,0xc08d49)
+      }
      }
-     box(s*(xx+2.89),y,0,5.81,.73,25,0xe4d6c0,-s*.127);
-     for(const [dx,dy,h,c] of [[.05,-.15,.1,0xffefc7],[0,.42,.13,rail],[.02,.88,.79,0x9aa6a4],[0,1.36,.092,rail]]){
-      box(s*(xx+dx),y+dy,0,.17,h,24.6,c,-s*.127,dy<0?lit:null)
+    }else if(item.kind==='tailor'){
+     for(let i of [-1,1]){
+      const u=i*w*.23;place(u,1.63,-.28,.58,.82,.25,i<0?0x363d46:0x7e7669);
+      place(u,1.04,-.3,.37,.52,.21,0x3d3c3a)
      }
-     for(let j=-6;j<=6;j++)box(s*(xx+.253*j),y+.89,2*j,.18,.91,.11,bone)
+    }else if(item.kind==='flowers'){
+     for(let i=-1;i<=1;i++)flowers(x+tx*i*w*.24-nx*.35,.34,z+tz*i*w*.24-nz*.35,.25,17,true);
+    }else{
+     for(let j=0;j<3;j++){
+      const y=.61+j*.76;
+      place(0,y,-.42,w-.24,.07,.65,bone);
+      for(let k=0;k<4;k++){
+       const h=item.kind==='luggage'?.38:.22+.12*random(),u=w*((k+.5)/4-.5),c=[0x504238,0xa56a40,0x2c3d47,0x9c8a6e][(j+k)%4];
+       place(u,y+h/2+.04,-.41,w*.16,h,.30,c);
+       if(item.kind==='bags'||item.kind==='luggage'){
+        for(const sign of [-1,1])place(u+sign*w*.043,y+h+.08,-.41,.029,.09,.047,ebon);
+        place(u,y+h+.12,-.41,w*.09,.033,.045,ebon);
+       }
+      }
+     }
     }
-    for(let z of [-5,5]){sofa(s*7.38,z,3.66,-s*H,0x916339);plant(s*7.38,z+2.38,1.24)}
+    // Interior plaques only. The retailer's sign fits inside its own opening;
+    // dimensions/materials elsewhere are schematic, not an invented street logo.
+    place(0,3.97,.007,w-.17,.51,.13,frame);
+    text(x+nx*.078,3.97,z+nz*.078,w-.27,.43,item.name,frame===0x43484a?'#43484a':'#363b38','#fffdf2',a,'sans-serif');
+    place(0,3.67,.03,w-.19,.034,.14,0xffeccc,lit);
    }
+   // Numbered 01–07 in south-to-north order; the user enters from 07.
+   let last=0;
+   for(const item of kitteShops.slice(0,7)){
+    const f0=1-item.end,f1=1-last,[x,z]=wallPoint((f0+f1)/2);
+    display(item,x,z,(f1-f0)*len-.055,a);
+    last=item.end
+   }
+   // Fill the narrow strip beyond the diagonal without giving the walker an
+   // invisible path into shops. Sample overlapping axis-aligned walk blocks.
+   for(let z=-11.5;z<=11.6;z+=.36){
+    const x=A[0]+dx*Math.max(0,Math.min(1,(z-A[1])/dz))+.06;
+    const edge=-13.75;
+    if(x>edge)block((edge+x)/2,z,x-edge,.4)
+   }
+   // South-facing terrace side: 13, 12, 11 from the rail-side corner.
+   for(let j=0;j<3;j++){
+    const x=-10.2+j*4.3;display(kitteShops[12-j],x,-10.85,4.1,0)
+   }
+   block(-5.9,-11.2,13,.9);
+   // The south public passage continues toward the terrace in the diagram.
+   // This version ends at the model boundary; show the daylight beyond, not
+   // a fictional working door or shortcut.
+   framed(4.3,2.65,-11.74,6.1,5.3,0);
+   // Imperial Palace side of the through passage: 08 next to the north
+   // lobby, then 09 and 10 near the Tokyo Building end of the throughway.
+   for(const [n,z] of [[8,3.6],[9,-3.2],[10,-8.5]]){
+    display(kitteShops[n-1],8.9,z,4.65,-H);block(10.4,z,3.1,4.7)
+   }
+   // On the operator plan the crosswise B1 escalator is alongside
+   // BURDIGALA and in front of the post office, not inside the atrium.
+   // Keep the post-office wall beyond the bank, clear of its opening.
+   box(9.9,2.35,10.64,3.1,4.7,2.84,0xd8d5c9);
+   text(8.31,2.94,10.64,2.65,.40,'東京中央郵便局 / ゆうちょ銀行','#5d665f','#ffffff',-H,'sans-serif');
+   block(10,10.64,3.4,2.84);
+   block(11.35,-2.85,4.8,17.8);
+   block(11.35,10.7,4.8,2.84);
+   box(7.20,2.65,7.5,.18,.51,2.34,0x353c3c);
+   text(7.094,2.65,7.5,2.26,.46,'B1F 東京駅・東京シティアイ ↓','#353c3c','#ffffff',-H,'sans-serif');
+   text(7.306,2.65,7.5,2.26,.46,'KITTE 1F　駅前広場','#353c3c','#ffffff',H,'sans-serif');
+   box(7.20,4.00,6.43,.075,2.17,.075,rail);box(7.20,4.00,8.57,.075,2.17,.075,rail);
+   // Existing heritage grid on the diagonal; the other two sides are the
+   // newer balustraded galleries, with thin mirrored lines in the glass.
    for(let q=0;q<5;q++){
-    const y=4.68+3.82*q;
-    box(0,y,-10.53,18,.78,3,bone);
-    box(0,y+.94,-9.12,17.8,1,.17,glass);
-    box(0,y+1.47,-9.12,17.85,.117,.19,rail);
-    for(let j=-4;j<=4;j++){
-      box(j*1.87,y+.93,-9,.087,1.02,.1,bone);
-      box(j*1.87,y+1.82,-11.71,1.59,2.98,.37,j%2?0xa08464:0x584438)
+    const y=5.46+4.76*q;
+    for(let j=0;j<=7;j++){
+     const [x,z]=wallPoint(j/7);
+     box(x,y+1.87,z,.21,4.67,.24,bone,a);
+     if(j<7){
+      const [xx,zz]=wallPoint((j+.5)/7);
+      box(xx,y-.11,zz,len/7+.015,.55,.32,0xf0efe8,a);
+      box(xx,y+2.03,zz,len/7-.35,3.66,.11,0x85939a,a)
+     }
+    }
+    // Wood-coloured deck edges and glass rails on the straight passage and
+    // terrace side frame a triangular void rather than two parallel aisles.
+    box(10.15,y,-.5,9.33,.36,22.5,0xd8c7b1);
+    box(-5.05,y,-10.95,16.55,.36,3.8,0xd8c7b1);
+    for(const [x,z,w,aa] of [[5.51,-.16,21.78,-H],[-4.58,-9.03,19.66,0]]){
+     box(x,y+.94,z,w,.92,.105,0x9aadaa,aa);
+     box(x,y+1.44,z,w,.065,.14,0x4c5252,aa);
+     for(let j=0;j<Math.floor(w/.34);j++){
+      const t=-w/2+.2+.34*j,xx=x+cos(aa)*t,zz=z-sin(aa)*t;
+      box(xx,y+.94,zz,.024,.91,.12,0xd9e2df,aa)
+     }
+     const n=Math.ceil(w/1.6);
+     for(let j=0;j<n;j++){
+      const t=w*((j+.5)/n-.5),xx=x+cos(aa)*t-sin(aa)*1.28,zz=z-sin(aa)*t-cos(aa)*1.28;
+      box(xx,y+2.65,zz,w/n-.15,2.48,.18,j%4===0?0x767671:0xb4a38d,aa);
+      box(xx,y+3.62,zz,w/n-.23,.065,.14,0xffecc6,aa,lit);
+      box(xx,y+2.59,zz,w/n-.3,.87,.21,0x868f91,aa);
+      // Recessed downlights on the visible fascia and underside.
+      const bx=x+cos(aa)*t-sin(aa)*.42,bz=z-sin(aa)*t-cos(aa)*.42;
+      cyl(bx,y-.205,bz,.16,.053,0xfff3cc,lit)
+     }
     }
    }
-   box(0,23.12,0,19,.12,23.9,0xe1f7ff,0,lit);
-   for(let j=-6;j<=6;j++)box(j*1.49,22.84,0,.19,.43,24,bone);
-   for(let j=-5;j<=5;j++)box(0,22.56,j*2.25,19.5,.35,.16,milk);
-   box(0,2.05,-11.69,18,4.1,.61,0x483a2b);
-   text(0,3.1,-11.33,10,.94,'〒  東京中央郵便局    JAPAN POST','#b72d20','#ffffff',0,'sans-serif');
-   for(let j=-4;j<=4;j++){
-    box(j*1.68,1.2,-11.26,1.51,2.4,.18,glass);
-    box(j*1.68,1.72,-9.9,.45,.31,.14,rail)
+   for(let q=0;q<5;q++)for(const [x,z] of [[5.5,-8.9],[5.5,5.4],[-5.6,-8.9]]){
+    const y=5.46+q*4.76;
+    box(x,y+1.98,z,.34,3.65,.34,0xecebdf);
    }
-   block(0,-10.91,15.5,2.28);shadow(0,-9.99,18,2.3);
-   box(0,.54,-10.1,15.5,1.08,.72,milk);
-   box(0,1.13,-10.1,15.54,.135,.86,brown);
-   for(let x of [-5.33,5.33]){
-    shadow(x,-6.51,2.44,2.18);block(x,-6.51,.91,.84);
-    cyl(x,.23,-6.51,.44,.43,rail);box(x,.992,-6.51,.93,1.24,.8,0xcc3324);
-    for(let q of [-1,1])box(x+.216*q,1.42,-6.098,.37,.12,.036,ebon);
-    text(x,1.05,-6.095,.74,.28,'〒  POST','#cc3324','#ffffff',0,'sans-serif')
+   // Pale glazed skylight and thin roof structure, 29m to the roof.
+   box(-2.9,28.72,-1.5,17.7,.12,19.5,0xcde6ed,0,lit);
+   for(let z=-11;z<=8;z+=1.46){
+    const x=A[0]+dx*Math.max(0,Math.min(1,(z-A[1])/dz));
+    if(x<5.5)box((x+5.5)/2,28.52,z,5.5-x,.24,.14,0xdce4e0)
    }
-   box(0,7.96,-8.73,8.01,5.46,.47,0xede8d8);
-   clock(0,8.91,-8.31,1.39);
-   text(0,6.49,-8.48,7.74,1.63,'K I T T E','#eee9dd','#262721',0,'sans-serif')
+   for(let x=-10;x<=5.5;x+=1.46){
+    const top=A[1]+dz*Math.max(0,Math.min(1,(x-A[0])/dx));
+    if(top>-11.5)box(x,28.45,(top-11.5)/2,.18,.24,top+11.5,0xdce4e0)
+   }
+   // Keep the public path free. The diagram shows stairs/escalators on the
+   // right of the route; represent the side bank as non-walkable in this
+   // 1F-only scene rather than offering a false upper floor connection.
+   // The public entrance is at +z; start low on that north side. Both
+   // escalators are a schematic flight to the 2F gallery. The published
+   // floor diagram locates the bank but does not give its pitch or direction.
+   const rise=.144,run=.243,N=38,highStep=.07+(N-1)*rise,zCenter=5.93-(N-1)*run/2,
+         stairAngle=Math.atan2(rise,run),length=N*Math.hypot(rise,run),
+         mid=(.07+highStep)/2;
+   for(const s of [-1,1]){
+    const x=7.03+s*.48;
+    for(let j=0;j<N;j++){
+     box(x,.07+j*rise,5.93-j*run,.88,.24,.247,0x727a78);
+     box(x,.197+j*rise,5.93-j*run+.085,.87,.02,.026,0xaeb4b0);
+    }
+    // Continuous undercarriage and sloped side balustrades. Their ends and
+    // tilt are derived from the same flight as the steps, never from the floor.
+    box(x,mid-.29,zCenter,.91,.47,length,0x646d6c,0,null,stairAngle);
+    for(const k of [-1,1]){
+     box(x+k*.425,mid+.56,zCenter,.06,.83,length,0x9aadaa,0,null,stairAngle);
+     box(x+k*.425,mid+1.02,zCenter,.12,.11,length+.08,rail,0,null,stairAngle);
+    }
+   }
+   block(7.03,1.48,2.14,9.85);
+   // These escalators are visual-only. A low barrier closes the ground
+   // approach before a walker can enter the unimplemented floor transition.
+   box(7.03,.79,6.26,2.16,.12,.12,0x7e8583);
+   for(const s of [-1,1])box(7.03+s*1.03,.45,6.26,.1,.9,.1,0x7e8583);
+   for(const z of [5.8,-5.8]){
+    box(8.05,2.28,z,.55,4.56,.55,0xd8c6ab);block(8.05,z,.55,.55)
+   }
  }
+
  if(hotel)hotelHall();else if(post)kitteHall();
- finish()
+ finish();
+ if(post)buildKitteFlight(scene,block)
 }

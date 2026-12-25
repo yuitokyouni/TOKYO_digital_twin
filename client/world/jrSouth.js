@@ -7,6 +7,7 @@
 // Visitors can approach the vertical circulation, not board a train.
 import * as T from '../lib/three.js';
 import {facadeTools} from './marunouchi.js';
+import {southPaidThreshold,southApron} from './southDome.js';
 const {abs,PI,cos,sin,hypot}=Math,H=PI/2;
 const white=0xffffff,steel=0xb2b6b6,black=0x263137;
 const footprint=(x,z)=>x>0&&x<14&&abs(z)<3.56||
@@ -19,7 +20,8 @@ export const jrSouthRoom={
  label:'東京駅　南通路（改札内）',start:[2.5,0,H],build,
  contains:(x,z,r=0)=>[-r,r].every(i=>[-r,r].every(j=>footprint(x+i,z+j))),
  edge:(x,z)=>x>52||z< -38||x>19&&z< -29.5||x>8&&x<14&&z< -14.5&&z> -18.5,
- links:[{x:.83,z:0,yaw:-H,width:6.76,to:'southDome',arrive:[8.04,0,-H],label:'丸の内南口の改札を出る'}]
+ links:[{x:.83,z:0,yaw:-H,width:6.76,to:'southDome',arrive:[8.04,0,-H],label:'丸の内南口の改札を出る'},
+  {x:5.5,z:-38.5,yaw:0,width:4.65,to:'stationConcourse',arrive:[149.5,58,0],label:'中央通路・北通路・丸の内北口方面'}]
 };
 function ink(w,h,draw){
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
@@ -144,7 +146,8 @@ function build(scene,block){
  }
  // A deliberately longer visual envelope extends beyond the walk limits.
  // Leave ceiling apertures over both the stairways and the escalators.
- shell(-7,8,-3.72,3.72);
+ southPaidThreshold(scene);
+ shell(southApron,8,-3.72,3.72);
  shell(8,14,-17.55,3.72);
  shell(5,8,-17.55,-3.72);
  shell(3,5,-17.55,-3.72);
@@ -163,7 +166,7 @@ function build(scene,block){
     side((x+X)/2+p*sin(a),y,(z+Z)/2+p*cos(a),n,h,a,c)
   }
  };
- for(const b of [[-7,-3.72,3,-3.72,black],[-7,3.72,5,3.72,black],[3,-68,3,-3.72],[8,-68,8,-17.55],[5,3.72,5,5.72,black],[5,5.72,14,5.72,black],[14,5.72,14,2.98],[14,2.98,19,2.98],[19,2.98,19,-9],[19,-9,87,-9],[14,-27,14,-17.55],[14,-27,21.8,-27],[28.2,-27,42.8,-27],[49.2,-27,87,-27]])wall(...b);
+ for(const b of [[southApron,-3.72,3,-3.72,black],[southApron,3.72,5,3.72,black],[3,-68,3,-3.72],[8,-68,8,-17.55],[5,3.72,5,5.72,black],[5,5.72,14,5.72,black],[14,5.72,14,2.98],[14,2.98,19,2.98],[19,2.98,19,-9],[19,-9,87,-9],[14,-27,14,-17.55],[14,-27,21.8,-27],[28.2,-27,42.8,-27],[49.2,-27,87,-27]])wall(...b);
  for(let x=1;x<19;x+=2.65)for(let z=-1.82;z<3;z+=2.89)lamp(x,z);
  for(let z=-5.2;z> -63;z-=2.8){
   lamp(5.67,z);
@@ -172,29 +175,9 @@ function build(scene,block){
  }
  for(let x=20.5;x<83;x+=2.78)for(let z=-11;z> -27;z-=3.35)lamp(x,z);
  for(let x=16;x<81;x+=6.74)box(x,3.464,-18,.26,.245,17.99,0xb6b6b1);
- // Gate at west end. The tall aperture beyond frames the outside concourse.
- const gate=ink(1024,512,(g,r,t)=>{
-  r(0,0,1024,512,'#2a221c');r(145,107,734,301,'#918a74');
-  r(234,131,556,275,'#d1e0d9');r(235,234,554,170,'#f0ece2');
-  for(let j=0;j<12;j++){r(241+j*45,212,44,36,'#7e9858');r(252+j*45,213,3,63,'#57564a')}
-  r(0,393,1024,119,'#dcd2be');r(241,119,542,57,'#25262a');r(241,119,148,57,'#ffdb2d');
-  t('↑ 出口',317,144,38,114);t('皇居方面　丸の内駅前広場',590,144,31,362,'#fff');
-  for(const x of [66,167,858,955]){r(x,0,23,422,'#b6ada2');r(x+3,0,6,422,'#f3ead2')}
-  for(const x of [472,501,530,559])r(x,370,4,142,'#ae966d')
- });
- side(-6.95,1.77,0,7.47,3.62,H,white,gate);
- for(let i=-3;i<=3;i++){
-  const z=i*1.06;
-  box(-.27,.478,z,1.37,.92,.28,0x4e554e);
-  box(-.27,.74,z,1.46,.45,.32,steel);
-  box(-.27,.95,z,1.54,.16,.33,0x428340);
-  box(.31,1.052,z,.24,.046,.24,0x407ccd);
-  side(.51,.79,z,.17,.13,H,0xc6f771);
-  box(.43,.53,z,.09,.41,.281,0x368947);
-  if(i<3)box(-.19,.44,z+.53,.07,.61,.73,0x356e4e)
- }
- for(const k of [-1,1])box(0,1.79,3.68*k,1.31,3.58,.49,0x363738);
- hang(1.12,0,H,4.35,2.77,board('丸の内南口','Marunouchi South Exit','↑',true));
+ // The octagon and the double-ended readers occupy all space west
+ // of the apron. Preserve the original link and collision footprint.
+ hang(3.30,0,H,4.35,2.77,board('丸の内南口','Marunouchi South Exit','↑',true));
  const towards=board('南通路　1〜10 番線','South Passage    Tracks 1–10','←');
  hang(10.08,0,-H,4.38,2.83,towards);
  side(10.143,2.83,0,4.38,.835,H,white,board('丸の内南口','Marunouchi South Exit','↑',true));
@@ -413,6 +396,7 @@ function build(scene,block){
   side(x,1.63,-26.96,6.4,3.26,0,white,bright);
   box(x,3.15,-26.62,6.55,.41,.62,0x55524f)
  }
+ hang(5.5,-37,0,4.15,2.75,board('中央通路・北通路','Central / North Passage','↑',true));
  for(let z=-47;z> -65;z-=7)post(3.8,z);
  for(let x=61;x<84;x+=7)for(const z of [-21,-11])post(x,z);
  finish()

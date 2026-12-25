@@ -10,37 +10,42 @@ const floor=4.5,storey=3.225,ink=0x231e1d,bronze=0x4c3930,light=0xffffff;
 // Share the texture origin with the PLATEAU LOD2 walls above the 15.6m cut.
 export function maru2UV(x,y,z,nx,nz){
  const long=abs(nx)>abs(nz);
- const u=long?(z-133.59)/100.5*39:(x+95.82)/35.4*14;
+ const u=long?(z-133.59)/100.5*45:(x+95.82)/35.4*15;
  return [u/8,(y-floor)/(4*storey)]
 }
 export function maru2Grid(){
- return surface('maru-2-spandrels',1024,640,(g,w,h,r,R)=>{
-  r(0,0,w,h,'#402f29');
-  for(let j=0;j<4;j++)for(let i=0;i<8;i++){
-   const x=i*128,y=j*160;
-   const grad=g.createLinearGradient(x,y,x+.4,y+160);
-   ['#45322b','#654337','#95674e','#75513d','#372824'].forEach((c,k)=>grad.addColorStop(k/4,c));
-   r(x,y,128,160,grad);
-   // Bronze reveals with inset, slightly faceted cladding strips.
-   r(x,y,128,3,'#231a1b');r(x,y+153,128,4,'#ad876e');r(x,y+157,128,3,'#715343');
-   for(let k=0;k<5;k++){
-    r(x+23*k+11,y+127,1.8,25,'#55352d');r(x+23*k+13,y+127,.9,25,'#a5765e')
+ return surface('maru2-ribbon',1024,640,(g,w,h,r,R)=>{
+  for(let j=0;j<4;j++){
+   const y=j*160,glass=g.createLinearGradient(0,y,0,y+102);
+   ['#283238','#4a5d65','#667575','#82908e'].forEach((c,k)=>glass.addColorStop(k/3,c));
+   r(0,y,w,160,glass);
+   const metal=g.createLinearGradient(0,y+102,0,y+160);
+   ['#6b727c','#93999f','#858894','#a1a4a6','#646c77'].forEach((c,k)=>metal.addColorStop(k/4,c));
+   r(0,y+102,w,58,metal);
+   for(let i=0;i<8;i++){
+    const x=i*128;
+    r(x,y,128,160,R()>.5?'#fffdeb0c':'#14192f0e');
+    r(x,y+4,128,7,'#151f2a9c');
+    for(let k=0;k<2;k++){
+     const u=x+64*k;
+     if(R()>.45){
+      const hh=12+R()*76;
+      r(u,y+8,64,hh,'#c6c5b995');
+      for(let d=10;d<hh+8;d+=3)r(u,y+d,64,1,'#313e4291')
+     }else{
+      r(u+7,y+17,48,2,'#fff7d995');r(u+14,y+32,36,1,'#fff3dda1')
+     }
+     r(u,y,2,102,'#1d262b');r(u+2,y,1,102,'#a7a99f')
+    }
+    r(x,y+102,2,58,'#525969');r(x+2,y+102,1,58,'#b5babb');
+    r(x,y+97,128,5,'#232d37');r(x,y+103,128,2,'#b3b4b4')
    }
-   r(x+1,y+3,8,151,'#815d4c');r(x+8,y+3,2,151,'#af8162');r(x+10,y+3,108,128,'#392b29');
-   r(x+12,y+6,103,114,'#161a1d');r(x+12,y+122,104,5,'#886655');
-   const glass=g.createLinearGradient(x,y+14,x+7,y+119);
-   ['#1d2225','#33404b','#566068','#6b7270'].forEach((c,k)=>glass.addColorStop(k/3,c));
-   r(x+16,y+12,95,103,glass);
-   if(R()>.41){
-    const end=15+R()*86;
-    r(x+16,y+12,95,end,'#b8ab9363');
-    for(let z=13;z<end+12;z+=4)r(x+16,y+z,95,1,'#25313883')
+   // Adjacent buildings reflected across multiple panes of the ribbon.
+   for(let k=0;k<17;k++){
+    const x=k*61-13*j;
+    r(x,y+49,4,46,'#d9ded11f');r(x,y+64,61,7,'#1a21281f');
+    r(x,y+78,61,4,'#e5f7f31f')
    }
-   r(x+16,y+40,95,3,'#252422');
-   if(R()>.45)r(x+29,y+22,68,2,'#f8eccbba');
-   r(x+17,y+13,4,102,'#8594a144');r(x+18,y+103,89,12,'#3a343444');
-   r(x+16,y+12,95,8,'#13151470');r(x+114,y+7,2,117,'#a28263');
-   r(x+119,y+3,8,153,'#593e33');r(x+126,y+3,2,151,'#2e201b')
   }
  })
 }
@@ -272,27 +277,181 @@ function storefront({panel,box},x,index){
  panel(x,3.271,.24,l,.538,0,light,sign)
 }
 
+// Two short street elevations and the joint against the Mitsubishi Building.
+// https://lovewalker.jp/elem/000/004/269/4269803/ (black piers, strip glazing)
+// https://ascii.jp/img/2025/05/19/4209209/xl/45aa13167c65c470.jpg (garage)
+// Return extents follow the PLATEAU parapet at 30.30m. Subdivisions below
+// the parapet and the garage bay beside Mitsubishi are photo estimates.
+function garage({box,panel},x,w){
+ const ramp=surface('maru2-park',768,384,(g,W,H,r)=>{
+  r(0,0,W,H,'#151316');
+  for(let i=0;i<13;i++){
+   const d=1/(1+.32*i),l=384-384*d,t=242-242*d;
+   r(l,t,W*d,375*d,'#645e53');
+   r(l,t+25*d,W*d,302*d,i%2?'#cbc4b2':'#d8d1bc');
+   r(l,t+328*d,W*d,56*d,'#494441');
+   if(i%2===0)r(l+223*d,t+14*d,322*d,8*d,'#fff3ce');
+   r(l+4*d,t+231*d,W*d,5*d,'#756f61');
+   r(l,t,W*d,375*d,'rgba(9,11,16,'+(.29+.049*i)+')')
+  }
+  r(153,60,465,45,'#5c5146');r(154,102,465,4,'#e0bd76');
+  g.fillStyle='#fff7de';g.font='bold 31px sans-serif';g.textAlign='center';g.fillText('徐　行',387,93);
+  for(const x of [272,494]){
+   r(x-3,68,6,18,'#fff7de');
+   g.beginPath();g.moveTo(x-11,84);g.lineTo(x+11,84);g.lineTo(x,96);g.fill()
+  }
+  for(const p of [183,567]){
+   r(p,47,3,19,'#45403a');r(p-11,70,24,14,'#b92022')
+  }
+  const lane=g.createLinearGradient(0,278,0,384);
+  lane.addColorStop(0,'#1b1a1e');lane.addColorStop(1,'#514b49');
+  g.fillStyle=lane;g.beginPath();g.moveTo(312,278);g.lineTo(456,278);
+  g.lineTo(W,H);g.lineTo(0,H);g.fill();
+  for(let i=0;i<8;i++){
+   const d=1/(1+i*.39);
+   for(const s of [-1,1])r(384+s*(67+235*d),273+105*d,6*d,10*d,'#c8bfa5')
+  }
+ });
+ panel(x,1.75,-3.08,w+.04,3.39,0,light,ramp);
+ box(x,.07,-1.5,w,.134,3.62,0x595454);
+ box(x,3.44,-1.48,w,.1,3.55,0x938d80);
+ for(const s of [-1,1]){
+  box(x+s*(w/2-.05),1.77,-1.46,.113,3.28,3.32,0xdfdbcd);
+  box(x+s*(w/2-.15),.213,-1.46,.23,.19,3.28,0x787671)
+ }
+ for(const d of [-.59,-2.17]){
+  box(x,3.35,d,2.75,.061,.24,0xe6ded1);
+  box(x,3.31,d,2.64,.026,.18,light)
+ }
+ const header=surface('maru2-height',1024,80,(g,W,H,r)=>{
+  r(0,0,W,H,'#29282c');r(0,1,W,5,'#c12c37');r(10,11,58,61,'#b0142c');
+  g.fillStyle='#fff8e9';g.font='bold 55px sans-serif';g.fillText('P',21,62);
+  g.font='36px serif';g.fillText('PARK-IN',81,54);
+  g.font='30px sans-serif';g.fillText('高さ制限   2.1m',431,54);g.fillText('三菱ビルガレージ',779,54)
+ });
+ box(x,3.65,.028,w,.54,.322,0x202126);
+ panel(x,3.65,.202,w,.49,0,light,header);
+ const badge=surface('maru2-p',128,128,(g,W,H,r)=>{
+  r(0,0,W,H,'#ae1630');g.fillStyle='#fff7ee';g.font='bold 96px serif';g.fillText('P',33,92);
+  r(30,103,68,3,'#ffffff')
+ });
+ box(x-w/2-.25,3.39,.42,.72,.72,.37,0x761220);
+ panel(x-w/2-.25,3.39,.61,.7,.7,0,light,badge);
+ const notice=surface('maru2-notice',128,512,(g,W,H,r)=>{
+  r(0,0,W,H,'#b8b7b1');r(3,23,122,84,'#4a4544');r(5,130,118,75,'#e7e5d6');
+  g.fillStyle='#ddd7bf';g.font='bold 30px serif';g.fillText('PARK',19,74);
+  g.fillStyle='#792331';g.font='bold 25px sans-serif';g.fillText('車両注意',14,175);
+  for(let i=0;i<9;i++)r(14,243+i*23,i%3===0?101:77,7,i%3===0?'#88303c':'#494949')
+ });
+ box(x-w/2-.245,1.9,.328,.528,2.21,.123,0x747574);
+ panel(x-w/2-.245,1.9,.392,.484,2.184,0,light,notice)
+}
+function sideName(){
+ return surface('maru2-side-name',1024,192,(g,w,h,r)=>{
+  const grad=g.createLinearGradient(0,0,28,h);
+  ['#989895','#d7d4c7','#d1ccbb','#aaa99e'].forEach((c,i)=>grad.addColorStop(i/3,c));
+  r(0,0,w,h,grad);
+  for(let j=1;j<4;j++)r(j*256,0,2,h,'#7e7e76');
+  g.textAlign='center';
+  for(const d of [3,0]){
+   g.fillStyle=d?'#fff6dd':'#252829';
+   g.font='bold 58px serif';g.fillText('丸 の 内 二 丁 目 ビ ル',512+d,95+d);
+   g.font='bold 26px sans-serif';g.fillText('MARUNOUCHI  2-CHOME  BUILDING',512+d,134+d)
+  }
+ })
+}
+function returnFace(kit,face,length){
+ const {panel,box,solid}=kit,half=length/2,east=face===1;
+ const courses=east?15:5,span=length/courses,base=floor+storey;
+ const sheet=maru2Grid();
+ if(east){
+  // This is a party wall inside the narrow seam, not a shopping street.
+  box(0,base/2,-.145,length,base,.3,0x565959);
+  for(let j=0;j<=courses;j++)box(-half+span*j,base/2,.036,.09,base,.094,0x353b3d);
+  for(const y of [.32,3.9,7.19])box(0,y,.049,length,.1,.092,0x323536);
+  return
+ }
+ const granite=surface('maru2-granite',128,512,(g,W,H,r,R)=>{
+  const gradient=g.createLinearGradient(0,0,0,H);
+  ['#16191d','#343d43','#161a20','#272c2f','#10151a'].forEach((c,k)=>gradient.addColorStop(k/4,c));
+  r(0,0,W,H,gradient);
+  for(let i=0;i<6200;i++)r(R()*W,R()*H,2,1,R()<.5?'#e2e3da0f':'#090b0e24');
+  for(let i=0;i<4;i++)r(0,128*i,W,2,'#13171b');
+  r(3,0,2,H,'#c2d1d236');r(123,0,3,H,'#09091080')
+ });
+ box(0,7.525,.035,length,.42,.44,0x383d42);
+ box(0,7.55,.254,length,.058,.062,0x858788);
+ for(let j=0;j<=courses;j++){
+  const edge=j===0||j===courses,p=-half+j*span;
+  const pos=edge?p+(j===0?.207:-.207):p,width=edge?.51:.843;
+  box(pos,3.64,-.655,width,7.42,1.84,0x191e22);
+  panel(pos,3.64,.271,width,7.42,0,light,granite);
+  solid(pos,.176,width,.413);
+  if(j===courses)continue;
+  const x=p+span/2,w=span-.79,park=face===0&&j===0;
+  const end=face===0?j===4:j===0;
+  panel(x,6.17,-.15,w,2.36,0,0xe0e5e4,sheet,.375,.154,j*.375,.096);
+  for(let k=1;k<6;k++)box(x+w*(k/6-.5),6.17,-.079,.054,2.36,.109,0x3c4240);
+  box(x,4.51,-.047,w,1.21,.46,0x83888c);
+  panel(x,4.51,.194,w,1.12,0,0xe6e6df,sheet,.375,.079,j*.375,.003);
+  box(x,3.91,.067,w,.13,.44,0x23262a);
+  box(x,5.09,.122,w,.072,.199,0x353633);
+  if(park){garage(kit,x,w);continue}
+  if(end){
+   showcase(kit,x,w,face===0?7:11);
+   continue
+  }
+  const door=j===2;
+  panel(x,1.974,-1.54,w,3.94,0,door?light:0xcdd4ce,door?lobby():windowInterior(j%2?5:7));
+  box(x,.078,-.66,w,.164,1.89,0x655e57);
+  box(x,3.805,-.69,w,.143,1.88,0x363633);
+  panel(x,1.97,-.065,w,3.76,0,light,reflections());
+  for(let i=-2;i<=2;i++){
+   const u=x+i*w/4;
+   box(u,1.984,.006,.065,3.78,.13,0x262929);
+   box(u-.022,1.984,.078,.013,3.78,.019,0xaeac9f)
+  }
+  for(const y of [.21,3.78])box(x,y,.035,w,.081,.152,0x302e2a);
+  if(door){
+   panel(x,4.51,.207,w,1.12,0,light,sideName());
+   box(x,2.87,.015,w,.115,.227,0x343631);
+   for(const s of [-1,1])box(x+s*.174,1.28,.143,.035,.856,.092,0xa29e8c);
+   box(x,3.736,.28,w,.135,.717,0x262927);
+   box(x,3.755,.648,w,.035,.04,0xb2a792)
+  }
+ }
+}
+
 export function maru2(scene,block,b){
  const grid=maru2Grid();
  const type=[4,2,0,2,4,6,5,1,2,2,5,0,5];
  for(let i=0;i<4;i++){
   const [x,z]=b.p[i],[u,v]=b.p[(i+1)%4],length=hypot(x-u,z-v);
   const kit=facadeTools(scene,block,b.name,(x+u)/2,(z+v)/2,Math.atan2(v-z,x-u));
-  const {panel,box,solid,finish}=kit,{opal}=frontage(kit,surface);
-  const west=i===3,count=i%2?13:5,pitch=length/count,l=-length/2;
-  const [a,t]=maru2UV(u,floor,v,v-z,x-u),[c,h]=maru2UV(x,b.cutAt,z,v-z,x-u);
-  panel(0,(floor+b.cutAt)/2,0,length,b.cutAt-floor,0,light,grid,c-a,h-t,a,t);
-  box(0,b.cutAt-.028,-.05,length,.068,.11,0x543b2e);
+  const {panel,box,solid,finish}=kit;
+  const base=i===3?floor:floor+storey;
+  const [a,t]=maru2UV(u,base,v,v-z,x-u),[c,h]=maru2UV(x,b.cutAt,z,v-z,x-u);
+  panel(0,(base+b.cutAt)/2,0,length,b.cutAt-base,0,light,grid,c-a,h-t,a,t);
+  // Align the sill shadows across both street corners and the LOD mesh cut.
+  for(let j=1;j<=8;j++){
+   const y=floor+storey*j;
+   box(0,y-.053,.054,length,.109,.169,0x444950);
+   box(0,y-.016,.137,length,.04,.066,0xbab9b3)
+  }
+  for(const s of [-1,1])box(s*(length/2-.017),17.4,.026,.095,25.8,.098,0x515960);
+  if(i!==3){returnFace(kit,i,length);finish();continue}
+  const {opal}=frontage(kit,surface);
+  const count=13,pitch=length/count,l=-length/2;
   box(0,4.38,.105,length,.238,.38,0x382821);
   box(0,4.24,.164,length,.084,.485,0x7e5a3f);
   box(0,4.033,.036,length,.345,.24,ink);
   for(let k=0;k<=count;k++){
-   const pos=l+k*pitch,sign=west&&k===7;
+   const pos=l+k*pitch,sign=k===7;
    const center=k===0?pos+.207:k===count?pos-.207:pos;
    const width=(k===0||k===count) ? .51 : .843;
    box(center,1.94,-.62,width,4.09,1.81,0x26211e);
    // Opal lanterns run almost the full height of the dark pilasters.
-   if(!sign&&west){
+   if(!sign){
     box(center,2.006,.32,.323,3.57,.169,ink);
     box(center,2.006,.42,.228,3.437,.087,light,opal);
     for(const s of [-1,1])box(center+s*.135,2.006,.447,.018,3.475,.046,0x8f7051);
@@ -301,12 +460,12 @@ export function maru2(scene,block,b){
    solid(center,sign ? .27 : .176,width,sign ? .55 : .413);
    if(k===count)continue;
    const X=pos+pitch/2;
-   if(west&&k===6){entrance(kit,pitch);continue}
-   const code=west?type[k]:[0,4,7,1,3][(k+i)%5];
+   if(k===6){entrance(kit,pitch);continue}
+   const code=type[k];
    // Only the front face is glazed. The shared helper leaves two 1.77m
    // end bays on a full building, so trim its end caps back to each pier.
    const opening=pitch-.784;
-   if(west&&[5,7,11].includes(k))showcase(kit,X,opening,k);
+   if([5,7,11].includes(k))showcase(kit,X,opening,k);
    else {
     const window=frontage({
      ...kit,
@@ -320,7 +479,7 @@ export function maru2(scene,block,b){
     window.display(X,-.87,opening+3.54,1.884,3.952,()=>code,[0]);
    }
    for(const s of [-1,1])box(X+s*(pitch*.5-.401),1.971,-.845,.174,3.99,1.936,bronze);
-   if(west)storefront(kit,X,k)
+   storefront(kit,X,k)
   }
   finish()
  }

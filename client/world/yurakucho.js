@@ -273,19 +273,6 @@ function shopfronts(t){
    }
   })
  }
- // Low awning facing the garage. Follow the oblique southern wall of
- // SusHi Tech Square, clear of the original pedestrian aisle.
- const z=x=>625.8+(x-169.05)*12.72/46.02;
- for(const x of [173,180,187,194,201,208]){
-  const d=z(x)+2.03;
-  box(x,1.92,d,.18,3.83,.18,0x454a4b);solid(x,d,.18,.18);
-  beam([x,3.67,z(x)],[x,3.67,d+.31],.12,slate)
- }
- const canopy=[[170,z(170)-.1],[211,z(211)-.1],[211,z(211)+2.67],[170,z(170)+2.67]];
- slab(t,canopy,4,0x763e38);slab(t,canopy,3.68,0x686261,true);
- sides(canopy,(a,b)=>facade(t,a,b,3.68,4,0xb23c2d));
- const sx=196;
- panel(sx,3.37,z(sx)+2.78,5.8,.71,-.27,white,placard('tech','SusHi Tech Square','#272e33'))
 }
 export function yurakucho(scene,block){
  const t=facadeTools(scene,block,'有楽町・旧東京高速道路下',0,0,0);
@@ -293,6 +280,10 @@ export function yurakucho(scene,block){
 }
 export function yurakuchoStreets({tree,bush,shade,box,block},stripe){
  const roadZ=x=>648.2+(x-185)*.036;
+ // The two crossings are on different streets, at the bridge entrance
+ // and across the access lane between the lift and the traffic hall.
+ for(let i=-4;i<=4;i++)stripe(125.9-i*.032,646.57+i*.91,3.4,.43,-.035,0xe4e4dc,.035);
+ for(let i=-3;i<=3;i++)stripe(146.71+i*.905,656.24+i*.08,3.49,.43,1.47,0xe4e4dc,.035);
  // Continue dashed lane paint beyond the original last graph link. The
  // arcade is not part of the automobile graph above or below the deck.
  for(let x=186.9;x<248;x+=8.8)stripe(x,roadZ(x),4,.13,-.036,0xe9e7df);

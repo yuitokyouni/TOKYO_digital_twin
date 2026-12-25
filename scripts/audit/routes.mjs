@@ -1,9 +1,75 @@
+import {kitteView,kitteGate} from '../../client/world/kitteLayout.js';
 // Check points along the walking route in the actual assembled city, including
 // street furniture. The auto door is assumed open. No live cars or pedestrians.
 import {brickWalk} from '../../client/world/brickLayout.js';
+// The passage along the north wall of Mizuho must lead all the
+// way between Hibiya-dori and Naka-dori. Test under the canopies,
+// along the public footpaths and up to the three bank entrances.
+const bankWalks={
+ taiseiClock:[[68,-402.3],[33.5,-401],[30.3,-460],[30.3,-472],[34.4,-475]],
+ maruCenterWalk:[[72,-358],[35,-358],[35,-330],[29.2,-328],[27.7,-252],[60,-252]],
+ gardenTowerWalk:[[-308,-256.5],[-242,-257],[-242,-295]],
+ parkNorthWalk:[[-97,253],[-11,254],[-11,276]],
+ maruTwoNorth:[[-97,128],[-57,128]],
+ maruTwoCorner:[[-94,250],[-57,250]],
+ smbcHibiya:[[-201.266,-280.581],[-203.41,-280.581],[-203.41,-297],[-203.41,-365.45],[-105.1,-365.45]],
+ smbcDoor:[[-203.41,-338.02],[-196.3,-338.02]],
+ smbcSouthDoor:[[-203.41,-331.52],[-196.3,-331.52]],
+ smbcNorth:[[-147,-365.45],[-147,-360]],
+ maruteraRoof:[[-129,-365.45],[-129,-309],[-157,-309],[-157,-279.646]],
+ maruteraNaka:[[-129,-349.49],[-104.29,-349.49],[-104.29,-308.5],[-105.887,-278.565]],
+ wadakuraKoji:[[-201.266,-280.581],[-105.887,-278.565]],
+ mizuhoEast:[[-105.887,-278.565],[-107.723,-191.684]],
+ ginkoWest:[[-201.266,-280.581],[-203.102,-193.7]],
+ mizuhoSouth:[[-203.102,-193.7],[-107.723,-191.684]],
+ mizuhoMainDoor:[[-107.332,-210.2],[-111.131,-210.281]],
+ mizuhoNorthDoor:[[-106.126,-267.238],[-109.926,-267.318]],
+ ginkoDoor:[[-201.867,-252.137],[-197.268,-252.04]],
+ mizuhoDrive:[[-168.71,-192.973],[-168.579,-199.172],[-157.611,-198.94],[-157.55,-201.839]],
+ mutbFront:[[-1.482,-267],[-1.482,-209]],
+ mutbEntrances:[[-3.8,-245.1],[-1.482,-245.1],[-1.482,-258.42],[-3.5,-258.42]],
+ mutbCafe:[[-90,-266],[-90,-196],[-54,-196]],
+ mutbCourt:[[-90,-213.3],[-60,-213.3]]
+};
+const footOnly=new Set([
+ ...Object.keys(bankWalks),
+ 'oteCenter','eitaiSouth','eitaiNorth','oteC10','otemonAlley','otemonApproach','railNorth',
+ 'railSouth','kotsuPlaza','kotsuRailSide','tibWalk','sankei','yomiuri','maru2',
+ 'naka','police','brick','garden','kaikan','financial','finEast',
+ 'finWest','finSouth','parkDoor','hotoria','jaSouth','stream','oneDoor',
+ 'oneGarden','oneSouth','oneConnection','courtStairs','courtRamp','mcWestern','mcEastern',
+ 'nykWestern','nykNorthern','nykEastern','parkEast','mufg','tokiaSouth','tokiaEast',
+ 'tokiaNewShops','shinTokyoPilotis',
+]);
 export function checkRoutes(blocks,{inside,outside,onRoad}){
  const tracks={
+  ...bankWalks,
+  oteZebra:[[-208.8,-405],[-240.6,-405]],
+  oteCenter:[[-240.6,-481],[-240.6,-449.67],[-263.98,-449.67]],
+  eitaiSouth:[[-249,-369.15],[-374,-369.82]],
+  eitaiNorth:[[-250,-401.1],[-372,-401.28]],
+  oteC10:[[-302,-407.09],[-276.18,-407.09]],
+  otemonAlley:[[-308,-405],[-308,-492]],
+  otemonApproach:[[-378,-405],[-309,-405]],
+  oteBridge:[[-410,-388],[-473,-388]],
+  parkGlass:[[-234.81,-544],[-250,-543.8]],
+  parkBoards:[[-237.41,-550],[-236.95,-543.8],[-236.96,-538.71],[-236.85,-513]],
+  tokiaGrove:[[146.3,258],[146.2,261.2],[145.15,284.5],[145.3,294]],
+  tokiaInsideGrove:[[143.17,261.4],[142.5,274.85],[145.48,274.95],[145.29,278.19],[141.04,278.07]],
+  ofsHibiya:[[-192.15,-487],[-173.95,-468.21]],
+  ofsEitai:[[-121.5,-414.5],[-139.7,-433.2]],
+  shinPilotis:[[-29.6,-176.05],[-29.6,-172.45],[-22.25,-171.45],[-22.25,-162],[-30.3,-162],[-30.3,-160.7],[-9.16,-160.7]],
+  shinSidewalk:[[-13,-172.5],[-93.5,-172.5],[-94.1,-171.32],[-94.19,-130.2],[-95.06,-74]],
+  shinDriveway:[[-38.32,-172],[-38.32,-167.1]],
+  shinCrossing:[[-96.52,-171.36],[-105.34,-171.29]],
   brick:brickWalk,
+  railNorth:[[87,638.93],[139,640.75]],
+  railStreet:[[80,645.685],[144,647.925]],
+  railSouth:[[87,652.93],[139,654.75]],
+  railCrossing:[[125.9,639.5],[125.9,654.65]],
+  kotsuPlaza:[[136,652.4],[137.4,660.3],[121.74,685.89]],
+  kotsuRailSide:[[136,652.4],[128.16,654.65],[112.5,680.24]],
+  tibWalk:[[159,639.2],[172,639.6],[195,640.3]],
   eastLimit:[[189.44,655.77],[274,639.9458]],
   kotsuSidewalk:[[170,641],[200,641.94],[228,642.64],[258,642.6]],
   kotsuGarage:[[193.84,648.25],[218,649.7],[246,650.8],[273,651.6]],
@@ -11,11 +77,13 @@ export function checkRoutes(blocks,{inside,outside,onRoad}){
   woodlandCross:[[-91,-453],[-57,-453]],
   stationDoor:[[110,98.88],[122.06,98.88]],
   stationNW:[[114,98.7],[110,98.7],[109.5,86],[106,85],[103,80],[103,68]],
-  kitteEntry:[[66,124.85],[66,131.26]],
+  kitteEntry:[[kitteView.x,kitteView.z],[kitteGate.x,kitteGate.z]],
   tokia7:[[103,365.8],[103,359.59]],
   mufg:[[11.18,250],[10.76,294],[10.5,333],[10.3,379.5]],
   tokiaSouth:[[10.3,379.5],[79,379.9],[123,380.1],[134,379.5]],
   tokiaEast:[[134,379.5],[140,376],[140,350],[140,300]],
+  tokiaNewShops:[[140.3353502,307.8],[138.2205365,347]],
+  shinTokyoPilotis:[[-104.488488,415.88325],[-94.501152,416.0661],[-94.344048,407.9565]],
   mcWestern:[[-204.319,102.298],[-203.599,65.008]],
   mcEastern:[[-113.7,66.706],[-114.42,103.996]],
   nykWestern:[[-203.1,54.543],[-202.62,11.733]],
@@ -28,8 +96,12 @@ export function checkRoutes(blocks,{inside,outside,onRoad}){
   parkDoor:[[-244,-546],[-243,-503]],
   oneDoor:[[-242,-684],[-239,-594]],
   oneGarden:[[-428,-638],[-387,-638]],
-  oneSouth:[[-382,-585],[-299,-588]],
-  oneConnection:[[-314,-578],[-312,-601.5]],
+  // The former straight shortcuts would run through the raised court.
+  // Retain both endpoints and test through-routes, steps and ramp separately.
+  oneSouth:[[-382,-585],[-335,-586],[-332,-576.05],[-321,-576.62],[-305,-577.38],[-303,-578],[-303.1,-585.88],[-299,-588]],
+  oneConnection:[[-314,-578],[-311,-577],[-303.1,-577.53],[-303.52,-594.3],[-304.5,-596],[-312,-601.5]],
+  courtStairs:[[-310.86,-576],[-311.36,-586.6]],
+  courtRamp:[[-331,-581.807],[-311.17,-582.74]],
   financial:[[-114,-792],[-103,-700]],
   finEast:[[-19.4,-805],[-4.592,-688.4]],
   finWest:[[-216.8,-805],[-205.649,-685.1]],
@@ -52,6 +124,8 @@ export function checkRoutes(blocks,{inside,outside,onRoad}){
   kaikan:[[-213,464.17],[-214,465],[-215,480],[-216,497],[-216,511],[-215,513.5],[-210,513],[-198.55,513],[-198.55,512.45]],
   forum:[[110,411],[96,421],[95,437.5],[101,447],[100,488],[94,492],[82,502],[79,539],[72,555],[68,586],[62,600],[60,632]],
   passage:[[-161.8,249],[-161.8,377]],
+  galleryWest:[[-162.18,296],[-162.18,361],[-161.93,362],[-161.93,363.9],[-162.18,365],[-162.18,372]],
+  galleryEast:[[-161.4,372],[-161.4,296]],
   cross:[[-213,282.1],[-115,282.1]]
  };
  const r=.278;
@@ -62,7 +136,7 @@ export function checkRoutes(blocks,{inside,outside,onRoad}){
    for(let j=0;j<=end;j++){
     const x=a+(c-a)*j/end,z=b+(d-b)*j/end;n++;
     const fixed=blocks.find(p=>Math.abs(x-p.x)<p.w+r&&Math.abs(z-p.z)<p.d+r);
-    if((["sankei","yomiuri","maru2","naka","police","brick","garden","kaikan","financial","finEast","finWest","finSouth","parkDoor","hotoria","jaSouth","stream","oneDoor","oneGarden","oneSouth","oneConnection","mcWestern","mcEastern","nykWestern","nykNorthern","nykEastern","parkEast","mufg","tokiaSouth","tokiaEast"].includes(name)&&onRoad(x,z))||fixed||inside(x,z,r)||outside(x,z,r))throw Error(name+' blocked '+JSON.stringify({x,z,fixed}))
+    if((footOnly.has(name)&&onRoad(x,z))||fixed||inside(x,z,r)||outside(x,z,r))throw Error(name+' blocked '+JSON.stringify({x,z,fixed}))
    }
   }
   console.log(name,n,'samples clear')

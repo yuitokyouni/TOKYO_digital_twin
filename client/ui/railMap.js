@@ -1,0 +1,173 @@
+// The station, paths and actor share the same metre grid. True north
+// is 14 degrees west of the top edge of this sheet.
+import {railLoops} from '../data/rail.js';
+import {railGates,railName,railPaths} from '../sim/rail.js';
+import {gridBearing} from '../sim/survey.js';
+
+const metro='#81d4ff',jr='#a9df93',maru='#ffafa2';
+// The last two numbers are preferred *label* centres for the overview.
+// The pins themselves always use the same coordinates as the walk.
+const stops=[
+ [104,-138,'オアゾ','新丸ビルへ',null,'w',410,695],
+ [-209,-122,'二重橋前駅へ','','#86e1cc','e',236,820],
+ ...railGates.map(([x,z,,,code,gate])=>[x,z,...gateLabel(code,gate)]),
+ [1,-451,'大手町タワー','連絡通路（推定）',null,'w',260,344]
+];
+
+function gateLabel(code,gate){
+ switch(code){
+  case 'JR':return ['JR 東京駅',gate,jr,'w',431,811];
+  case 'T09':return ['T09 東西線',gate,metro,...({
+   '東改札':['n',642,330],'中央改札':['s',489,531],'西改札':['s',291,531]
+  })[gate]];
+  case 'M18':return ['M18 丸ノ内線',gate,maru,'e',561,234];
+  case 'Z08':return ['Z08 半蔵門線',gate,'#c8b8ff','w',150,187];
+  case 'I09':return ['I09 都営三田線',gate,'#9dbdff','e',249,({
+   '大手町方面改札':604,'丸の内方面改札':676,'行幸通り方面改札':748
+  })[gate]];
+  case 'C11':return ['C11 千代田線',gate,'#9ee2b1','n',112,265]
+ }
+}
+const limits=[Infinity,Infinity,-Infinity,-Infinity];
+for(const loop of railLoops)for(const [x,z] of loop){
+ limits[0]=Math.min(limits[0],x);limits[1]=Math.min(limits[1],z);
+ limits[2]=Math.max(limits[2],x);limits[3]=Math.max(limits[3],z)
+}
+
+export function railSheet(x,z,zoom){
+ const [w,n,e,s]=limits,all=zoom===2;
+ const scale=all?Math.min(580/(e-w),590/(s-n)):zoom===1?7:2.35;
+ // Follow the player, using the space beyond a terminal to show more of
+ // the approach. Keep the marker on the registered point at every zoom.
+ const center=(p,min,max)=>{
+  const mid=(min+max)/2,pad=Math.min(170/scale,(max-min)/2);
+  return all?mid:Math.min(max-pad,Math.max(min+pad,p))
+ };
+ const cx=center(x,w,e),cz=center(z,n,s);
+ const xy=([u,v])=>[375+(u-cx)*scale,480+(v-cz)*scale];
+ return {xy,scale,here:xy([x,z])}
+}
+
+export function railMap(c,x,z,zoom,{line,text,dot,marker,ink,paper,muted,water,gold,localYaw,font}){
+ const {xy,scale,here}=railSheet(x,z,zoom),[u,v]=here;
+ const all=zoom===2,detail=zoom===1;
+ const width=(s,size)=>{
+  c.font='600 '+size+'px '+font;
+  return c.measureText(s).width
+ };
+ text('東京駅・大手町駅',30,47,34,paper,'left');
+ text(all?'地下全体図':detail?'現在地周辺':'地下連絡通路',330,48,23,muted,'left');
+ c.save();c.setLineDash([8,5]);line(gold,4,[490,48],[524,48]);c.restore();
+ text('推定',535,48,21,gold,'left');
+ const dx=-Math.sin(gridBearing),dy=-Math.cos(gridBearing);
+ line(water,3,[652-16*dx,47-16*dy],[652+19*dx,47+19*dy]);
+ line(water,3,[652+8*dx+8*dy,47+8*dy-8*dx],[652+19*dx,47+19*dy],[652+8*dx-8*dy,47+8*dy+8*dx]);
+ text('北',695,47,23,water);
+ line('#406170',2,[30,92],[720,92]);
+ c.save();c.beginPath();c.rect(0,98,750,762);c.clip();
+ c.beginPath();
+ for(const loop of railLoops){
+  c.moveTo(...xy(loop[0]));
+  for(let i=1;i<loop.length;i++)c.lineTo(...xy(loop[i]));
+  c.closePath()
+ }
+ c.fillStyle='#385665';c.fill('evenodd');c.strokeStyle='#638796';c.lineWidth=1.6;c.stroke();
+ c.save();c.clip('evenodd');
+ const avoid=[];
+ for(const path of railPaths){
+  const points=path.map(xy);
+  line(water,detail?8:all?4:6,...points);
+  // Sample long straight segments too. Text must not mask a junction
+  // just because the next vertex is off screen.
+  for(let i=1;i<points.length;i++){
+   const [a,b]=points[i-1],[p,q]=points[i];
+   const count=Math.ceil(Math.hypot(p-a,q-b)/8);
+   for(let j=0;j<count;j++)avoid.push([a+(p-a)*j/count,b+(q-b)*j/count])
+  }
+ }
+ // Mark the estimated joins at the tower and between C11 and I09.
+ // Both rectangles are clipped to the actual floor outline.
+ c.beginPath();
+ for(const [x0,z0,w,h] of [[-4,-501,10,100],[-220,-380,13,10]]){
+  const [l,t]=xy([x0,z0]);
+  c.rect(l,t,w*scale,h*scale)
+ }
+ c.clip();c.fillStyle='#584d3b';c.fillRect(0,98,750,762);
+ c.setLineDash([11,7]);
+ for(const path of railPaths)line(gold,detail?8:all?4:6,...path.map(xy));
+ c.restore();
+ // At the smaller scales the doorway overlaps the adjacent I09 fare line.
+ const cafe=[-210.34,-353.4,'ドトール 都営大手町店（推定）','',gold,'e'];
+ const pins=(detail?[...stops,cafe]:stops).map(([a,b,name,gate,color,dir,col,row])=>({
+  at:xy([a,b]),name,gate,col,row,shop:name===cafe[2],color:color||gold,dir,d:Math.hypot(a-x,b-z)
+ })).filter(({at:[a,b]})=>a>9&&a<741&&b>109&&b<849).sort((a,b)=>a.shop-b.shop||a.d-b.d);
+ const busy=[[u,v,all?25:35,all?31:38],...pins.map(({at})=>[...at,13,13])];
+ // In the close view the entire fare line, including its rotation,
+ // is visible. Reserve the endpoints as well as the centre.
+ if(detail)for(const [a,b,yaw,w,code,gate] of railGates){
+  const [, ,color]=gateLabel(code,gate),[i,j]=xy([a,b]);
+  const dx=Math.cos(yaw)*w*scale/2,dy=-Math.sin(yaw)*w*scale/2;
+  busy.push([i,j,Math.abs(dx)+6,Math.abs(dy)+6]);
+  for(const [col,r] of [[ink,10],[color,6]])line(col,r,[i-dx,j-dy],[i+dx,j+dy])
+ }
+ const labels=[];
+ for(const {at:[a,b],name,gate,dir,color,col,row,shop} of pins){
+  const size=shop?21:all?22:24,sub=all?20:23;
+  const w=Math.max(width(name,size),width(gate,sub))/2+8,h=gate?33:19;
+  // Try a short leader on the preferred side first. Reserve the entire
+  // block in one step so a gate can never be separated from its line.
+  const order=new Set([dir,'n','s','e','w']);
+  place:for(const gap of [0,24,45,76,108,142,180])
+  for(const side of gap?order:all?[dir]:[])
+  for(const shift of shop?[0,72,-72]:!gap||side==='e'||side==='w'?[0]:[0,-72,72]){
+   const sx=side==='e'?1:side==='w'?-1:0,sy=side==='s'?1:side==='n'?-1:0;
+   const i=!gap?col:sx?a+sx*(w+gap):Math.max(w+14,Math.min(736-w,a+shift));
+   const j=!gap?row:sy?b+sy*(h+gap):Math.max(h+109,Math.min(849-h,b+shift));
+   if(i-w<13||i+w>737||j-h<107||j+h>851)continue;
+   if(busy.some(([p,q,r,t])=>Math.abs(i-p)<w+r+4&&Math.abs(j-q)<h+t+4))continue;
+   if(avoid.some(([p,q])=>Math.abs(i-p)<w+6&&Math.abs(j-q)<h+6))continue;
+   busy.push([i,j,w,h]);
+   line('#8daeba',2,[a,b],[i-sx*w,j-sy*h]);
+   labels.push([name,i,gate?j-14:j,size,color]);
+   if(gate)labels.push([gate,i,j+14,sub,paper]);
+   break place
+  }
+ }
+ for(const {at,color,shop} of pins){
+  dot(...at,ink,shop?8:11);dot(...at,color,shop?5.5:8);
+  if(!shop)dot(...at,ink,3.5)
+ }
+ // Off-screen wayfinding for the long north-south links. These
+ // directions run alongside the passage and never mark extra exits.
+ if(!all){
+  const tokyo=x>80&&z> -350&&z< -155,marunouchi=z< -403&&z> -539&&Math.abs(x)<45;
+  const mita=x< -195&&z> -378;
+  if(tokyo||marunouchi||mita){
+   const ends=mita?[[-213,-392,'千代田線 大手町駅'],[-209,-122,'二重橋前駅']]:tokyo?[[195,-377,'東西線　東改札'],[131,-125,'東京駅']]:
+    [[5,-551.6,'丸ノ内線'],[-67,-382,'東西線　西改札']];
+   for(const [a,b,title] of ends){
+    const [,y]=xy([a,b]);
+    if(y>109&&y<849)continue;
+    const top=y<=109,j=top?137:823,label=(top?'↑　':'↓　')+title+'方面';
+    const w=width(label,21)/2+8;
+    for(const i of [726-w,24+w]){
+     if(busy.some(([p,q,r,t])=>Math.abs(i-p)<w+r+5&&Math.abs(j-q)<20+t))continue;
+     if(avoid.some(([p,q])=>Math.abs(i-p)<w+6&&Math.abs(j-q)<20))continue;
+     labels.push([label,i,j,21,muted]);
+     break
+    }
+   }
+  }
+ }
+ for(const label of labels)text(...label);
+ marker(u,v,localYaw,all?.8:1);
+ c.restore();
+ line('#406170',2,[30,866],[720,866]);
+ dot(40,909,'#00ba91',8);text('現在地',60,909,22,water,'left');
+ const name=railName(x,z);
+ text(name,150,909,Math.min(24,400*24/Math.max(1,width(name,24))),paper,'left');
+ const metres=[100,50,25,10,5].find(m=>m*scale<=124)??5;
+ const end=716,start=end-metres*scale;
+ line(muted,2.5,[start,915],[start,924],[end,924],[end,915]);
+ text('約 '+metres+' m',(end+start)/2,899,20,muted)
+}

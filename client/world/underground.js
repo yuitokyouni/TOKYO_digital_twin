@@ -234,7 +234,7 @@ export function concourse(scene,block){
   horizontal(-5.26,.016,z+.875,15.48,.318,white,dots,48,1);
   horizontal(2.48,.021,z+.875,.62,.62,white,dots,2,2)
  }
- buildingLink({box,panel,beam,quad,block,horizontal,inked,direction,hang,paving,light,dots,tactile,wall});
+ buildingLink({scene,box,panel,beam,quad,block,horizontal,inked,direction,hang,paving,light,dots,tactile,wall});
  const c10=(g,t,x,y,size)=>{
   g.beginPath();g.fillStyle='white';g.strokeStyle='#00a77b';g.lineWidth=size*.14;
   g.arc(x,y,size*.47,0,PI*2);g.fill();g.stroke();

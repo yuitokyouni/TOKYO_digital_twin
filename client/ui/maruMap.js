@@ -2,7 +2,7 @@
 // moves the walker. The crosshair shows only the vertical projection.
 import {maruFrame,outline} from '../sim/maruFrame.js';
 import {maruRooms} from '../world/marucube.js';
-import {rise,turn,rear,upper,beams,lower,sideSteps,food,maruLinks,naka} from '../sim/maruLinks.js';
+import {rise,turn,rear,upper,beams,lower,sideSteps,food,maruLinks,naka,second} from '../sim/maruLinks.js';
 const ink='#122732',paper='#f5f5ed',muted='#adc8cd',mint='#86e1cc',gold='#ffd07b';
 const font='"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif';
 const P=({x,z})=>[375-(z-56)*6.25,460+(x+50)*6.25];
@@ -75,19 +75,22 @@ export function maruMap(canvas,pose,level=pose.level){
  }
  text('丸の内仲通り',377,144,24,muted);
  text('大名小路　·　東京駅側',375,773,24,muted);
- if(b1||level==='maru'){
-  const ends=[0,naka.length].map(t=>P({x:naka.x,z:naka.z+t}));
+ if(b1||level==='maru')for(const w of [naka,second]){
+  const ends=[0,w.length].map(t=>P({x:w.x,z:w.z+w.sign*t}));
   // Draw at true width. Projecting a strip corner outside the narrow
   // flight would extrapolate the compressed passage into the street.
-  if(b1)path([[-1,0],[1,0],[1,naka.length],[-1,naka.length]].map(([s,t])=>
-   P({x:naka.x+s*naka.half,z:naka.z+t})),null,0,'#405d69');
-  path(ends,ink,19);path(ends,gold,11);
+  if(b1)path([[-1,0],[1,0],[1,w.length],[-1,w.length]].map(([s,t])=>
+   P({x:w.x+s*w.half,z:w.z+w.sign*t})),null,0,'#405d69');
+  path(ends,ink,19);path(ends,mint,11);
   for(const p of ends)dot(p,paper,6);
-  if(!b1)call(ends[0],353,182,'← 丸チカ B1',gold)
+  if(!b1){
+   if(w===naka)call(ends[0],353,182,'← 丸チカ B1');
+   else call(ends[0],31,306,'B1')
+  }
  }
  if(b1){
   const mark=id=>{const q=maruLinks(level).find(p=>p.joint===id);return loc(q.x,q.z)};
-  call(mark('westB1'),367,184,'仲通りへ',gold);
+  call(mark('westB1'),367,184,'仲通りへ');
   call(mark('lift'),94,258,'EV  1F',gold);
   call(mark('southB1'),44,452,'2nd側へ');
   call(mark('beams'),327,309,'階段　1F  ビームス横');

@@ -2,17 +2,13 @@
 // Club. Keep the rear building and the PLATEAU roof. Fit the street elevations
 // and portico in local metres, using the middle of the recessed south wall.
 import {surface,facadeTools} from './marunouchi.js';
+import {mutb} from './mutb.js';
+import {buildings} from '../data/tokyo.js';
 import {frontage} from './frontage.js';
 const {sin,cos,PI}=Math,H=PI*.5;
 const white=0xffffff,limestone=0xddd7cd,light=0xefe9db,shade=0x9c9589,
   buff=0xc58d60,black=0x252323,gold=0xc99451;
 export const clubId='bldg_f3aeec04-0e48-41fa-a01e-ff6613d29879';
-export function rearPodium(b){
- // The main hall occupies the south spur. Its east elevation returns
- // farther north than the west, as in the measured roof edge at 26.46 m.
- const p=b.p;
- return {...b,name:'',p:[p[0],p[1],p[2],[-6.89,-215.30],[-52.2,-216.24],p[11]]}
-}
 function surfaces(){
  const brick=surface('club-honey-tiles',512,512,(g,w,h,r,R)=>{
   r(0,0,w,h,'#a67857');
@@ -103,6 +99,7 @@ function surfaces(){
 }
 
 export function industrialClub(scene,block){
+ mutb(scene,block,buildings.find(b=>b.id===clubId));
  const kit=facadeTools(scene,block,'日本工業倶楽部会館',-28.965,-197.88,-.021);
  const {box,beam,quad,panel,solid,finish}=kit;
  const {opal,lathe}=frontage(kit,surface);

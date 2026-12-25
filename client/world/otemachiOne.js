@@ -7,9 +7,12 @@
 // https://www.mitsuifudosan.co.jp/corporate/news/2022/1025_01/  garden plan
 // https://visit-chiyoda.tokyo/app/spot/detail/942  garden and glazing
 // https://skyskysky.net/construction/202009-2.html  street direction check
+// https://otemachi-one.com/up_docs/240131_01.pdf   south frontage and site plan
+// https://visit-chiyoda.tokyo/app/spot/detail/65   glass wall behind the stele
 // Window bays, materials, planting and furniture are visual estimates.
 // Doors and courtyards are modelled from outside. No additional walk interiors.
 import {facadeTools,surface} from './marunouchi.js';
+import {parkEastEntrance} from './parkSigns.js';
 import {hotoria} from './hotoria.js';
 import {frontage} from './frontage.js';
 import {leaves,shadows} from './museumGarden.js';
@@ -140,6 +143,51 @@ function cladding(kind){
   }
   r(0,h-12,w,12,'#1e2427')
  },kind==='travertine')
+}
+// A single reflection across the full height of the glass link. Its actual
+// glazing bars, spandrels and reveals are separate meshes in the court.
+function courtGlass(){
+ return surface('one-court-glass',512,1024,(g,w,h,r,R)=>{
+  const sky=g.createLinearGradient(0,0,0,h);
+  for(const [v,color] of [[0,'#44616c'],[.32,'#739496'],[.66,'#476664'],[.84,'#879d9c'],[1,'#253b34']])sky.addColorStop(v,color);
+  r(0,0,w,h,sky);
+  // Receding reflection of the pale stone facade on the west side.
+  for(let j=0;j<8;j++){
+   const y=46+j*124;
+   g.beginPath();g.moveTo(0,y-63);g.lineTo(194,y+29);
+   g.lineTo(194,y+49);g.lineTo(0,y-24);g.fillStyle='#e1e6d838';g.fill()
+  }
+  for(let i=0;i<6;i++){
+   const x=38*i;
+   r(x,0,29,h,'#10262b50');r(x+31,0,2,h,'#e6eeeb47')
+  }
+  // Light curtains behind selected middle-storey panes.
+  for(const [x,y,a,b] of [[5,273,117,216],[201,273,177,216],[67,514,118,213],[322,514,176,213]]){
+   for(let k=0;k<a;k+=4){
+    const t=round(165+47*R());
+    r(x+k,y,4,b-4*R(),'rgba('+t+','+(t+7)+','+(t+1)+',.53)');
+    r(x+k,y,1,b-5,'#2537314f')
+   }
+  }
+  for(let i=0;i<8;i++)for(let j=0;j<12;j++){
+   const x=i*w/8,y=j*h/12;
+   r(x,y,w/8,h/12,R()>.5?'#b6d8d911':'#03202015');
+   r(x,y,w/8,6,'#0a161d4d');r(x+2,y,1.5,h/12,'#ebfffa4a')
+  }
+  // Break up the lower reflection with the silhouettes of the grove.
+  for(const [cx,cy] of [[24,918],[122,951],[205,904],[374,971],[478,928]]){
+   for(let j=0;j<16;j++){
+    const x=cx+94*(R()-.5),y=cy+80*(R()-.5);
+    g.strokeStyle='#192f2b6b';g.lineWidth=1.4;
+    g.beginPath();g.moveTo(cx,h);g.quadraticCurveTo(cx,cy+64,x,y);g.stroke();
+    for(let k=0;k<70;k++){
+     const a=2*PI*R(),t=R();
+     g.fillStyle=R()>.28?'#15342e66':'#78906255';
+     g.beginPath();g.ellipse(x+19*t*cos(a),y+32*t*sin(a),1+2*R(),2+4*R(),a,0,2*PI);g.fill()
+    }
+   }
+  }
+ })
 }
 const signs=['大手町パークビルディング','OTEMACHI PARK BUILDING','Le Poulet Brasserie Ukai','Otemachi One Tower','三井物産ビル','OTEMACHI ONE','大手町三井ホール','Otemachi One Garden'];
 function lettering(){
@@ -298,38 +346,9 @@ export function parkBuilding(scene,block,b){
    box(u[0],h*.5,(u[1]+v[1])/2,.201,h,length+.24,ivory,stone,5.72,5.1)
   }
  }
- // Hibiya-dori entrance. The stacked, shallow stone lintels and a dark,
- // perforated frieze extend across the lobby rather than individual shops.
+ // Hibiya-dori entrance at the northern end of the east frontage.
  const w=ring[5][1]-ring[4][1],east=side(ring[5][0],(ring[4][1]+ring[5][1])/2,1);
- ribbon(east,w);
- east.wall(w,10.19,bronze,4.29,1.84);
- const span=w-1.14;
- for(let i=0;i<=6;i++){
-  const u=span*(i/6-.5);
-  east.column(u,10.45,1.127,.96,ivory,.191);
-  east.rect(u,(h+10.025)*.5,.154,.766,h-10.025,.784,0xece6db,stone,6,4.93);
-  east.rect(u,5.81,.703,.206,2.48,.074,white,opal);
-  east.rect(u,3.926,.705,.728,.32,.14,bronze)
- }
- for(const k of [-1,1]){
-  const u=k*span*2.49/6;
-  east.rect(u,5,.028,span/6-1,10.08,.591,0xe5e0d5,stone,6.2,5);
-  east.print(u,4.97,.337,5.72,6.89,0x8f7663,cladding('screen'));
-  east.label(u,3.87,.356,5.33,.503,1)
- }
- east.rect(0,8.442,.411,w,.35,.924,bronze);
- east.rect(0,9.134,.497,w,1.275,.895,ivory,stone,6.8,5.1);
- east.rect(0,9.853,.432,w,.162,1.25,0xf4f1e9);
- east.rect(0,7.534,.552,span*2/3,1.746,.512,0xb1a796,cladding('screen'),5.7,2.44);
- east.rect(0,6.469,.439,w,.308,1.062,0xd2c7b5,stone,6.5,5);
- east.rect(0,5.743,.514,w,1.253,.845,ivory,stone,6.3,5.18);
- east.rect(0,5.089,.558,w,.196,1.258,0xf3f0e9);
- east.canopy(0,4.788,span*.705,3.744,0xbdb5a6,.32);
- for(const i of [-1.5,-.5,.5,1.5]){
-  const u=i*span/6;
-  east.door(u,5.49,3.524,.193,bronze)
- }
- east.label(0,4.249,.753,8.098,.654,0);
+ parkEastEntrance(kit,east,w,h,cladding('clerestory'));
  // West terrace, overlooking Hotoria plaza.
  const d=ring[10][1]-ring[11][1],west=side(ring[10][0],(ring[10][1]+ring[11][1])/2,-1);
  ribbon(west,d);west.wall(d,10.43,0x342b20,4.541,1.72);
@@ -496,10 +515,36 @@ export function otemachiOne(scene,block,b){
  }
  roof(oneL,oneR,ring[8][1],ring[9][1],200,true);
  for(let i of [oneN,oneS])box((left+right)/2,191.49,i+(i<0?1.8:-1.83),right-left,.224,3.71,silver);
+ // On the south face the stone courses stand proud of continuous, dark
+ // window strips. Keep the original column axes and the Mitsui entry clear.
+ function mitsuiSouth(f,w){
+  const bays=round(w/8.45),pitch=(w-.62)/bays;
+  f.print(0,2.807,-.089,w,5.614,0xb9c1b9,cladding('lobby'),6);
+  f.print(0,(base+5.61)/2,-.1,w,base-5.61,0x7a8885,cladding('clerestory'),5,2);
+  f.mullions(0,base/2,.012,w,base,bays*4,0x303c3d,.089);
+  for(let i=0;i<=bays;i++){
+   const u=pitch*(i-bays/2),start=abs(u-4.01)<12.8?5.632:0;
+   f.rect(u,(base+start)/2,.073,.59,base-start,.54,0xe2e0d8);
+   if(!start)f.stop(u,.073,.59,.54);
+   if(i===0||i===bays){
+    const edge=u+(i?-1:1)*pitch*.27;
+    f.rect(edge,(base+5.6)/2,.082,pitch*.52,base-5.6,.49,0xeceae3);
+    f.rect(edge,(base+5.6)/2,.335,.027,base-5.6,.019,0x867f73)
+   }
+  }
+  for(const [y,h] of [[6.44,1.53],[12.32,1.95],[18.17,1.84],[24.13,1.93],[28.8,1.15]]){
+   f.rect(0,y-h/2-.075,.118,w,.157,.63,0x333a39);
+   f.rect(0,y,.248,w,h,.875,0xf4f2eb,stone,9.5,h*8);
+   f.rect(0,y+h/2,.268,w,.09,.939,0xf4f4ee)
+  }
+  f.rect(0,.187,.029,w,.34,.27,basalt)
+ }
  // Lower, squarer Mitsui building. The garden sees deep white bands at
  // the third-floor hall, and finer horizontal sunshades on the floors above.
  for(const [q,[f,w]] of sides(mitsuiL,mitsuiR,mitsuiN,mitsuiS).entries()){
-  office(f,w,152.4,false,q);podium(f,w,true,q===0?[4.01,25.6]:q===2?[-9,19.5]:null);
+  office(f,w,152.4,false,q);
+  if(q===0)mitsuiSouth(f,w);
+  else podium(f,w,true,q===2?[-9,19.5]:null);
   if(q===3){
    f.canopy(0,6.117,w+.134,2.873,0xb4afa3,.412);
    for(let i=-3;i<=3;i++){
@@ -528,12 +573,32 @@ export function otemachiOne(scene,block,b){
  const linkN=ring[1][1],linkS=ring[16][1],gap=oneL-mitsuiR,cx=(oneL+mitsuiR)*.5;
  box(cx,base-.41,(linkN+linkS)/2,gap,.71,linkS-linkN,silver);
  for(let i=0;i<=9;i++)box(mitsuiR+i*gap/9,base-.048,(linkN+linkS)*.5,.163,.11,linkS-linkN,basalt);
- for(const [q,z] of [[0,linkS],[2,linkN]]){
-  const f=side(cx,z,q);
-  f.wall(gap,base-.241,0x535d5d,5.917,1.63);
-  for(let i=0;i<5;i++)f.rect(0,5.823+i*5.692,.186,gap,.19,.556,0x8c999f);
-  portico(f,0,gap,5.43,5)
+ const north=side(cx,linkN,2);
+ north.wall(gap,base-.241,0x535d5d,5.917,1.63);
+ for(let i=0;i<5;i++)north.rect(0,5.823+i*5.692,.186,gap,.19,.556,0x8c999f);
+ portico(north,0,gap,5.43,5);
+ // Continuous curtain wall behind 将門塚. The sheltered entrance is on
+ // the opposite face. Carry the same glazing into the tower's west return.
+ const court=side(cx,linkS,0),frame=0x223234;
+ court.print(0,base/2,-.062,gap,base,white,courtGlass());
+ court.mullions(0,base/2,.026,gap,base,8,frame,.11);
+ for(let i=0;i<=8;i++){
+  const u=(gap-.114)*(i/8-.5);
+  court.rect(u,base/2,.138,i%2?.047:.101,base,.111,i%2?0x455454:0xc7cecd)
  }
+ for(let j=1;j<12;j++){
+  const y=base*j/12;
+  court.rect(0,y,.042,gap,.104,.168,frame);
+  court.rect(0,y+.009,.14,gap,.046,.052,silver)
+ }
+ for(const y of [base/4,base*.75]){
+  court.rect(0,y,.09,gap,.93,.325,0x283434);
+  court.rect(0,y,.23,gap,.768,.37,0xe4e6e1);
+  for(let i=-1;i<=1;i++)court.rect(i*gap/4,y,.424,.023,.774,.021,0x404949)
+ }
+ court.rect(0,.156,.07,gap,.325,.303,basalt);
+ const end=ring[9][1],depth=end-linkS;
+ side(oneL,(linkS+end)/2,3).print(0,base/2,-.062,depth,base,0x849896,courtGlass());
  side(mitsuiR,(mitsuiS+linkS)/2,3).wall(linkS-mitsuiS,base,basalt,5.89);
  // West garden. A constrained, tapered site, with two groups of shade
  // trees to the northwest, a central lawn, and a path to the south entrance.

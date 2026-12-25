@@ -12,11 +12,15 @@ import {b5,streetLinks,passageLinks} from '../client/sim/links.js';
 import {roomLimit} from '../client/sim/access.js';
 import {grid,paths,samples,mapPosition} from '../client/sim/undergroundAtlas.js';
 import {sheet} from '../client/ui/parkMap.js';
+import {kitteRooms} from '../client/world/kitteFloors.js';
+import {shinmaruRooms} from '../client/world/shinmaruRooms.js';
+import {stationRooms} from '../client/world/stationRooms.js';
+import './hibiya.mjs';
 
 const check=(a,b,tol=.00001)=>assert(Math.hypot(a[0]-b[0],a[1]-b[1])<tol,JSON.stringify({a,b}));
 const B='brickWay',M='niju3',T='tokyoB1',F='forumB1',K='keiyoGate';
 const floor={[B]:district.contains,[M]:(x,z)=>!roomLimit(true,x,z,0),
- [T]:tokyoRooms.tokyoB1.contains,[F]:keiyoRooms.forumB1.contains};
+ [T]:tokyoRooms.tokyoB1.contains,[F]:keiyoRooms.forumB1.contains,kitteB1:kitteRooms.kitteB1.contains,shinmaruB1:shinmaruRooms.shinmaruB1.contains,stationNorthB1:stationRooms.stationNorthB1.contains};
 let count=0;
 for(const path of paths){
  const [id]=path;
@@ -59,6 +63,19 @@ for(const e of metroExits)check(grid(e.id,8,e.id==='niju3'?-47.9:47.9),[e.x,e.z]
 const [gateX,gateZ]=grid(K,jr.gate,0),[forkX,forkZ]=grid(B,art.x,0),[hallX]=grid(K,jr.axis,0);
 assert(gateX>hallX&&hallX>forkX&&gateZ===forkZ);
 assert(at(F,link(F,K))[1]>gateZ&&at(K,link(K,'tokia7'))[1]<gateZ);
+// New rooms: tie the public doors and orientation to the same street frame.
+for(const [a,x,z,b,u,v,tol] of [
+ ['kitteB1',4.3,11.6,'tokyoSouth',9.6,42,.001],
+ ['shinmaruB1',-23,.543,M,176.66,-294.4,.001],
+ ['shinmaruB1',-10.05,-88,'stationNorthB1',-10.05,-88,.001],
+ ['stationNorthB1',39.2,-10.1,T,7,-25.4,.001],
+ ['stationNorth',9.22,0,'stationConcourse',148.3,-116.88,.001],
+ ['stationCentral',9.4,0,'stationConcourse',148.3,-36.26,.001],
+ ['stationConcourse',149.5,60.38,'jrSouth',5.5,-38.5,.001]
+])check(grid(a,x,z),grid(b,u,v),tol);
+for(const [id,x,z,key] of [['stationNorth',-10.62,0,'stationNorthDoor'],['stationCentral',-8.75,0,'stationCentralDoor']]){
+ const p=street(key);check(grid(id,x,z),[p.x,p.z])
+}
 const door=toSouth('tokyoSouth',{x:-art.half,z:art.door});
 assert(door.x===-18&&door.z===-28);
 assert(district.contains(door.x,door.z,.28));
@@ -78,7 +95,7 @@ for(let z=-130;z< -4;z+=.25){
  const [x1,y1]=grid(B,art.x,z-.1),[x2,y2]=grid(B,art.x,z+.1);
  assert(Math.abs(yaw-Math.atan2(x1-x2,y2-y1))<.1)
 }
-for(let z=-399;z<352;z+=.2){
+for(let z=-399;z<449.9;z+=.2){
  const here=sheet(M,0,z,0).here;
  check(here,sheet(M,0,z+.2,0).here,2.3)
 }

@@ -21,11 +21,37 @@ globalThis.document={createElement:()=>{
  return c
 }};
 const plan=createCanvas(750,950);
-indoorMap(plan,{metro:true},{x:0,z:-288},Math.PI/2);
+const room={id:'niju3',metro:true};
+indoorMap(plan,room,{x:0,z:-288},Math.PI/2);
 writeFileSync(join(out,'route-map.jpg'),plan.toBuffer('image/jpeg',93));
 const W=1024,H=576,pi=Math.PI;
-const views=[...['niju7','gyoko','otemachiMita','hibiyaMita','yurakuchoY'].map(id=>[id,...undergroundViews[id].slice(1)]),
- ['otemachiTurn',0,-269,0],['oldEnd',1,38,pi],['hibiyaTurn',0,316,pi],['stationLink',220,-288,pi/2],['art',70,-288,.81],['galleryWest',16,-288,-pi/2,-.18]];
+for(const zoom of [0,1,2]){
+ indoorMap(plan,room,{x:0,z:336},-pi/2,zoom);
+ writeFileSync(join(out,'crossing-map-'+zoom+'.jpg'),plan.toBuffer('image/jpeg',93))
+}
+// Fixed poses in both v34 and the new room. Named views move with the
+// entrances and cannot on their own show a before/after comparison.
+for(const [id,x,z,yaw] of [['east',291,341.5,-pi/2],['middle',140,332,pi/2]]){
+ indoorMap(plan,room,{x,z},yaw,1);
+ writeFileSync(join(out,'y18-map-'+id+'.jpg'),plan.toBuffer('image/jpeg',93))
+}
+const crossing=[
+ ['towardsHibiya',0,327,pi],['towardsC10',0,345,0],
+ ['westFront',0,336,-pi/2],['eastFront',0,336,pi/2],
+ ['westNear',-2.25,336,-pi/2],['eastNear',2.25,336,pi/2],
+ ['acrossY18',8,336,-pi/2],['westOblique',0,331,-2.04],['eastOblique',0,331,2.04]
+];
+const named=['yurakuchoLeft','yurakuchoStairs','yurakuchoCentral','yurakuchoJR','niju7','gyoko','otemachiMita','hibiyaMita','yurakuchoY','fromY18','mitaCrossing','mitaPark','hibiyaFork','hibiyaH08','hibiyaC09'];
+const views=[...named.filter(id=>undergroundViews[id]).map(id=>[id,...undergroundViews[id].slice(1)]),
+ ...crossing,
+ ['y18Before',3,336,pi/2],['y18Side',15,332,-pi/2],['y18Office',31,332,pi/2+.2],
+ ['y18Elevator',78,337,pi],['y18Up',207,340,-pi/2,.13],['y18Down',192,340,pi/2,-.16],
+ ['y18Near',287,341.5,-pi/2],['y18Left',293,347,-pi/2],['y18Return',277,347,pi/2],['y18Angle',291,347,-.91],
+ ['parkMita',0,380,-pi/2],['towardsH08',0,450,pi/2],['H08Stair',11,462,pi,-.33],
+ ['H08',11,476,-pi/2],['H08Return',11,475,0,.20],
+ ['C09Stair',0,462,pi,-.29],['C09Underpass',0,476,pi],['C09',-3.5,518,pi],
+ ['C09Return',0,493,0,-.24],
+ ['otemachiTurn',0,-269,0],['oldEnd',1,38,pi],['fromC10',0,316,pi],['stationLink',220,-288,pi/2],['art',70,-288,.81],['galleryWest',16,-288,-pi/2,-.18]];
 for(const [build,poses] of [[concourse,views],[tokyoRooms.tokyoB1.build,[['metroToGallery',-7,-18,-pi/2],['metroTurn',-8,-6,0]]]]){
  const scene=new T.Scene(),can=createCanvas(W,H),ren=new CPU(can,540000),cam=new T.PerspectiveCamera(70,W/H,.11,660);
  build(scene,()=>{});ren.setPixelRatio(1);ren.setSize(W,H);ren.capture(scene);

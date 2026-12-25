@@ -5,7 +5,7 @@ const mime = {
   html: 'text/html', css: 'text/css', js: 'text/javascript', mjs: 'text/javascript',
   json: 'application/json', svg: 'image/svg+xml', txt: 'text/plain', webmanifest: 'application/manifest+json'
 };
-const stationBounds={brickWay:[180,50],yasudaB2:[70,10],jrSouth:[55,41],southDome:[17,12],tokyoSouth:[13,151],forumB1:[36,36],keiyoGate:[48,35],keiyoB3:[58,40],keiyoB4:[170,32],tokyoB1:[80,55],tokyoMetro:[24,134],maru:[54,55],maruF2:[54,55],maru3:[54,55],maruB2:[16,16]};
+const stationBounds={tokyoOte:[225,586],oazoB1:[11,73],oazo1:[55,60],oazo2:[55,50],oazo3:[55,50],oazo4:[55,50],stationNorthB1:[119,184],brickWay:[180,50],yasudaB2:[70,14],jrSouth:[55,41],southDome:[17,12],tokyoSouth:[13,151],forumB1:[36,36],keiyoGate:[195,35],keiyoB3:[186,40],keiyoB4:[170,32],tokyoB1:[80,55],tokyoMetro:[24,134],maru:[54,55],maruF2:[54,55],maru3:[54,55],maruB2:[16,16]};
 const corridors = [...Object.keys(stationBounds),'niju1', 'niju3','nijuPlatform'];
 const rooms = ['kitte', 'maru', 'palace', 'hoshinoya'];
 const maxBytes = 4096;
@@ -60,14 +60,26 @@ function subway({x,z},room){
  }
  if(room==='nijuPlatform')return bounded(x,-18,-8)&&bounded(z,-247,-32);
  if(!Number.isFinite(x)||!Number.isFinite(z))return false;
- if(bounded(x,0,224)&&Math.abs(z+288)<=3.2)return true;
- if(bounded(x,0,150)&&Math.abs(z-336)<=3.2)return true;
- if(!bounded(x,-19,175)||!bounded(z,-400,352))return false;
+ if(bounded(x,0,224)&&Math.abs(z+288)<=(x<9.76?3.2:6.4))return true;
+ if(bounded(x,162,168)&&bounded(z,-252,-236)||
+    bounded(x,162,179.66)&&bounded(z,-252,-244)||
+    bounded(x,173.66,179.66)&&bounded(z,-281.6,-244))return true;
+ // Same public space as hibBounds in client/sim/hibiya.js.
+ if(z>=330)return [[-3.25,3.25,330,465],[-10,10,330,342],[-7,-3.25,374,386],
+ [10,19.6,330,334],[19.6,127,330,335],[69,86,335,345],
+ [127,146,331,346],[155,195,331,346],[146,155,331,335],[146,155,338,346],
+ [195,199.64,337.3,342.7],[199.64,226,333,348],[226,284,344.5,349.5],
+ [252,261,338.5,344.5],[284,302,338.5,351],
+  [3.25,13.25,448,452],[8.75,13.25,452,480],[5,8.75,472,480],
+  [-2.25,2.25,465,489],[-6.5,3.25,489,501],[-6.5,-.5,501,526]]
+  .some(([l,r,a,b])=>bounded(x,l,r)&&bounded(z,a,b));
+ if(!bounded(x,-19,175)||z< -400)return false;
  if(Math.abs(x)<=3.25)return true;
  if(x<0)return Math.abs(z+246)<=7||Math.abs(z+43)<=7||
   (x>=-15&&x<=-11&&((z>=-246&&z<=-216)||(z>=-61&&z<=-43)));
- // Marubiru Naka-dori escalator, including the north street landing.
+ // Marubiru exterior stairs, including both street landings.
  if(Math.abs(x-141)<=1.96&&bounded(z,-245,-234.95))return true;
+ if(Math.abs(x-145.25)<=1.775&&bounded(z,-225.05,-216.55))return true;
  const u=Math.abs(z+230);
  return x<=8&&Math.abs(z)>=45.8&&Math.abs(z)<=50||
   x<=11&&Math.abs(u-5)<=2.051||x>=11&&x<=18&&u<=7.051||

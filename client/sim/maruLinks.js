@@ -1,16 +1,19 @@
 // The same runs drive the 3D meshes, height sampling, map and landings.
 import {connect} from './registration.js';
+import {streetWells,wellDrop,wellHeight} from './streetWells.js';
 const {PI}=Math,H=PI/2;
-export const step=7.55/2;
-// Naka-dori entrance. The B1 scene includes the whole run, from the
-// north street threshold down to the existing south landing at v=-234.95.
-// The passage uses a compressed frame, the escalator itself is 1:1.
-const length=9.5;
-export const naka={x:-94.2,z:76.5-length,u:141,v:-234.95-length,length,width:3.55,half:1.96,flat:1.05};
-export function onNaka(u,v){
- return Math.abs(u-naka.u)<=naka.half&&v>=naka.v-.55&&v<=naka.v+length
+export const step=wellHeight;
+// Both exterior staircases retain their full metric runs in the B1 frame.
+// The street threshold is distance zero, with .55 m clearance for turning.
+export const [naka,second]=streetWells.map(w=>({...w,half:w.width/2}));
+function onFlight(w,u,v){
+ const d=w.sign*(v-w.v);
+ return Math.abs(u-w.u)<=w.half&&d>=-.55&&d<=w.length
 }
-export const nakaRise=v=>step*Math.min(1,Math.max(0,(naka.v+length-naka.flat-v)/(length-2*naka.flat)));
+export const onNaka=(u,v)=>onFlight(naka,u,v);
+export const onSecond=(u,v)=>onFlight(second,u,v);
+export const nakaRise=v=>step-wellDrop(naka,naka.sign*(v-naka.v));
+export const secondRise=v=>step-wellDrop(second,second.sign*(v-second.v));
 export const rise={k:-9.05,a:-4.35,b:4.3,y:0};
 export const turn={k:7.45,a:-5,b:2.25,y:step,across:true};
 export const rear={k:4.85,a:21.5,b:29.5,y:0};
@@ -37,10 +40,10 @@ export const connections=[
    inside(7,-11.1,0,5,'仲通りからマルキューブへ')),
  connect('south',street('maruSouth',-80,104.5,0,2.75,'丸の内2ndへ',[-80,103.897]),
    inside(-13.05,-8.45,-H,2.75,'丸の内2ndからマルキューブへ')),
- connect('westB1',street('maruDown',naka.x,naka.z,PI,naka.width,'丸の内仲通りへ'),
-   at('maruB1',naka.u,naka.v,0,naka.width,'丸チカ B1 へ'),'outside-escalator'),
- connect('southB1',street('maruStairs',-67,108,0,3.45,'丸の内2ndへ'),
-   below(145.25,false,3.45,'丸チカ B1 へ'),'outside-stairs'),
+ connect('westB1',street('maruDown',naka.x,naka.z,PI,3.55,'丸の内仲通りへ'),
+   at('maruB1',naka.u,naka.v,0,3.55,'丸チカ B1 へ'),'outside-stairs'),
+ connect('southB1',street('maruStairs',second.x,second.z,0,3.45,'丸の内2ndへ'),
+   at('maruB1',second.u,second.v,PI,3.45,'丸チカ B1 へ'),'outside-stairs'),
  connect('lift',inside(-12.14,-.3,-H,2.38,'エレベーターで1Fへ'),below(141.5,false,2.38,'エレベーターでB1 丸チカへ'),'lift'),
  connect('beams',inside(beams.k,beams.b+.45,PI,3.4,'1F ビームス ハウス横へ'),below(149.5,true,3.4,'B1 丸チカ・B2 階段へ'),'stairs'),
  connect('lower',below(149.5,false,3.4,'B1 丸チカ・1F 階段へ'),at('maruB2',0,-7.55,0,3.4,'B2 階段ホールへ'),'stairs'),

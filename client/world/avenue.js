@@ -1,5 +1,6 @@
 import {nodes} from './layout.js';
 import * as T from '../lib/three.js';
+import {SKY_THETA,SKY_WIDTH,SKY_HEIGHT,skyPixels} from './sky.js';
 
 const PI=Math.PI, abs=Math.abs, sin=Math.sin, cos=Math.cos;
 let seed=49273;
@@ -56,23 +57,16 @@ function roadTexture(){
  })
 }
 function sky(scene){
- let data=new Float32Array(256*256);for(let i=0;i<data.length;i++)data[i]=rand();
- function vn(x,y){let i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j; a*=a*(3-2*a);b*=b*(3-2*b);const u=(i&255)+256*(j&255),v=(i&255)+256*((j+1)&255);return ((1-a)*data[u]+a*data[u+((i&255)===255?-255:1)])*(1-b)+((1-a)*data[v]+a*data[v+((i&255)===255?-255:1)])*b}
- const t=painted(2048,512,(ctx,w,h)=>{
-  let a=ctx.createImageData(w,h);
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    const el=1-y/h,v=sin(el*1.57),dx=x/w*PI*2,py=5.8/(el+.11),xx=120+cos(dx)*py,yy=120+sin(dx)*py;
-    let f=vn(xx,yy)*.53+vn(2*xx,2*yy)*.24+vn(4*xx,4*yy)*.13+vn(8*xx,8*yy)*.07+vn(17*xx,17*yy)*.03;
-    const cl=T.MathUtils.smoothstep(f,.492+el*.21,.636+el*.23),c=Math.pow(v,.62),i=4*(x+w*y);
-    a.data[i]=T.MathUtils.lerp(211-180*c,238+26*f,cl);
-    a.data[i+1]=T.MathUtils.lerp(234-111*c,247+6*f,cl);
-    a.data[i+2]=T.MathUtils.lerp(249-37*c,255,cl);a.data[i+3]=255
-  }ctx.putImageData(a,0,0)
- })
- const geo=new T.SphereGeometry(555,56,28,0,PI*2,0,PI*.525);
- const skyMesh=new T.Mesh(geo,new T.MeshBasicMaterial({map:t,side:T.BackSide,fog:false,depthWrite:false}));skyMesh.renderOrder=-2;scene.add(skyMesh);return skyMesh
+ // Preserve the original random consumption so the rest of the summer
+ // streetscape stays in its existing position.
+ const data=new Float32Array(256*256);for(let i=0;i<data.length;i++)data[i]=rand();
+ const c=makeCanvas(SKY_WIDTH,SKY_HEIGHT);skyPixels(c,data);
+ const t=canvasMap(c,4);t.wrapS=T.RepeatWrapping;
+ const geo=new T.SphereGeometry(555,96,48,0,PI*2,0,SKY_THETA);
+ const skyMesh=new T.Mesh(geo,new T.MeshBasicMaterial({map:t,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false}));
+ skyMesh.renderOrder=-2;scene.add(skyMesh);return skyMesh
 }
-export function avenue(scene,block,baked,realStreets=null){
+export function avenue(scene,block,baked,realStreets=null,obstacles=[]){
  const skyMesh=sky(scene),segments=[-180,-90,0,90,180];
  function plane(tex,x,z,w,h,y=0,lit=true){const m=new T.Mesh(new T.PlaneGeometry(w,h),lit?new T.MeshLambertMaterial({map:tex}):new T.MeshBasicMaterial({map:tex}));m.rotation.x=-PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m}
  if(!realStreets){
@@ -224,6 +218,12 @@ export function avenue(scene,block,baked,realStreets=null){
     inst(q,x,.17+h*(park ? .47 : .63),z,size*1.25,1.6*h,1,a===2?0xfffee5:c,angle+a*1.97,foliage[a],tilt,pr()*.2-.1)
    }
  }
+ // Advance the foliage seed for an omitted street slot, without
+ // moving trees or changing silhouettes on other blocks.
+ function reserveTree(bed){
+  const calls=5+6*10+3*3+(bed?3*3:0);
+  for(let i=0;i<calls;i++)pr()
+ }
  function tree(x,z,y=.146,sc=1){
   const park=y>.155,slim=pr()<.31;
   const scale=sc*(.91+pr()*.22),h=scale*(slim?9.9:8.52)*(park?1.24:1),w=scale*(slim?3.06:4.09)*(park?1.12:1);
@@ -275,7 +275,7 @@ export function avenue(scene,block,baked,realStreets=null){
    const v=[[x-w,z+d],[x-w+dx,z+d+dz],[x-w+dx,z-d+dz],[x+w+dx,z-d+dz],[x+w,z-d],[x+w,z+d]];
    const coords=[];
    for(let i=2;i<6;i++)for(let j of [0,i-1,i])coords.push(v[j][0],.009,v[j][1]);
-   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(coords,3));let obj=new T.Mesh(g,fakeDark);scene.add(obj)
+   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(coords,3));let obj=new T.Mesh(g,fakeDark);scene.add(obj);return obj
  }
  const bulbs=[];
  for(let i=0;i<2;i++)for(let j=0;j<3;j++)bulbs.push(new T.MeshBasicMaterial({color:0x354043}));
@@ -298,7 +298,7 @@ export function avenue(scene,block,baked,realStreets=null){
   sign(x+X*3.47+sin(a)*.08,7.303,z+Z*3.47+cos(a)*.08,5.92,2.036,a,boards[id])
  }
  if(realStreets){
-  realStreets(scene,{inst,block,box,pole,sign,signMat,tree,bush,shade,bench,cast,way,baked,bulbs,pavement,cyl,q,plane,painted,repeatMap,noise,rand,grassMat,limb,bark,branchMaps,foliage})
+  realStreets(scene,{inst,obstacles,block,box,pole,sign,signMat,tree,reserveTree,bush,shade,bench,cast,way,baked,bulbs,pavement,cyl,q,plane,painted,repeatMap,noise,rand,grassMat,limb,bark,branchMaps,foliage})
  }else{
  for(let x of [-135,-45,45,135])for(let z of [-135,-45,45,135,225,315,405,495]){
   if(x===135&&(z===135||z===225)||x===-135&&z>45)continue;

@@ -1,20 +1,26 @@
+import {railMap} from './railMap.js';
+import {oazoMap} from './oazoMap.js';
+import {floorFor} from '../world/oazoLayout.js';
 import {maruMap} from './maruMap.js';
 import {maruPose} from '../sim/maruFrame.js';
 import {mapPosition} from '../sim/undergroundAtlas.js';
+import {keiyoMap,keiyoLevel} from './keiyoMap.js';
 import {parkMap,parkPlan} from './parkMap.js';
+import {facilityMap,facilityPlan} from './facilityMap.js';
 // Menu-only walking diagrams. The mall silhouettes use the same floor mask
 // as the walker. The station diagram compresses long uninterrupted passages.
 const ink='#122732',paper='#f5f5ed',muted='#adc8cd',water='#86e1cc',gold='#ffd07b',floor='#365360';
 const font='"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif';
 export function hasPlan(room){
- return !!room&&(parkPlan(room.id)||['maru','maruF2','maru3','maruB2'].includes(room.id))
+ return !!room&&(room.id==='tokyoOte'||Object.hasOwn(floorFor,room.id)||facilityPlan(room.id)||parkPlan(room.id)||['maru','maruF2','maru3','maruB2'].includes(room.id))
 }
 export function indoorMap(canvas,room,{x,z},yaw,zoom=0){
- if(!parkPlan(room.id)){
+ if(facilityPlan(room.id))return facilityMap(canvas.getContext('2d'),room,{x,z},yaw);
+ if(room.id!=='tokyoOte'&&!parkPlan(room.id)){
   const pose=maruPose(room.id,{x,z},yaw,room.level?.floor?.(x,z)??0);
   if(pose)return maruMap(canvas,pose)
  }
- const c=canvas.getContext('2d');
+ const c=canvas.getContext('2d'),localYaw=yaw;
  yaw=mapPosition(room,{x,z},yaw)?.yaw??yaw;
  c.setTransform(canvas.width/750,0,0,canvas.height/950,0,0);
  c.fillStyle=ink;c.fillRect(0,0,750,950);c.lineCap='round';c.lineJoin='round';
@@ -29,11 +35,16 @@ export function indoorMap(canvas,room,{x,z},yaw,zoom=0){
  function dot(u,v,color,r=10){
   c.beginPath();c.arc(u,v,r,0,2*Math.PI);c.fillStyle=color;c.fill()
  }
- function marker(u,v){
-  c.save();c.translate(u,v);c.rotate(yaw);
+ function marker(u,v,angle=yaw,scale=1){
+  c.save();c.translate(u,v);c.rotate(angle);c.scale(scale,scale);
   c.beginPath();c.moveTo(0,-34);c.lineTo(18,16);c.lineTo(0,9);c.lineTo(-18,16);c.closePath();
   c.lineWidth=9;c.strokeStyle=ink;c.stroke();c.lineWidth=5;c.strokeStyle=paper;c.stroke();
   c.fillStyle='#00ba91';c.fill();c.restore()
  }
- if(parkPlan(room.id))return parkMap(c,room.id,x,z,zoom,{line,text,dot,marker,water,ink,gold,paper,muted});
+ const paint={line,text,dot,marker,water,ink,gold,paper,muted,localYaw,font};
+ if(room.id==='tokyoOte')return railMap(c,x,z,zoom,paint);
+ if(Object.hasOwn(floorFor,room.id))return oazoMap(c,room.id,x,z,localYaw,paint);
+ const level=keiyoLevel[room.id];
+ if(level&&zoom!==2)return keiyoMap(c,level,x,z,localYaw,zoom,paint);
+ if(parkPlan(room.id))return parkMap(c,room.id,x,z,zoom,paint);
 }

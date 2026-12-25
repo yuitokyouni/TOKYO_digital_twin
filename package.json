@@ -5,7 +5,8 @@
   "scripts": {
     "build": "bash scripts/build.sh",
     "validate": "node scripts/validate-artifact.mjs",
-    "test": "node tests/layout.mjs && node tests/plateau.mjs && node tests/survey.mjs && node tests/register.mjs && node tests/landings.mjs && node tests/view.mjs && node tests/underground.mjs && node tests/signs.mjs && node tests/catalogue.mjs && node scripts/audit/scan.mjs --check && node scripts/audit/storefronts.mjs check && node --experimental-sqlite tests/worker.mjs",
+    "test": "node tests/layout.mjs && node tests/plateau.mjs && node tests/survey.mjs && node tests/register.mjs && node tests/landings.mjs && node tests/coordinates.mjs && node tests/network-fit.mjs && node tests/underground-reconstruct.mjs && node tests/continuity.mjs && node --expose-gc scripts/audit/north-walk.mjs && node tests/view.mjs && node tests/groundWells.mjs && node tests/oteC10.mjs && node tests/keiyo.mjs && node tests/keiyoMap.mjs && node tests/kitteFloors.mjs && node tests/shinmaru.mjs && node tests/oazo.mjs && node tests/kitteShops.mjs && node tests/maruzen.mjs && node tests/parkCafe.mjs && node tests/parkDining.mjs && node tests/yasudaFoodHall.mjs && node tests/oazoExterior.mjs && node tests/underground.mjs && node tests/rail.mjs && node tests/signs.mjs && node tests/catalogue.mjs && node scripts/audit/scan.mjs --check && node scripts/audit/storefronts.mjs check && node --experimental-sqlite tests/worker.mjs",
+    "plateau:check": "node scripts/plateau/check-extract.mjs",
     "storefronts": "node scripts/audit/storefronts.mjs",
     "dev": "node --experimental-sqlite scripts/dev.mjs"
   }

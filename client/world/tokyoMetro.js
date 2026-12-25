@@ -15,12 +15,13 @@ const level=s=>-12+4.5*s;
 const southAxis=33.75, southHalf=2.45;
 const inside=(x,z)=>x>=-41&&x<=53&&abs(z)<=3.4||
   abs(x)<=12&&z>=-26&&z<=16||x>=28&&x<=53&&abs(z)<=9||
-  abs(x-southAxis)<=southHalf&&z>=9&&z<=15.6;
+  abs(x-southAxis)<=southHalf&&z>=9&&z<=15.6||abs(x-7)<2.3&&z>=-30&&z<=-26;
 export const tokyoRooms={
  tokyoB1:{label:'東京駅　丸の内地下中央口',start:[30,0,H],build:concourse,
   contains:(x,z,r=0)=>S.every(i=>S.every(j=>inside(x+i*r,z+j*r))),
   floor:(x,z)=>abs(x)<1.8&&abs(z+12)<5.2?-Math.max(0,abs(z+12)-3.7)*.5:0,
-  links:[{x:-11.45,z:-18,yaw:-H,width:5.6,to:'niju7',arrive:[220.4,-288,-H],label:'行幸地下通路・大手町へ'},
+  links:[{x:7,z:-25.4,yaw:0,width:4.6,to:'stationNorthB1',arrive:[39.2,-13,0],label:'丸の内地下北口・新丸ビルへ'},
+   {x:-11.45,z:-18,yaw:-H,width:5.6,to:'niju7',arrive:[220.4,-288,-H],label:'行幸地下通路・大手町へ'},
    {x:-40,z:0,yaw:-H,width:5,to:'maruB1',arrive:[154,-232.3,PI],label:'丸ビル B1へ'},
    {x:southAxis,z:14.5,yaw:PI,width:4.1,to:'tokyoSouth',arrive:[0,3,PI],label:'丸の内地下南口・京葉線へ'},
    ...S.map(s=>({x:0,z:level(s),yaw:s<0?0:PI,width:3.2,to:'tokyoMetro',
@@ -348,7 +349,18 @@ function concourse(scene,block){
   for(let i=0;i<2;i++)poster(s*11.911,6.1+i*3.6,-s*H,1-i);
  }
  wing(0,-12,3.6,7.4);wing(0,-23.6,3.6,4.8);wing(0,6.4,3.6,19.2);
- flank(0,16,24,PI);flank(0,-26,24,0);
+ flank(0,16,24,PI);
+ // The Metro's northern concourse continues past the central mezzanine
+ // towards M9 and M11–14; do not cap this with a false wall.
+ flank(-3.65,-26,16.7,0);flank(10.65,-26,2.7,0);
+ wing(7,-34.25,4.6,16.5);
+ flank(4.7,-34.25,16.5,H);flank(9.3,-34.25,16.5,-H);
+ flank(7,-42.5,4.6,0);
+ for(let z=-30;z>=-40;z-=5)strip(7,z,2.4,.18);
+ tactile(7,-25.5,.31,9);
+ strip(7,-28.1,2.4,.18);
+ hang(7,-24.4,0,4.8,.64,sign('M9–14 新丸ビル・丸の内北口','Shin-Marunouchi Bldg. / North Exit','↑','#ffdb45','#182337'),east);
+
  for(const [x,w] of [[-26.5,29],[20,16]]){
   wing(x,0,w,6.8);
   for(const s of S){

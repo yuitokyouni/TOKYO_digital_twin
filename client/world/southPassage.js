@@ -1,4 +1,5 @@
 import {art} from './southFrame.js';
+import {kitteStation as kLink} from './interiorConnections.js';
 // Outside the gates. Based on JR's station plans, JRE Media's C62 exhibit
 // photo and the Marunouchi Line transfer walk at 1rankup.jp/tokyoeki/keiyo-line.html.
 // Distances are compressed. The much longer paid moving walk is on the other side.
@@ -8,6 +9,7 @@ const {PI,abs,sin,cos}=Math,H=PI/2,top=3.3,white=0xffffff,grey=0x797978,ink=0x25
 const height=z=>Math.min(top,Math.max(0,(63.6-z)*.5));
 function inRoom(x,z){
  if(z<0||z>art.end)return false;
+ if(x>=kLink.wall&&x<=kLink.end&&abs(z-kLink.z)<=kLink.width/2+.16)return true;
  return abs(x)<=(z<30?7.5:z<56.99?5:z<=63.65?3.1:art.half)
 }
 export const southRoom={
@@ -16,6 +18,7 @@ export const southRoom={
  links:[
   {x:0,z:.7,yaw:0,width:4.4,to:'tokyoB1',arrive:[33.75,11.7,0],label:'丸の内地下中央口へ'},
   {x:6.96,z:24,yaw:H,width:3.18,to:'southDome',arrive:[-12.45,0,H],label:'丸の内南口 1Fへ'},
+  {x:kLink.x,z:kLink.z,yaw:H,width:kLink.width,to:'kitteB1',arrive:[4.3,10.3,0],label:'KITTE・JPタワー B1へ'},
  ],build
 };
 function material(w,h,draw){
@@ -82,9 +85,11 @@ function build(scene,block){
   const z=(a+b)/2,d=b-a;
   ground(0,y,z,w*2,d,white,floor,w/2,d/4);
   ground(0,y+3.28,z,w*2,d,white,ceiling,w/2,d/4);
-  tactile(0,y,z,.32,d);
+  const toTurn=a===63.6?.68:0;
+  tactile(0,y,z-toTurn/2,.32,d-toTurn);
   for(let s of [-1,1]){
    if(!a&&s>0){wall(s,0,22.21,w,y);wall(s,25.79,30,w,y)}
+   else if(a===30&&s>0){wall(s,a,kLink.z-kLink.width/2-.16,w,y);wall(s,kLink.z+kLink.width/2+.16,b,w,y)}
    else if(a===63.6&&s<0){wall(s,a,102.5,w,y);wall(s,108.5,b,w,y)}
    else wall(s,a,b,w,y,a===63.6&&s>0);
    for(let i=a+1.1;i<b;i+=3.4){
@@ -94,6 +99,31 @@ function build(scene,block){
     ground(x,y+.004,i,4.45,4.82,white,light)
    }
   }
+ }
+ // The north-south unpaid passage has a real-sized opening and a short
+ // vestibule towards the KITTE B1 gate. No shop placard across the aperture.
+ {
+  const {x,z,width,wall,end}=kLink,w=width+.32,visibleEnd=end+6.5,d=visibleEnd-wall,mid=(wall+visibleEnd)/2;
+  ground(mid,top,z,d,w,white,floor,d/4,w/4);
+  ground(mid,top+3.28,z,d,w,white,ceiling,d/4,w/4);
+  for(const q of [-1,1]){
+   const v=z+q*w/2;
+   panel(mid,top+1.64,v,d,3.28,q>0?PI:0,0xcfcbc1,lit);
+   box(mid,top+.064,v,d,.128,.08,ink);
+   box(mid,top+3.11,v,d,.34,.10,0xe5e1d8);
+   box(wall+.14,top+1.64,v,.28,3.28,.27,0x777e7e);
+   box(mid,top+3.22,z+q*.96,d-.17,.05,.17,0xfffcf0,lit);
+  }
+  // The end is beyond the walk transition; the return end is rendered in KITTE.
+  // Lit continuation visible through the threshold, with a wider hall ahead.
+  ground(visibleEnd+1.6,top,z,3.2,w+3.4,white,floor,1,1);
+  ground(visibleEnd+1.6,top+3.28,z,3.2,w+3.4,white,ceiling,1,1);
+  for(const q of [-1,1])panel(visibleEnd+1.6,top+1.64,z+q*(w+3.4)/2,3.2,3.28,q>0?PI:0,0xcfcbc1,lit);
+  panel(visibleEnd+3.2,top+1.64,z,w+3.4,3.28,-H,0xc7c3b8,lit);
+  board(visibleEnd+.15,top+2.9,z,-H,'東京シティアイ・館内店舗','Tokyo City i / KITTE shops','↑','#ffdb46',3.96);
+  tactile(mid,top,z,d,.32);
+  board(wall+.28,top+2.90,z,-H,'KITTE・JPタワー','KITTE  /  JP TOWER','↑','#ffdb46',4.03);
+  board(0,top+2.90,z-2.9,PI,'KITTE・JPタワー','KITTE  /  JP TOWER','←','#ffdb46',3.9);
  }
  for(const [z,start,w] of [[30,5,2.5],[57,3.1,1.9],[63.6,3.1,1.15]])for(const s of [-1,1])
   box(s*(start+w/2),height(z)+1.64,z,w,3.28,.12,0xabaaa3);
@@ -229,7 +259,7 @@ function build(scene,block){
   box(-3.632,2.471,z,.084,.067,.254,0x171615,lit);
   board(-3.887,2.886,z,H,'丸の内パークビルディング','Marunouchi Park Building   /   Brick Square','12','#ffdb46',4.1);
   board(0,2.84,126,0,'出口12　丸の内パークビル','Exit 12   Marunouchi Park Building','↑','#ffdb46',3.9);
-  board(0,2.84,126,PI,'京葉線　馬場先通り','Keiyo Line  /  Babasaki-dori','↑');
+
   board(-2.763,2.84,107.5,0,'出口12　パークビル','Exit 12   Park Bldg.','←','#ffdb46',1.94);
   board(-2.763,2.84,103.5,PI,'出口12　パークビル','Exit 12   Park Bldg.','→','#ffdb46',1.94)
  }
