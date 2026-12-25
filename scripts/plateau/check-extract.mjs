@@ -18,7 +18,7 @@ for(const [path,sha] of Object.entries(manifest.processed))verify(path,sha);
 assert.deepEqual(railGates,json('scripts/plateau/gates.json'));
 assert.deepEqual([buildings.length,new Set(buildings.map(b=>b.id)).size,streets.length,graph.length,
   Object.keys(skylines).length,railLoops.length,railVertices.length,railFaces.length/3,railGates.length],
-  [609,608,1069,304,26,4,410,414,10]);
+  [609,608,1069,304,26,5,470,478,11]);
 const expected=manifest.releases.flatMap(r=>r.files.map(f=>f.path));
 assert.deepEqual(readdirSync(new URL('data/plateau/floors/',root)).filter(p=>p.endsWith('.json'))
   .sort().map(p=>'data/plateau/floors/'+p),expected);

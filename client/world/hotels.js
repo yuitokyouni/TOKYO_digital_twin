@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // Street hotels. All dimensions are scaled for the playable blocks.
 // The wall, glass, joinery, lattice and signage are generated here from scratch.
 import * as T from '../lib/three.js';
@@ -9,7 +10,7 @@ function surface(name,w,h,draw){
  const g=c.getContext('2d');let state=123;
  const rand=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
  draw(g,w,h,rand);
- const m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;
+ const m=canvasTexture(c);m.colorSpace=T.SRGBColorSpace;
  m.wrapS=m.wrapT=T.RepeatWrapping;m.anisotropy=4;cache.set(name,m);return m
 }
 function fill(g,c,x,y,w,h){g.fillStyle=c;g.fillRect(x,y,w,h)}

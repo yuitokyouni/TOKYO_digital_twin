@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // Street stair pavilion. The transit graphics, neighborhood diagram and stair shading
 // share a single hand-drawn atlas per exit. Local +Z faces the pavement.
 import * as T from '../lib/three.js';
@@ -78,7 +79,7 @@ function atlas(exit){
    c.beginPath();c.arc(x,y,7,0,2*PI);c.fillStyle='#c68921';c.fill();
    c.beginPath();c.arc(x-2,y-2,6,0,2*PI);c.fillStyle='#ffdc64';c.fill();
  }
- let t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+ let t=canvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
  atlasCache.set(exit,t);return t
 }
 const masonry=new T.MeshLambertMaterial({flatShading:true});

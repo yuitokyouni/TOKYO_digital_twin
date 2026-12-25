@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // Marucube. Local X points north along Naka-dori, Z towards Tokyo Station.
 // Atrium: https://www.marunouchispacemedia.jp/e/pdf/spaces/1/maru_bill-floor.pdf
 // Retail and office circulation follows the supplied 1F and 2F floor plans.
@@ -62,7 +63,7 @@ function canvas(w,h,fn,opts={}){
   g.fillStyle=col;g.fillText(s,x,y,max)
  };
  fn(g,rect,grad,txt);
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+ const map=canvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
  return new T.MeshBasicMaterial({vertexColors:true,map,...opts})
 }

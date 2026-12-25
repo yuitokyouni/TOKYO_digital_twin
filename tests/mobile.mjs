@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {isMobileProfile,textureSize,frameRatio} from '../client/render/profile.js';
+assert(isMobileProfile({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) CriOS/130'}));
+assert(isMobileProfile({platform:'MacIntel',maxTouchPoints:5}));
+assert(isMobileProfile({userAgent:'Android'}));
+assert(!isMobileProfile({platform:'MacIntel',maxTouchPoints:0}));
+assert(!isMobileProfile({userAgent:'Windows',coarse:true,width:1920,height:1080}));
+assert(!isMobileProfile({userAgent:'iPhone',quality:'desktop'}));
+const p={textureScale:.375,maxTextureEdge:1024,pixelRatio:1.25,framePixels:520000};
+assert.deepEqual(textureSize(3072,2304,p),[1024,768]);
+assert.deepEqual(textureSize(768,768,p),[288,288]);
+assert.deepEqual(textureSize(96,96,p),[96,96]);
+assert(frameRatio(393,852,3,p)**2*393*852<=520000.01);
+assert.deepEqual(textureSize(3072,2304,{textureScale:1}),[3072,2304]);
+console.log('Mobile profile passed iOS/iPad/Android/desktop, texture and framebuffer budgets.');

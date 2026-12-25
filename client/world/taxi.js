@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // Bespoke road traffic. Toyota NTP10 body dimensions (m, excluding mirrors
 // and lamp), with two illustrated Tokyo fleet liveries. All fleet and plate
 // numbers are made up. Artwork is rendered locally, never fetched at runtime.
@@ -104,7 +105,7 @@ function lettering(km){
    rect(0,0,1024,15,'#0d182f80');rect(0,244,1024,12,'#0f1b29');
    g.restore()
   }
-  map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  map=canvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  }
  const m=new T.MeshBasicMaterial({map,color:map?0xffffff:0x344457,alphaTest:.48,side:T.DoubleSide});
  atlas.set(km,m);return m

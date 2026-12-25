@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // M12, Marunouchi North, public station stair from the canopy-side plaza.
 // Reference: https://www.ejrcf.or.jp/gallery/common/img/access/img_access02.jpg
 // https://www.tokyometro.jp/station/toppdf/tokyo.pdf#page=3
@@ -33,7 +34,7 @@ function sign(topText,sub,arrow){
  g.textAlign='center';g.textBaseline='middle';g.font='bold 91px "Noto Sans CJK JP",sans-serif';g.fillStyle='#1f3037';g.fillText(arrow,81,91);
  g.fillStyle='#f8f8ee';g.font='bold 57px "Noto Sans CJK JP",sans-serif';g.fillText(topText,520,55,695);
  g.font='34px "Noto Sans CJK JP",sans-serif';g.fillText(sub,520,125,691);
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide})
+ const map=canvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide})
 }
 // The shallow straight paving image was replaced by an excavated shaft:
 // retaining walls reach the true lower landing; a short lit passage on the

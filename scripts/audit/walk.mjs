@@ -860,10 +860,15 @@ for(const id of ['shinRoofSeats','shinRoofView','shinRoofArc']){
 
 // Test actual forward input across each diagonal and stair. Only the
 // starting bookmark is used for the round trip. Never assign actor position.
-import {railPaths} from '${pathToFileURL(cwd+'/client/sim/rail.js')}'
+import {railPaths,paidWalk,kokyoWalk,hanzomonWalk,westEntry} from '${pathToFileURL(cwd+'/client/sim/rail.js')}'
 for(const [id,[,x,z]] of Object.entries(railViews)){
  hash(id);assert.equal(room.id,'tokyoOte')
  assert(hypot(x-human.x,z-human.z)<.02&&!isBlocked(x,z,.278),id)
+}
+for(const [x,z] of [[-208.72,-357.55],[-210.8,-353.89],[-210.83,-351.06]]){
+ hash('in/tokyoOte/'+x+'/'+z+'/1.5708/0')
+ assert(room.id==='tokyoOte'&&human.x<x&&human.x>=x-1.5&&abs(human.z-z)<.01)
+ assert(!isBlocked(human.x,human.z,.278))
 }
 hash('stationNorthB1');mode=2
 at('north',-159.2);at('east',41.74);
@@ -877,6 +882,7 @@ function railWalk(points){
   let lastY=footY(human.x,human.z)
   push('W',()=>{
    assert.equal(room?.id,'tokyoOte')
+   assert(!isBlocked(human.x,human.z,.278),'rail collision '+[human.x,human.z])
    const y=footY(human.x,human.z)
    assert(abs(y-lastY)<.09);lastY=y
    return hypot(x-human.x,z-human.z)<.075
@@ -890,10 +896,28 @@ railWalk(mainWalk.slice(0,mid+1));railWalk(mWalk);save()
 assert.match(locationName(),/半蔵門線|Z08/)
 railWalk([...mWalk].reverse());railWalk(mainWalk.slice(mid));railWalk(cWalk);save()
 assert.match(locationName(),/C11/)
+// Enter via the wide lane, turn east to the Tozai platform and retrace
+// the stairs. After exiting through the same lane use the public corridor.
+railWalk(paidWalk.slice(0,2));assert.match(locationName(),/大手門方面改札内/)
+railWalk(paidWalk.slice(2));assert.match(locationName(),/T09/);save()
+railWalk(paidWalk.slice(1,-1).reverse());assert.match(locationName(),/大手門方面改札内/)
+railWalk([paidWalk[0]]);assert.match(locationName(),/C11/);assert.doesNotMatch(locationName(),/改札内/)
+const westWalk=mainWalk.slice(mid+1)
+railWalk([...westWalk].reverse());assert.match(locationName(),/T09.*西改札/)
+railWalk(westEntry);assert.match(locationName(),/T09.*西改札内/)
+railWalk([...westEntry].reverse());assert.doesNotMatch(locationName(),/西改札内/)
+railWalk(westWalk);assert.match(locationName(),/C11/)
+console.log('C11 Ote-mon ↔ T09 via both paid stairs and public corridor PASS')
 railWalk([...cWalk].reverse());assert.match(locationName(),/I09/)
-railWalk([[-216.35,-356.5],[-215.92,-353.47],[-211.12,-353.45]])
+// From the fare line, approach the repair counter. Walk around the
+// projecting menu boards to the recessed cafe doorway, then back again.
+railWalk([[-216.35,-356.5],[-214.68,-356.94],[-211.32,-358.91],[-209.74,-357.55]])
+assert.match(locationName(),/ミスターミニット/)
+assert(isBlocked(-209.05,-357.55,.278))
+railWalk([[-211.49,-357.55],[-211.49,-352.78],[-210.95,-352.78]])
 assert.match(locationName(),/ドトール/)
-railWalk([[-215.92,-353.47],[-216.35,-356.5],[-213,-361]])
+assert(isBlocked(-210.67,-353.86,.278)&&isBlocked(-210.61,-351.06,.278))
+railWalk([[-214.19,-353.82],[-216.35,-356.5],[-213,-361]])
 railWalk(iWalk);assert.match(locationName(),/行幸/)
 thru('south','niju3');at('south',-384);thru('north','tokyoOte')
 railWalk(iWalk.slice(0,-1).reverse())
@@ -901,6 +925,20 @@ railWalk([...mainWalk].reverse());railWalk([...diagWalk].reverse())
 thru('west','stationNorthB1')
 assert.equal(footY(human.x,human.z),0)
 console.log('JR underground north ↔ T09 ↔ M18/Z08 and C11/I09 via B1 and B2 PASS')
+
+// Exit Z08 once, take the branch to Sankei, return to the junction,
+// and follow the long C11 concourse to the Toei gate without a scene jump.
+hash('oteKokyo');mode=2
+assert.match(locationName(),/皇居方面改札内/)
+const turn=kokyoWalk.findIndex(([x,z])=>x===hanzomonWalk[0][0]&&z===hanzomonWalk[0][1])
+assert(turn>0);assert.deepEqual(hanzomonWalk.at(-1),mWalk.at(-2))
+railWalk(kokyoWalk.slice(0,turn+1))
+railWalk(hanzomonWalk);railWalk([mWalk.at(-1)]);assert.match(locationName(),/サンケイ/)
+railWalk([...hanzomonWalk].reverse())
+railWalk(kokyoWalk.slice(turn+1));assert.match(locationName(),/C11/)
+railWalk([cWalk[0],railViews.oteMitaExit.slice(1,3)]);assert.match(locationName(),/I09/)
+railWalk([cWalk[0],...[...kokyoWalk].reverse()]);assert.match(locationName(),/皇居方面改札内/)
+console.log('Z08 Imperial Palace ↔ Sankei and C11 ↔ I09 transfer PASS')
 
 for(const [id,level] of Object.entries(levels)){
  hash(['maru','kitte'].includes(id)?id+'-lobby':id)

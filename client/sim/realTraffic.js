@@ -134,11 +134,11 @@ function walkingRoutes(obstacles) {
  return paths;
 }
 
-function walkers(scene,obstacles) {
+function walkers(scene,obstacles,count=32) {
  const paths=walkingRoutes(obstacles),people=[];
  let seed=497;
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- for(let i=0;i<min(paths.length,32);i++) {
+ for(let i=0;i<min(paths.length,count);i++) {
   const model=makePerson(1+i%7);
   model.visible=false;scene.add(model);
   people.push({model,path:null,step:random()*6.28,speed:1.13+random()*.56});
@@ -188,8 +188,8 @@ function walkers(scene,obstacles) {
  return {people,update};
 }
 
-export function traffic(scene,obstacles=[]) {
- const cars=[],foot=walkers(scene,obstacles),start={...spawn};
+export function traffic(scene,obstacles=[],{trafficScale=1,pedestrians=32}={}) {
+ const cars=[],foot=walkers(scene,obstacles,pedestrians),start={...spawn};
  function place(car,d) {
   const {rt}=car,test={};
   for(let i=0;i<160;i++) {
@@ -203,8 +203,8 @@ export function traffic(scene,obstacles=[]) {
   }
   return false;
  }
- for(const [n,points] of circuits) {
-  const rt=circuit(points);
+ for(const [count,points] of circuits) {
+  const n=Math.max(1,Math.round(count*trafficScale)),rt=circuit(points);
   for(let i=0;i<n;i++) {
    const id=cars.length,taxi=id%4===1;
    const b={id,rt,maxSpeed:8.35+(id*1.179)%2.9};

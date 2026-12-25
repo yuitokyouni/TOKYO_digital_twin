@@ -1,3 +1,5 @@
+import {mobile,profile} from '../render/profile.js';
+import {canvasTexture} from '../render/texture.js';
 import {nodes} from './layout.js';
 import * as T from '../lib/three.js';
 import {SKY_THETA,SKY_WIDTH,SKY_HEIGHT,skyPixels} from './sky.js';
@@ -6,7 +8,7 @@ const PI=Math.PI, abs=Math.abs, sin=Math.sin, cos=Math.cos;
 let seed=49273;
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 export function makeCanvas(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c}
-function canvasMap(c,n=1){let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=n;return t}
+function canvasMap(c,n=1){let t=canvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=n;return t}
 function painted(w,h,paint){let c=makeCanvas(w,h);paint(c.getContext('2d'),w,h);return canvasMap(c,4)}
 function mat(c){return new T.MeshLambertMaterial({color:c})}
 function repeatMap(tex,n){tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(n,n);return tex}
@@ -60,9 +62,9 @@ function sky(scene){
  // Preserve the original random consumption so the rest of the summer
  // streetscape stays in its existing position.
  const data=new Float32Array(256*256);for(let i=0;i<data.length;i++)data[i]=rand();
- const c=makeCanvas(SKY_WIDTH,SKY_HEIGHT);skyPixels(c,data);
- const t=canvasMap(c,4);t.wrapS=T.RepeatWrapping;
- const geo=new T.SphereGeometry(555,96,48,0,PI*2,0,SKY_THETA);
+ const c=makeCanvas(mobile?profile.skyWidth:SKY_WIDTH,mobile?profile.skyHeight:SKY_HEIGHT);skyPixels(c,data);
+ const t=mobile?new T.CanvasTexture(c):canvasMap(c,4);t.colorSpace=T.SRGBColorSpace;t.anisotropy=mobile?1:4;t.wrapS=T.RepeatWrapping;
+ const geo=new T.SphereGeometry(profile.skyRadius,mobile?48:96,mobile?24:48,0,PI*2,0,SKY_THETA);
  const skyMesh=new T.Mesh(geo,new T.MeshBasicMaterial({map:t,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false}));
  skyMesh.renderOrder=-2;scene.add(skyMesh);return skyMesh
 }
@@ -90,7 +92,7 @@ export function avenue(scene,block,baked,realStreets=null,obstacles=[]){
  const library=new Map(), colors=new Map();
  const cube=new T.BoxGeometry(),cyl=new T.CylinderGeometry(.5,.5,1,8),q=new T.PlaneGeometry(),trs=new T.Object3D(),matte=new T.MeshLambertMaterial({flatShading:true}),baseCol=new T.Color();
  function inst(g,x,y,z,w,h,d,col=0xffffff,ry=0,m=matte,rx=0,rz=0){
-   const key=g.id+','+m.id;
+   const key=g.id+','+m.id+(mobile?','+Math.floor(x/profile.streetTile)+','+Math.floor(z/profile.streetTile):'');
    if(!library.has(key))library.set(key,{g,m,a:[],c:[]});
    const b=library.get(key);trs.position.set(x,y,z);trs.rotation.set(rx,ry,rz,'YXZ');trs.scale.set(w,h,d);trs.updateMatrix();
    b.a.push(...trs.matrix.elements);baseCol.set(col);b.c.push(baseCol.r,baseCol.g,baseCol.b)
@@ -482,7 +484,7 @@ export function avenue(scene,block,baked,realStreets=null,obstacles=[]){
   const b=new T.InstancedMesh(g,m,a.length/16);b.instanceMatrix.array.set(a);b.instanceColor=new T.InstancedBufferAttribute(new Float32Array(c),3);
   b.receiveShadow=true;
   b.castShadow=(m===matte&&g!==q)||m===bark||foliage.includes(m);
-  b.frustumCulled=false;scene.add(b)
+  b.frustumCulled=mobile;if(mobile)b.computeBoundingSphere();scene.add(b)
  }
  return {update(t,camera){
   skyMesh.position.copy(camera.position);

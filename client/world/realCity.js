@@ -69,7 +69,8 @@ export const lots=[
 
 // The walkable landmarks retain their hand-modelled entrances. Align each
 // local facade with its measured parcel. The source rings remain on the map.
-export function realCity(scene,block,low){
+export function realCity(scene,block,low){for(const _ of realCitySteps(scene,block,low)){} }
+export function* realCitySteps(scene,block,low){
  const exteriors=new Map([
   ['bldg_b4bc92ce-65d1-4697-8d87-368cacf1af2b',maruCenter],
   ['bldg_1a80f7fe-422c-4890-97bc-318e0d3b402e',gardenTower],
@@ -108,57 +109,57 @@ export function realCity(scene,block,low){
  // storefront or a second PLATEAU mesh on top of those walls.
  for(const [id,draw] of exteriors){
   const feature=buildings.find(b=>b.id===id);
-  if(feature)draw(scene,block,feature)
+  if(feature){draw(scene,block,feature);yield}
  }
  const base=buildings.filter(b=>!b.custom&&b.id!==southCanopy&&b.id!==northCanopy&&!exteriors.has(b.id)&&!forumBridgeIds.has(b.id)&&b.id!=='bldg_8549e3e7-9619-49c2-9d3c-88d63fab4629').map(streetBase);
  const parkPodium=base.filter(b=>b.id==='bldg_66be0e64-a0f8-4974-9b90-cd0da900205d');
- for(const b of parkPodium)parkExterior(scene,block,b);
+ for(const b of parkPodium)parkExterior(scene,block,b);yield
  const park=base.find(b=>b.id==='bldg_884a45d1-dbd4-405f-9cdf-b7e04ad964f5');
- if(park)parkBuilding(scene,block,park);
+ if(park)parkBuilding(scene,block,park);yield
  const center=base.find(b=>b.id==='bldg_92135098-81f8-4d64-824a-9ba234530f6f');
- if(center)oteCenter(scene,block,center);
+ if(center)oteCenter(scene,block,center);yield
  const smbc=base.find(b=>b.id==='bldg_a2708565-6f73-4e20-a44e-8d766386f30e');
- if(smbc)smbcMain(scene,block,smbc);
+ if(smbc)smbcMain(scene,block,smbc);yield
  const gate=base.find(b=>b.id==='bldg_768ebcc0-2ca0-4148-a614-00d29b3449db');
- if(gate)otemon(scene,block,gate);
+ if(gate)otemon(scene,block,gate);yield
  const two=base.find(b=>b.id==='bldg_40c858e0-1b52-460b-87e7-30595af73a6b');
- if(two)maru2(scene,block,two);
+ if(two)maru2(scene,block,two);yield
  const east=base.find(b=>b.id==='bldg_b325487b-5b82-479f-8d92-a81a5e6407dc');
- if(east)smbcEast(scene,block,east);
+ if(east)smbcEast(scene,block,east);yield
  const bank=base.find(b=>b.id===mizuhoId);
- if(bank)mizuho(scene,block,bank);
+ if(bank)mizuho(scene,block,bank);yield
  const terrace=base.find(b=>b.id==='bldg_2247a8b1-3c64-48a4-bc0e-0b28999a03de');
- if(terrace)smbcEastAnnex(scene,block,terrace);
+ if(terrace)smbcEastAnnex(scene,block,terrace);yield
  const oazo=base.filter(b=>b.id===kitaguchiId||b.id===hotelId);
- oazoExterior(scene,block,oazo);
+ oazoExterior(scene,block,oazo);yield
  const bespoke=new Set([two,park,gate,smbc,center,east,bank,terrace,...oazo,...parkPodium]);
- const materials=plateauTowers(scene,base.filter(b=>!bespoke.has(b)&&b.id!==clubId&&!mizuhoCanopies.has(b.id)),low);
- industrialClub(scene,block);
- skyline(scene,base,materials);
- tokiaFins(scene,block);
- tokiaGarden(scene,block);
- shinNorth(scene,block);
- shinAvenue(scene,block);
- wadakuraStreet(scene,block);
- oteC10(scene,block);
- palaceGrove(scene,block);
- eitai(scene,block);
- yurakucho(scene,block);
- kotsuSquare(scene,block);
- yurakuchoRail(scene,block,buildings.find(b=>b.custom==='overpass'));
+ const materials=plateauTowers(scene,base.filter(b=>!bespoke.has(b)&&b.id!==clubId&&!mizuhoCanopies.has(b.id)),low);yield
+ industrialClub(scene,block);yield
+ skyline(scene,base,materials);yield
+ tokiaFins(scene,block);yield
+ tokiaGarden(scene,block);yield
+ shinNorth(scene,block);yield
+ shinAvenue(scene,block);yield
+ wadakuraStreet(scene,block);yield
+ oteC10(scene,block);yield
+ palaceGrove(scene,block);yield
+ eitai(scene,block);yield
+ yurakucho(scene,block);yield
+ kotsuSquare(scene,block);yield
+ yurakuchoRail(scene,block,buildings.find(b=>b.custom==='overpass'));yield
  for(const [id,x,z,sx,sz,turn,sy] of lots){
   const group=new T.Group();group.scale.set(sx,sy,sz);group.position.set(x,0,z);
   const register=(u,v,w,h)=>block(x+u*sx,z+v*sz,w*sx,h*sz);
   const build=id==='palace'||id==='hoshinoya'?hotel:marunouchi;
-  build(group,register,id,0,0,turn*Math.PI/2,-.009);scene.add(group)
+  build(group,register,id,0,0,turn*Math.PI/2,-.009);scene.add(group);yield
  }
- meiji(scene,block,'village',-164.5,313,87,120);
- meiji(scene,block,'walk',-161.5,182,89,104);
- stationCanopy(scene,block,buildings.find(b=>b.id===southCanopy));
- stationNorthCanopy(scene,block,buildings.find(b=>b.id===northCanopy));
- kitte(scene,block,buildings.find(b=>b.custom==='kitte'));
- sideEntrances(scene,block);
- nijubashi(scene,block)
+ meiji(scene,block,'village',-164.5,313,87,120);yield
+ meiji(scene,block,'walk',-161.5,182,89,104);yield
+ stationCanopy(scene,block,buildings.find(b=>b.id===southCanopy));yield
+ stationNorthCanopy(scene,block,buildings.find(b=>b.id===northCanopy));yield
+ kitte(scene,block,buildings.find(b=>b.custom==='kitte'));yield
+ sideEntrances(scene,block);yield
+ nijubashi(scene,block);yield
 }
 
 // Sheltered pedestrian/taxi approach. See JRE Media 2458 and

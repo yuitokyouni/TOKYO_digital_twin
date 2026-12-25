@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 import {stationPavilion} from './stationPavilion.js';
 import {stationThresholds} from './stationRooms.js';
 import {stationViaduct} from './stationViaduct.js';
@@ -71,7 +72,7 @@ export function landmarks(world, register, real=false) {
   function texture(w,h,paint,repeat=false){
     const el=document.createElement('canvas'); el.width=w; el.height=h;
     paint(el.getContext('2d'),w,h);
-    const t=new T.CanvasTexture(el);
+    const t=canvasTexture(el);
     t.colorSpace=T.SRGBColorSpace; t.anisotropy=4;
     if(repeat) t.wrapS=t.wrapT=T.RepeatWrapping;
     return t;

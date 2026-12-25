@@ -1,3 +1,4 @@
+import {canvasTexture} from '../render/texture.js';
 // C10 二重橋前〈丸の内〉 — island platform, looking along the Chiyoda Line.
 // Plan & directions: https://www.tokyometro.jp/station/toppdf/nijubashimae.pdf#page=3
 // Finishes and former stairwell: 交建設計「東京メトロ 千代田線 二重橋前駅」
@@ -24,7 +25,7 @@ function paint(w,h,draw){
   return t
  }
  draw(g,rect,text,grad);
- const map=new T.CanvasTexture(c);
+ const map=canvasTexture(c);
  map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
  return new T.MeshBasicMaterial({map,vertexColors:true})
 }
