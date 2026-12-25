@@ -1,0 +1,36 @@
+// W-only test in game.js, including its real collision blocks and map transform.
+// Checkpoints are independent of railPaths. Reposition once per whole return trip.
+import assert from 'node:assert/strict';
+import {runProbe} from './continuity.mjs';
+function walkOtemachi(assert){
+ const routes=[
+  ['T09 central → OOTEMORI → M18 → Z08',[[80,-393],[33,-393.5],[32.9,-388.4],[25,-388.4],[7,-389.1],[0,-389.1],[0,-412],[.3,-428],[-24,-428],[-24,-478],[1,-478],[1.5,-500],[.15,-527],[-.65,-544],[-.65,-551],[2.5,-552],[2.5,-564],[-2.45,-568],[-2.45,-573],[-16,-573],[-52,-572]]],
+  ['M18 → T09 west → C11 → I09',[[.15,-527],[1.5,-500],[0,-412],[0,-389.1],[-66,-390],[-86,-390],[-98,-379.6],[-129,-377.5],[-176,-377.5],[-181,-376],[-213,-376],[-213,-355]]],
+  ['B2 plaza cross aisle',[[-23,-428],[-24,-442],[-24,-464],[1,-464],[1,-478],[-24,-478]]]
+ ];
+ return routes.map(([name,points])=>{
+  const [x,z]=points[0],hz=60;
+  enter(entrances.tokyoOte,{x,z,yaw:0});key.clear();key.add('KeyW');
+  let frames=0,metres=0,maxStep=0,maxRise=0;
+  for(const [u,v] of [...points.slice(1),...points.slice(0,-1).reverse()]){
+   const remaining=()=>Math.hypot(human.x-u,human.z-v);
+   const limit=Math.ceil(remaining()*hz/pace)+50;
+   camYaw=Math.atan2(u-human.x,human.z-v);updateCamera(0,true);
+   for(let i=0;remaining()>pace/hz*.52;i++){
+    const {x:a,z:b}=human,y=footY(a,b);
+    assert(i<limit,name+' blocked at '+[a,b]+' toward '+[u,v]);
+    walk(1/hz);updateCamera(1/hz);updateUI();frames++;
+    const {x,z}=human,step=Math.hypot(x-a,z-b),rise=Math.abs(footY(x,z)-y);
+    assert.equal(room.id,'tokyoOte');assert(!isBlocked(x,z,.278));
+    const point=mapPosition(room,human,camYaw);
+    assert(Math.hypot(point.x-x,point.z-z)<.00001,'map mismatch');
+    assert(step<=pace/hz+.00001&&rise<=.05,'jump '+[x,z,step,rise]);
+    maxStep=Math.max(maxStep,step);maxRise=Math.max(maxRise,rise);metres+=step
+   }
+  }
+  key.clear();
+  const round=v=>+v.toFixed(4);
+  return {name,frames,metres:round(metres),maxStep:round(maxStep),maxRise:round(maxRise)}
+ })
+}
+console.log(await runProbe(walkOtemachi,null,assert))

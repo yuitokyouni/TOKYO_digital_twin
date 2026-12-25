@@ -7,9 +7,10 @@ import {drawChiyodaWalk} from './oteChiyodaWalk.js';
 import {drawTozaiLanding} from './oteTozaiLanding.js';
 import {drawOtemon} from './oteOtemon.js';
 import {drawCoffee} from './oteCoffee.js';
+import {drawForest,forestSplit} from './oteForest.js';
 import {drawMinit} from './oteMinit.js';
 import {facadeTools} from './marunouchi.js';
-import {railFloor as Y,railContains,railPaths,railGates,oteShops} from '../sim/rail.js';
+import {railFloor as Y,railContains,railPaths,railGates,oteShops,forestOpenings} from '../sim/rail.js';
 import {railWalls,railVertices,railFaces} from '../data/rail.js';
 const {sin,cos,abs,max,min,PI,ceil,hypot,atan2}=Math,H=PI/2,W=0xffffff,B=0x26323a;
 const height=3.28;
@@ -103,14 +104,14 @@ function build(scene,block){
   if(x===104&&u===104)continue;
   const len=hypot(dx,dz),n=ceil(len/3.2);
   const cuts=Array.from({length:n+1},(_,j)=>j/n);
-  for(const [start,d,marks] of [[x,dx,[-207,-205,-202,-197,-192,-184,-181,-143,-135,-128,-122,-103,-90,-65,-16,-7,8.7,13.6,25.4,30.4]],[z,dz,[-530,-527,-518,-408.5,-403,-362,-349,-180,-168]]]){
+  for(const [start,d,marks] of [[x,dx,[-207,-205,-202,-197,-192,-184,-181,-143,-135,-128,-122,-103,-90,-65,-16,-7,8.7,13.6,25.4,30.4]],[z,dz,[-530,-527,-518,...forestOpenings.flat(),-408.5,-403,-362,-349,-180,-168]]]){
    for(const m of marks){const f=(m-start)/d;if(f>0&&f<1)cuts.push(f)}
   }
   cuts.sort((a,b)=>a-b);
   for(let j=1;j<cuts.length;j++){
    const a=x+dx*cuts[j-1],b=z+dz*cuts[j-1],c=x+dx*cuts[j],d=z+dz*cuts[j];
    const p=Y(a,b),h=Y(c,d),w=hypot(a-c,b-d);
-   if(w<.001)continue;
+   if(w<.001||a===-4&&c===-4&&forestOpenings.some(([lo,hi])=>(b+d)/2>lo&&(b+d)/2<hi))continue;
    const passage=b< -181&&b> -345&&a>120;
    quad([a,p-.07,b],[c,h-.07,d],[c,h+height+.07,d],[a,p+height+.07,b],W,passage?link:wall,w/3.6,1,cuts[j-1]*len/3.6);
    for(const side of [-1,1]){
@@ -132,7 +133,7 @@ function build(scene,block){
   }
   panel(x,y,z,w+.09,h+.085,a,B);
   panel(x+ex*.014,y,z+ez*.014,w,h,a,W,board(jp,en,icon,arrow));
-  panel(x-ex*.014,y,z-ez*.014,w,h,a+PI,W,board(...back))
+  panel(x-ex*.014,y,z-ez*.014,w,h,a+PI,W,back.isMaterial?back:board(...back))
  }
  const tokyo=['JR 東京駅','Tokyo Station','JR'],east=['東西線　大手町駅','Otemachi Sta. / Tozai Line','T09'];
  hang(109,-138.2,-H,4.25,'丸の内地下北口・東西線','Marunouchi North Gate / Tozai Line','JR','↑',['丸ノ内線・オアゾ・M12','Marunouchi Line / OAZO / M12','M18']);
@@ -147,15 +148,15 @@ function build(scene,block){
  hang(46,-393.2,H-.035,3.85,'西改札・丸ノ内線','West Gate / Marunouchi Line','T09','↖',['中央改札・東改札','Central / East Gate','T09']);
  hang(5,-389,H,4.8,'丸ノ内線・半蔵門線','Marunouchi / Hanzomon Line','M18','→',['中央改札・JR東京駅','Central Gate / Tokyo Sta.','T09']);
  hang(-11,-390,H,5.3,'西改札・千代田線・三田線','West Gate / Chiyoda / Mita Line','C11','↑',['丸ノ内線・半蔵門線','Marunouchi / Hanzomon Line','M18','←']);
- hang(0,-401,0,5.2,'丸ノ内線・半蔵門線','Marunouchi / Hanzomon Line','M18','↑',['東西線　西改札','Tozai Line / West Gate','T09','→']);
- hang(1,-460,0,5.7,'丸ノ内線・半蔵門線','Marunouchi / Hanzomon Line','M18','↑',east);
+ hang(0,-394,0,6.36,'丸ノ内線・半蔵門線・オーテモリ','Marunouchi / Hanzomon / OOTEMORI','M18','↑',forestSplit(surface));
+ hang(1,-455,0,5.7,'丸ノ内線・半蔵門線','Marunouchi / Hanzomon Line','M18','↑',['東西線・千代田線・都営三田線','Tozai / Chiyoda / Mita Line','T09']);
  hang(1,-505,.04,3.35,'丸ノ内線・半蔵門線','Marunouchi / Hanzomon Line','M18','↑',east);
  hang(-.45,-539,.05,3.35,'丸ノ内線　大手町二丁目方面','Marunouchi Line / Otemachi 2-chome','M18','↗',east);
  hang(2.55,-560,0,3.63,'半蔵門線','Hanzomon Line','Z08','↖',['丸ノ内線・東西線','Marunouchi / Tozai Line','M18']);
  hang(-26,-573.3,H+.04,3.3,'半蔵門線','Hanzomon Line','Z08','↑',['丸ノ内線','Marunouchi Line','M18']);
  hang(-104,-379.3,H+.06,3.7,'千代田線・都営三田線','Chiyoda / Toei Mita Line','C11','↑',east);
  hang(-168,-377.5,H,3.38,'千代田線・都営三田線','Chiyoda / Toei Mita Line','C11','↑',east);
- hang(-205,-376,H,6.2,'← 都営三田線　千代田線 →','Mita Line     /     Chiyoda Line','I09','←',east);
+ hang(-205,-376,H,6.2,'都営三田線　千代田線 →','Mita Line     /     Chiyoda Line','I09','←',east);
  hang(-146,-568.5,H,3.55,'皇居方面改札・千代田線','Imperial Palace Gate / Chiyoda Line','Z08','↑',['サンケイ前交差点方面改札','Sankei-mae Intersection Gate','Z08','↑']);
  hang(-84,-571,H,3.44,'皇居方面改札・千代田線','Imperial Palace Gate / Chiyoda Line','Z08','↑',['サンケイ前交差点方面改札','Sankei-mae Intersection Gate','Z08','↑']);
  hang(-187,-392.8,-H+.525,4.03,'東西線　のりかえ','Tozai Line','T09','↑',['千代田線　のりかえ','Chiyoda Line','C11','↑']);
@@ -189,7 +190,7 @@ function build(scene,block){
   stripe(a,b,u,v,.39,height-.035,0x737472);
   stripe(a+.07*dx,b+.07*dz,u-.07*dx,v-.07*dz,.302,height-.048,0xfffef4)
  };
- const styled=(x,z)=>(x< -182.3&&z< -561)||(x< -220&&z<=-381)||(x< -206&&z< -381&&z>-410)||(x>=-121&&x<=-105&&z< -382.5&&z> -393);
+ const styled=(x,z)=>(x>=-27&&x<=6&&z< -410&&z> -501)||(x< -182.3&&z< -561)||(x< -220&&z<=-381)||(x< -206&&z< -381&&z>-410)||(x>=-121&&x<=-105&&z< -382.5&&z> -393);
  for(const points of railPaths)for(let j=1;j<points.length;j++){
   const [x,z]=points[j-1],[u,v]=points[j],l=hypot(x-u,z-v),dx=(u-x)/l,dz=(v-z)/l;
   const n=ceil(l/.44);
@@ -258,6 +259,7 @@ function build(scene,block){
  for(const p of [[119,-132],[126,-159],[135.45,-169],[192.8,-374.9],[202,-373],[4,-396],[-5,-396],[-25,-385],[-39,-385],[-54,-385],[-77,-385],[-29,-397],[-43,-397],[-57,-397],[-71,-397],[-84,-397]])pier(...p);
  for(const z of [-420,-433,-446,-459,-472,-485,-498]){
   for(const x of [-2.7,4.7]){
+   if(x<0&&z===-472)continue; // Forest Plaza sightline
    const y=Y(x,z);
    box(x,y+1.65,z,1,3.4,1.14,0xb4ac9d);
    block(x,z,1,1.14);
@@ -357,6 +359,7 @@ function build(scene,block){
    panel(a+dx*.06*sign,y,b+dz*.06*sign,1.99,1.47,rot,W,chart)
   }
  }
+ drawForest({tools,ink:surface,flat,steel,floor,roof,h:Y(0,-475)});
  const west={tools,ink:surface,flat,steel,h:-4.028};
  drawKokyo({...west,originX:-182.35,originZ:-572.55,yaw:-H});
  const finishes=drawChiyodaWalk(west);
