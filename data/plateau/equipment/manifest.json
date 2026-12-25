@@ -1,0 +1,327 @@
+{
+  "schema": 1,
+  "member": "udx/ubld/53394611_ubld_6697_op.gml",
+  "crs": "EPSG:6697",
+  "axes": [
+    "lat_deg",
+    "lon_deg",
+    "h_m"
+  ],
+  "releases": [
+    {
+      "year": 2023,
+      "gmlSha256": "afe15ade573e2b62917f70081540f04db24fb61c49bbc6dad60d27bdf4da5211",
+      "roomFile": "2023-rooms.json",
+      "roomSha256": "6b41ee48b0d306b2a4a9e0ae1f641cdafb3a3d923922b9b1ed3d0d847e5f210c",
+      "rooms": 736,
+      "groups": 47,
+      "features": 13013,
+      "byType": {
+        "BuildingInstallation": 6393,
+        "OuterFloorSurface": 156,
+        "OuterCeilingSurface": 534,
+        "WallSurface": 550,
+        "IntBuildingInstallation": 4616,
+        "ClosureSurface": 764
+      },
+      "byKind": {
+        "stair": 145,
+        "landing": 86,
+        "run": 4906,
+        "other": 3,
+        "column": 399,
+        "escalator": 848,
+        "twsi": 6,
+        "landingSurface": 1240,
+        "wall": 4616,
+        "closure": 764
+      },
+      "repeats": 292,
+      "faces": 713804,
+      "degenerateFaces": 53,
+      "holes": 13,
+      "files": [
+        {
+          "file": "2023-000.json.gz",
+          "count": 527,
+          "jsonSha256": "92daaf063838d7a9e00dfd5e51c601ca4d13cdb75bba8e5eb470cb9a65fbaeef"
+        },
+        {
+          "file": "2023-001.json.gz",
+          "count": 175,
+          "jsonSha256": "01ac11c77a627afca6d03cd5746a2d7e68ed90e1cf019ec1aaf39d0dbcbe37db"
+        },
+        {
+          "file": "2023-002.json.gz",
+          "count": 16,
+          "jsonSha256": "eeb5448d1585193160a11e347b7cf973eedc92b3515749ccbfa196f475cdadfd"
+        },
+        {
+          "file": "2023-003.json.gz",
+          "count": 265,
+          "jsonSha256": "637c5aecf7ca6e4b6bb7fa4b31129fe743f77df046c844a0f6987c393706d425"
+        },
+        {
+          "file": "2023-004.json.gz",
+          "count": 98,
+          "jsonSha256": "cb32864a40323ef717e0278e6b4c2f631c445822d9be0c6ae0b5a08aea94ea06"
+        },
+        {
+          "file": "2023-005.json.gz",
+          "count": 36,
+          "jsonSha256": "160079007bb87b5f99c481dc25213a9cdf7fb75bd277604593951bd71d43d7ff"
+        },
+        {
+          "file": "2023-006.json.gz",
+          "count": 96,
+          "jsonSha256": "f064b6dc9131c8cc9f6924b1170d6797f36ac25ddd8fc9ec3da56897fa335c3a"
+        },
+        {
+          "file": "2023-007.json.gz",
+          "count": 2,
+          "jsonSha256": "5cb49fd2a1ee26e39268137b64492fb135e1deea229f5bc843b733a04656f9be"
+        },
+        {
+          "file": "2023-008.json.gz",
+          "count": 128,
+          "jsonSha256": "e58da58c52fc1b320c817b133eec1f9dd751bde4b2c1249cc0c62175edda9e33"
+        },
+        {
+          "file": "2023-009.json.gz",
+          "count": 161,
+          "jsonSha256": "2947a1ed8d6a3a8711aea4a9cf5f9ff1cf6993829dc406b14bc1e6c18e2612dd"
+        },
+        {
+          "file": "2023-010.json.gz",
+          "count": 132,
+          "jsonSha256": "f0b0010aa9a1f30efe2b2694896e9ffd4fdbaf270f1c08ff01b134a81eb1b6ef"
+        },
+        {
+          "file": "2023-011.json.gz",
+          "count": 2,
+          "jsonSha256": "b2dca989ef7a3e6a176b599274880bc99e0da3d78f2627469688d58cc578ce68"
+        },
+        {
+          "file": "2023-012.json.gz",
+          "count": 159,
+          "jsonSha256": "2264a430fb58dc184bc2e96a11ad084e3a15111ec7e1dfa5896e3a9666878c25"
+        },
+        {
+          "file": "2023-013.json.gz",
+          "count": 82,
+          "jsonSha256": "f717d2743b604166c8500b4095aaba5e581b8d4671ebf70b5143d9846975c918"
+        },
+        {
+          "file": "2023-014.json.gz",
+          "count": 238,
+          "jsonSha256": "1c25d9364493ba6378cbafaaf8b5d7cc688c47a24a4fd47f48d3b1b4ef9606c7"
+        },
+        {
+          "file": "2023-015.json.gz",
+          "count": 163,
+          "jsonSha256": "0de15f29e2e7219e641ea9b777d42c2582117ebdf175d6db15c3983376bd2171"
+        },
+        {
+          "file": "2023-016.json.gz",
+          "count": 200,
+          "jsonSha256": "c77fa378c8a5286914899749d42c5f0ca2547ed734ea6a1d2fd9aabbcd68e22d"
+        },
+        {
+          "file": "2023-017.json.gz",
+          "count": 1,
+          "jsonSha256": "c906307f11b5ef87bb95c8e350d1265aa201b0b80e0b386af3e7d496b75cd72f"
+        },
+        {
+          "file": "2023-018.json.gz",
+          "count": 1,
+          "jsonSha256": "cacecb5fdeec41dae4eafddeb6d28a46c9e96ca2750669e727ced5cd55b891df"
+        },
+        {
+          "file": "2023-019.json.gz",
+          "count": 13,
+          "jsonSha256": "c8506880a6fad095fcd53017b9f9a7ff26b7fc7b77c1aac0a2c21b56d1a526e1"
+        },
+        {
+          "file": "2023-020.json.gz",
+          "count": 1,
+          "jsonSha256": "289b7bdbccdcc279d9b1f8caa84f4a7372d353338bf8f8a4eb8fa5492d7cf5db"
+        },
+        {
+          "file": "2023-021.json.gz",
+          "count": 1,
+          "jsonSha256": "bca325c7bc2b6cf4e778c5a86969b05ace7293c131090326e16fcb4984922df8"
+        },
+        {
+          "file": "2023-022.json.gz",
+          "count": 272,
+          "jsonSha256": "d1b3bb62a5bead2869ff1bfeab3a446f6a4c8707cd5738d3b46d0223e9928b96"
+        },
+        {
+          "file": "2023-023.json.gz",
+          "count": 3,
+          "jsonSha256": "fed19f54e148e7bdc066fc7e02403a9cc16319c965e4485414473cafab21861a"
+        },
+        {
+          "file": "2023-024.json.gz",
+          "count": 235,
+          "jsonSha256": "dd9093d88dd7abc2bdae55d53efc27e05f8c78cf8ba04fa36ffd5233f41c1b60"
+        },
+        {
+          "file": "2023-025.json.gz",
+          "count": 155,
+          "jsonSha256": "2de0d076fdd39c62e8851d37543e094e68274da40142e642074229cf86e58d6e"
+        },
+        {
+          "file": "2023-026.json.gz",
+          "count": 1,
+          "jsonSha256": "216d8bedcfa8ac11eff8e85a628b11f1b8ebbfeaaf534b3057c0d33ca9d9beb0"
+        },
+        {
+          "file": "2023-027.json.gz",
+          "count": 8,
+          "jsonSha256": "813f8c1a0731c23d0847a864e7b81cf23ad3c71bb1a95efb57b0c4be2d388d50"
+        },
+        {
+          "file": "2023-028.json.gz",
+          "count": 559,
+          "jsonSha256": "ea4c3ec778e44b17bdcb1f4bbf3147fa0a65147059f5947745b4f62d0c29c8c1"
+        },
+        {
+          "file": "2023-029.json.gz",
+          "count": 827,
+          "jsonSha256": "7030503932396630ee3c1861d9fa755a299dbfdf5b13bd83c5550f4b9e1ce2e7"
+        },
+        {
+          "file": "2023-030.json.gz",
+          "count": 461,
+          "jsonSha256": "fd2f1800634ed4c96f28dea335dbcd2318a399793d65e392b7e303a2b3484ab2"
+        },
+        {
+          "file": "2023-031.json.gz",
+          "count": 1,
+          "jsonSha256": "894bb0536b0899ce785d3d6d0fd87f7279a6d6df35537d5ae38598698a142012"
+        },
+        {
+          "file": "2023-032.json.gz",
+          "count": 64,
+          "jsonSha256": "a8c81b107549aec71df81032dc8d01a1e9ba30c4197b7470894e339dd02ae0c8"
+        },
+        {
+          "file": "2023-033.json.gz",
+          "count": 494,
+          "jsonSha256": "5cda86a73df2d15e52b489fa7d37fd5aac9293e9259608798c281e6c6f32e75f"
+        },
+        {
+          "file": "2023-034.json.gz",
+          "count": 71,
+          "jsonSha256": "2fab590484750db9d1fcdb1da9cb21be5823141899293fa4da252b4c784d4b5d"
+        },
+        {
+          "file": "2023-035.json.gz",
+          "count": 101,
+          "jsonSha256": "9b4154d6d16e9d9ad8b832c110b1ecd93d5520927b6d7adc8e318060baf74d2e"
+        },
+        {
+          "file": "2023-036.json.gz",
+          "count": 34,
+          "jsonSha256": "75a414994fd2db678214d61d12ab925f029923880b16131cdc8f60dbd040d537"
+        },
+        {
+          "file": "2023-037.json.gz",
+          "count": 21,
+          "jsonSha256": "0872f73e584153aef62bdcde3034a8da36ad4a3385892c5db5ea51824b789c3f"
+        },
+        {
+          "file": "2023-038.json.gz",
+          "count": 58,
+          "jsonSha256": "f684a8f0a83d47efd37276bb30e22cceec50c55247e92eb8af78cfe75cc11994"
+        },
+        {
+          "file": "2023-039.json.gz",
+          "count": 167,
+          "jsonSha256": "4a6e337780756974fb56c9a723e56c3ae25b889afdc622694b6afe91981ac1eb"
+        },
+        {
+          "file": "2023-040.json.gz",
+          "count": 2,
+          "jsonSha256": "2ed1c680ca0365eaab6aa984e4df2eaaeac3ceb16e632d2f10b153f2b75c296e"
+        },
+        {
+          "file": "2023-041.json.gz",
+          "count": 301,
+          "jsonSha256": "dee40add9afd71778a3f750d1f50ef5a53f70e30d99a8e95fdbc42ebb407b327"
+        },
+        {
+          "file": "2023-042.json.gz",
+          "count": 1120,
+          "jsonSha256": "e709a0486e9a577b98c87dec089857d1ec08c49381c2b7a240285eb4eec6663d"
+        },
+        {
+          "file": "2023-043.json.gz",
+          "count": 1252,
+          "jsonSha256": "bdb8edbd2c7fdacd3fb08519a9bb0eee7c86134fedff5baa337b61c4c2667223"
+        },
+        {
+          "file": "2023-044.json.gz",
+          "count": 1125,
+          "jsonSha256": "d982621feccf9778859b52a9813d4da2cb2210bf1c90ee1e1e9967b1c6668830"
+        },
+        {
+          "file": "2023-045.json.gz",
+          "count": 1280,
+          "jsonSha256": "16c85d1d95e414c9cb997dc1d871a7ece2c498020744862403dba8002656297b"
+        },
+        {
+          "file": "2023-046.json.gz",
+          "count": 1156,
+          "jsonSha256": "130a1889970aeeefe761086eed3e29ac6af376f6baa2273e41663a0c39f4592b"
+        },
+        {
+          "file": "2023-047.json.gz",
+          "count": 748,
+          "jsonSha256": "45fba2912536ddae2f39ab4b55e34d9cfaa55e87c52991ea243b722f2441cd7f"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "gmlSha256": "8593fe799f8a37254981bbb4ab7cddea2743e9a01d32d8b077e1e2976b07b5af",
+      "roomFile": "2025-rooms.json",
+      "roomSha256": "e112e49d19fd80c83894b57ebe16a110a6feb0923bad51f953b6965e2f577a12",
+      "rooms": 25,
+      "groups": 1,
+      "features": 80,
+      "byType": {
+        "IntBuildingInstallation": 26,
+        "Door": 26,
+        "Window": 2,
+        "ClosureSurface": 26
+      },
+      "byKind": {
+        "EF_80": 1,
+        "EF_25": 2,
+        "door": 26,
+        "window": 2,
+        "closure": 26,
+        "EF_35": 22,
+        "EF_30": 1
+      },
+      "repeats": 0,
+      "faces": 10509,
+      "degenerateFaces": 0,
+      "holes": 0,
+      "files": [
+        {
+          "file": "2025-000.json.gz",
+          "count": 76,
+          "jsonSha256": "8198a1c2863039e9df586f52ee60e5bf358297b9ef3bb593d04cc855fc276dda"
+        },
+        {
+          "file": "2025-001.json.gz",
+          "count": 4,
+          "jsonSha256": "eef4e15ebab3e845e97adac81998c54e2649a0462e220bee9eab662287a25fdb"
+        }
+      ]
+    }
+  ]
+}
