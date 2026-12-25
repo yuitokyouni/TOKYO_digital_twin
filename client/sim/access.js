@@ -39,9 +39,9 @@ export const undergroundViews={
  mitaCrossing:['日比谷・有楽町　乗換通路',.24,hib.forum-13.5,pi],
  fromY18:['有楽町線から三田線へ',8.6,hib.forum,-pi/2],
  mitaPark:['三田線　日比谷公園方面改札',-.1,hib.park-1,-pi/2-.14],
- hibiyaFork:['日比谷線・千代田線　分岐',.84,hib.turn-10.5,pi-.12],
+ hibiyaFork:['日比谷線・千代田線　分岐',.84,hib.turn-10.5,pi+.12],
  hibiyaH08:['日比谷線　日比谷公園方面改札',12,hib.h08,-pi/2],
- hibiyaC09:['千代田線　日比谷交差点方面改札',-3.5,hib.c09-7,pi],
+ hibiyaC09:['千代田線　日比谷交差点方面改札',-2.2,hib.c09,-pi/2],
  nijuGate:['東京駅方面改札',1.65,-245.125,-pi/2],
  nijuSouthGate:['皇居・二重橋方面改札',1.65,-42.125,-pi/2],
  niju5:['5a・5b　丸ビル方面',-1.55,-225,pi/2],
@@ -92,7 +92,7 @@ export function roomLimit(metro,x,z,r,platform=false){
  if(platform)return x< -18+r||x> -8-r||z< -247+r||z> -32-r;
  const w=onNaka(x,z)?naka:onSecond(x,z)?second:null;
  if(w&&Math.abs(x-w.u)>wellClearance(w,w.sign*(z-w.v),r))return true;
- return !onB1(x-r,z-r)||!onB1(x+r,z+r)||!onB1(x-r,z+r)||!onB1(x+r,z+r)
+ return !onB1(x-r,z-r)||!onB1(x+r,z-r)||!onB1(x-r,z+r)||!onB1(x+r,z+r)
 }
 export function actionAt(room,{x,z}){
  if(!room?.metro)return room?'out':null;

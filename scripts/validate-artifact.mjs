@@ -32,6 +32,7 @@ const fetchFile=async url=>{
 const html=await (await fetchFile(origin+'/')).text();
 const fingerprint=html.match(/src="(\/assets\/[0-9a-f]{16})\/boot.js"/)?.[1];
 assert.ok(fingerprint,'No build fingerprint');
+assert.ok(html.includes('β '+fingerprint.split('/').at(-1).slice(0,7)), 'Visible beta ID must identify the loaded assets');
 const pending=new Set([origin+fingerprint+'/boot.js',origin+fingerprint+'/style.css']);
 const catalogue=await (await fetchFile(origin+'/buildings.html?q=PwC')).text();
 for(const file of ['list.css','list.js']){

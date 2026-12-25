@@ -4,7 +4,7 @@
 import {hibFloor} from '../sim/hibiya.js';
 const {PI,sin,cos}=Math,Q=PI/2,white=0xffffff,steel=0xb3babc,dark=0x26353d;
 export function drawHibiyaExits(k){
- const {box,panel,beam,block,light,sign,floor,strip,side,end,warning,guide,across,cached,enamel,glass,landing,lower}=k;
+ const {box,panel,beam,block,light,sign,floor,strip,side,end,warning,guide,across,cached,enamel,glass,landing,lower,top}=k;
  // Recessed metal door sets and the fare machine bank share a front plane.
  // Local u goes right as seen by a visitor. v is positive into the public hall.
  function bay(x,z,a,y){
@@ -100,6 +100,7 @@ export function drawHibiyaExits(k){
  warning(22,471.27,1.64,.31,lower);
  sign(15.54,476,-Q,lower,2.65,[['↖','exit','A6 地上行EV','Street elevator']],[['↑','H'],['→','I']]);
  portal(22,470,0,lower,2.62,'A6','地上行EV','lift');
+ block(22,470,2.62,.27);
  const turn=bay(22,477.965,PI,lower);
  turn.face(0,1.59,.024,3.42,.48,cached('fromA6',770,108,(g,r,t)=>{
   r(0,0,770,108,'#29353b');t('→',52,54,77,81,'white','center');
@@ -110,12 +111,12 @@ export function drawHibiyaExits(k){
   for(let x=13.6;x<19.7;x+=1.5)beam([x,lower+.83,z],[x,lower+.83,wall],.038,steel)
  }
  // A10 is on the west side of the C09 transfer hall after the underpass.
- floor(-15.4,-6.5,494,498);
- end(-15.4,-6.5,494,1);end(-15.4,-6.5,498,-1);side(-15.4,494,498,1);
- for(const z of [494.8,497.2])strip(-15.2,-6.7,z);
- across(-14.46,-4.76,496);warning(-14.46,496,.62,.62);
- sign(-8.7,496,Q,0,2.52,[['↑','exit','A10','Exit']],[['←','I'],['→','C']]);
- portal(-15.2,496,Q,0,4,'A10','日比谷公園');
+ floor(-15.4,-6.5,494,498,top);
+ end(-15.4,-6.5,494,1,top);end(-15.4,-6.5,498,-1,top);side(-15.4,494,498,1,top);
+ for(const z of [494.8,497.2])strip(-15.2,-6.7,z,top);
+ across(-14.46,-4.76,496,top);warning(-14.46,496,.62,.62,top);
+ sign(-8.7,496,Q,top,2.52,[['↑','exit','A10','Exit']],[['←','I'],['→','C']]);
+ portal(-15.2,496,Q,top,4,'A10','日比谷公園');
  // Ticket machines to the left of the Toei park gate when facing west.
  const machines=bay(-5.09,385.87,PI,0);
  const board=cached('mitaTickets',660,118,(g,r,t)=>{

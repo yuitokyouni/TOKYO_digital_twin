@@ -102,6 +102,33 @@ function look(side){camYaw=FACE[side]; updateCamera(0,true);updateUI()}
 function at(side,n,inspectStep){
  const key=(['east','west'].includes(side))?'x':'z',s=(['east','south'].includes(side))?1:-1
  look(side)
+ // Navigate the actual bends by steering toward the next waypoint. Only
+ // camera yaw and W change. Snapshot coordinates stay in the room frame.
+ if(room?.metro&&!room.platform&&(human.z>279||key==='z'&&n>279)){
+  const across=key==='x'?'z':'x',offset=human[across]
+  mode=2
+  let frames=0
+  const point=(a,b)=>key==='x'?hibRender(a,b):hibRender(b,a)
+  const [goalX,goalZ]=point(n,offset)
+  let [u,v]=hibRender(human.x,human.z)
+  const height=()=>b1Floor(human.x,human.z)
+  let h=height()
+  push('W',()=>{
+   inspectStep?.()
+   const [x,z]=hibRender(human.x,human.z),step=hypot(x-u,z-v)
+   assert(step<=pace/60+.003&&abs(height()-h)<.085,'discontinuity '+[x,z,h,height(),step])
+   u=x;v=z;h=height()
+   if(hypot(goalX-x,goalZ-z)<=Math.max(.019,pace/120+.001))return true
+   const [a,b]=point(human[key]+s*min(.14,abs(n-human[key])),offset)
+   camYaw=Math.atan2(a-x,z-b)
+   assert(++frames<10000,'blocked at '+[human.x,human.z,side,n])
+   return false
+  },10010)
+  assert(abs(human[key]-n)<.065&&!isBlocked(human.x,human.z,.278))
+  const [px,pz]=hibRender(human.x,human.z)
+  assert(hypot(camera.position.x-px,camera.position.z-pz)<.001,'eye detached from floor')
+  return
+ }
  // Stop at the nearest fixed-step sample, also at 5.6 m/s (9.33 cm/frame).
  push('W',()=>{inspectStep?.();return s*(human[key]-n)>-Math.max(.018,pace/120)},10000)
  assert(abs(human[key]-n)<.06)
@@ -244,16 +271,22 @@ at('south',418.8);at('east',14.5);save();at('west',0)
 at('south',450);at('east',11);at('north',440.8);save()
 at('south',456.5);at('east',18.7);save();at('west',11)
 at('south',476);at('east',22);at('north',470.6);save()
+for(mode=0;mode<=1;mode++){
+ updateCamera(0,true)
+ assert(camera.position.y<=footY(human.x,human.z)+2.14,'overhead door signs below follow camera')
+}
+mode=2;updateCamera(0,true)
 at('south',476);at('west',11);at('north',450);at('west',0)
 at('south',496);at('west',-14.6);save();at('east',0);at('north',418.8)
 console.log('I08 exits B2/B1, A8/A7, A6 elevator approach and A10 return PASS')
 at('south',450);at('east',11);assert(footY(human.x,human.z)>0)
 at('south',476);at('west',5.7);save()
-assert(abs(footY(human.x,human.z)+2.08)<.02)
+assert(abs(footY(human.x,human.z)+2.09)<.02)
 at('east',11);at('north',450);at('west',0);at('south',475)
-assert(abs(footY(human.x,human.z)+2.24)<.02)
-at('south',495);at('west',-3.5);at('south',525.5);save()
-assert.equal(footY(human.x,human.z),0)
+assert(abs(footY(human.x,human.z)+3.46)<.02)
+at('south',495);at('west',-3.5);at('south',517);at('west',-6);save();at('east',-3.5)
+at('south',525.5);save()
+assert(abs(footY(human.x,human.z)+.4)<.001)
 at('north',495);at('east',0);at('north',336);at('north',-193)
 assert.equal(room.id,'niju3');assert.equal(scene,transferHall)
 console.log('I08–Y18 crossing, Hibiya Park gate, H08 and C09 stairs, return to C10 PASS')

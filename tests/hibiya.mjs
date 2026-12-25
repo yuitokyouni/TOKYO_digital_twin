@@ -2,12 +2,28 @@
 // room solids and the visible mesh independently of the plan centre-lines.
 import assert from 'node:assert/strict';
 import * as T from '../client/lib/three.js';
+import {hibRender,hibMove} from '../client/sim/hibiyaFrame.js';
 import {b1Floor,roomLimit,undergroundViews} from '../client/sim/access.js';
 import {flights,hibName,hibLevel,hibSpurs,y18} from '../client/sim/hibiya.js';
 import {mapPosition,grid} from '../client/sim/undergroundAtlas.js';
-import {parkMap,sheet} from '../client/ui/parkMap.js';
+import {parkMap,sheet,hibiyaPolygons} from '../client/ui/parkMap.js';
 import {concourse,disposeHall} from '../client/world/underground.js';
 
+for(const z of [282,311,324,340,378,400,449,456,460,462.6,467,475,488,495,515]){
+ const x=z>501?-3.5:0;
+ for(let i=0;i<36;i++){
+  const yaw=i*Math.PI/18;
+  const [a,b]=grid('niju3',x,z);
+  const [u,v]=grid('niju3',...hibMove(x,z,.025*Math.sin(yaw),-.025*Math.cos(yaw)));
+  const arrow=mapPosition({id:'niju3'},{x,z},yaw);
+  assert(Math.cos(arrow.yaw-Math.atan2(u-a,b-v))>.99999,'map yaw vs physical movement '+[z,yaw])
+ }
+}
+const polys=hibiyaPolygons();
+for(const [x,z] of [[3.25,459.25],[3.25,452],[4.6,371],[8.75,465]]){
+ const [a,b]=grid('niju3',x,z);
+ assert(polys.flat().some(([u,v])=>Math.hypot(u-a,v-b)<.001),'missing mask corner '+[x,z])
+}
 const {hypot,abs,sin}=Math,r=.278;
 const scene=new T.Scene(),blocks=[];
 const previous=globalThis.document;
@@ -23,28 +39,38 @@ try{
  else globalThis.document=previous
 }
 const can=(x,z)=>!roomLimit(true,x,z,r)&&!blocks.some(b=>abs(x-b.x)<r+b.w&&abs(z-b.z)<r+b.d);
+for(const [x,z] of [[3.25,447.925],[3.45,329.925]])
+ assert(roomLimit(true,x,z,r),'walker straddles the outside of a corner');
 let count=0;
 function path(...points){
  for(let i=1;i<points.length;i++){
-  const [a,b]=points[i-1],[u,v]=points[i],n=Math.ceil(20*hypot(u-a,v-b));
-  let h=b1Floor(a,b);
+  const [a,b]=points[i-1],[u,v]=points[i],n=Math.ceil(90*hypot(u-a,v-b));
+  let h=b1Floor(a,b),last=hibRender(a,b);
   for(let j=0;j<=n;j++){
    const x=a+(u-a)*j/n,z=b+(v-b)*j/n;
    assert(can(x,z),'blocked public path at '+[x,z]);
    const y=b1Floor(x,z);
    assert(abs(y-h)<.05,'camera height jumps at '+[x,z,y,h]);
-   h=y;count++
+   const next=hibRender(x,z),dx=next[0]-last[0],dz=next[1]-last[1];
+   assert(hypot(dx,dz)<.051,'discontinuous physical surface '+[x,z,dx,dz]);
+   if(j){
+    const [p,q]=hibMove(x-(u-a)/n,z-(v-b)/n,dx,dz);
+    assert(hypot(x-p,z-q)<.0001,'physical step inverse '+[x,z,p,q])
+   }
+   last=next;h=y;count++
   }
  }
 }
-function hit(x,y,z,X,Y,Z){
+function hit(x,y,z,X,Y,Z,extend=1){
+ [x,z]=hibRender(x,z);[X,Z]=hibRender(X,Z);
+ X=x+(X-x)*extend;Z=z+(Z-z)*extend;
  const a=new T.Vector3(x,y,z),v=new T.Vector3(X-x,Y-y,Z-z);
  const ray=new T.Raycaster(a,v.clone().normalize(),.01,v.length());
  return ray.intersectObject(scene,true)[0]
 }
 for(const main of [
  [[0,51],[0,336],[0,380],[0,450],[11,450],[11,476],[5.7,476]],
- [[0,450],[0,495],[-3.5,495],[-3.5,525.5]]
+ [[0,450],[-1.2,451],[0,456],[0,495],[-3.5,495],[-3.5,525.5]]
 ]){
  path(...main);path(...main.reverse())
 }
@@ -83,6 +109,13 @@ for(const [id,dx] of [['yurakuchoY',1],['yurakuchoJR',-1],['yurakuchoCentral',-1
  const m=mapPosition({id:'niju3'},{x,z},yaw);
  assert(sin(m.yaw)*dx>.9,'wrong map arrow at '+id);
 }
+// The C09 gate is to the right when arriving southbound. Its frontage
+// has a real continuation in both directions, outside the fare barrier.
+for(const d of [-1,1]){
+ const a=517-d*7,b=517+d*7;
+ path([-3.5,a],[-3.5,b]);
+ assert(!hit(-3.5,1.25,a,-3.5,1.25,b),'blocked C09 bypass');
+}
 for(const i of [-1.5,-.5,.5,1.5]){
  const z=y18.east-i*1.035;
  const y=b1Floor(y18.jr,z)+.8;
@@ -96,16 +129,25 @@ assert.equal(b1Floor(0,336),0);
 assert.match(hibName(0,450),/分岐/);
 assert.match(hibName(3.5,450),/^日比谷線/);
 assert.match(hibName(0,453),/^千代田線/);
-assert(b1Floor(11,450)>0&&abs(b1Floor(11,476)+2.08)<.01);
-assert(abs(b1Floor(0,475)+2.24)<.01&&b1Floor(-3.5,525.5)===0);
+assert(b1Floor(11,450)>0&&abs(b1Floor(11,476)+2.09)<.01);
+assert(abs(b1Floor(0,475)+3.46)<.01&&abs(b1Floor(-3.5,525.5)+.4)<.001);
 function checkFloor(x,z){
  const y=b1Floor(x,z);
  assert(hit(x,y+.14,z,x,y-.14,z),'missing walk surface at '+[x,z])
 }
 for(const p of [...unpaid,[0,336],[0,353],[0,380],[0,450],[11,450],[11,476],[0,475],[0,495],[-3.5,525]])checkFloor(...p);
+// The H08 gate extends behind its fare line. Its back must not stretch
+// across the parallel C09 descent. Check both openings at eye level.
+for(const x of [-1.84,0,1.85])for(const z of [469.65,470.025,471,473,475]){
+ const y=b1Floor(x,z);
+ assert(!hit(x,y+.28,z,x,y+2.60,z),'foreign face inside underpass '+[x,z]);
+}
+for(const z of [453,457,458.75,459.6,460.75,462,463,464.5]){
+ for(const x of [-2.6,2.6])assert(hit(0,1.65,z,x,1.65,z,1.4),'open wall at C09 bend '+[x,z]);
+}
 // All six routes continue through the wall plane, stop below grade, and
 // must remain traversable on the return trip at the same eye height.
-const endHeight={B2:3.79,B1:4.73,A8:1.12,A7:1.12,A6:-2.08,A10:0};
+const endHeight={B2:3.79,B1:4.73,A8:1.11,A7:1.11,A6:-2.09,A10:-.4};
 assert.deepEqual(hibSpurs.map(s=>s.id),Object.keys(endHeight));
 for(const {points,id,level} of hibSpurs){
  path(...points);path(...points.slice().reverse());
@@ -123,10 +165,11 @@ for(const [x,z,X,Z] of [[2.48,366,5.5,366],[2.48,418.8,4.2,418.8],[11,450,11,441
  const y=b1Floor(x,z)+1.62;
  assert(!hit(x,y,z,X,y,Z)&&!hit(X,y,Z,x,y,z),'wall across exit '+[x,z,X,Z])
 }
-for(const [x,z,h] of [[5.5,371,1.8],[10,418.8,2.79],[11,467.4,-.48]]){
+for(const [x,z,h] of [[5.5,371,1.8],[10,418.8,2.79],[11,467.4,-.49],[0,467.25,-1.91],[0,486.7,-2.02]]){
  checkFloor(x,z);
  assert(abs(b1Floor(x,z-.16)-h)<.001&&abs(b1Floor(x+.16,z+.16)-h)<.001,'no landing at '+[x,z])
 }
+assert(!can(22,470.35)&&can(22,470.6),'A6 lift door must stop the walker before its panel');
 assert(!can(-5.09,385.61),'park gate ticket machine collision missing');
 assert(hit(-5.09,1.2,381,-5.09,1.2,385.8),'park gate ticket machine mesh missing');
 for(const f of flights)for(let k=0;k<f.n;k++){
@@ -148,13 +191,16 @@ function checkTitle(id,x,z,X,Z,dx,dz){
   const target=hit(x,y+1.67,z,X+.18*dx-offset*dz,y+row,Z+.18*dz+offset*dx);
   assert(target,id+' missing gate nameplate');
   const {point:p,face:{normal:n}}=target;
-  assert(abs((p.x-X)*dx+(p.z-Z)*dz)<.16&&n.x*dx+n.z*dz<-.98,id+' obscured or reversed nameplate')
+  const [u,v]=hibRender(X-offset*dz,Z+offset*dx);
+  const [l,r]=hibRender(X-offset*dz-dz*.01,Z+offset*dx+dx*.01);
+  const norm=hypot(l-u,r-v),nx=(r-v)/norm,nz=(u-l)/norm;
+  assert(abs((p.x-u)*nx+(p.z-v)*nz)<.16&&n.x*nx+n.z*nz<-.98,id+' obscured or reversed nameplate '+[p.x,p.z,u,v])
  }
 }
 for(const [id,X,Z,dx,dz] of [
  ['hibiyaMita',-10,336,-1,0],['yurakuchoY',10,y18.west,1,0],
  ['yurakuchoJR',y18.jr,y18.east,-1,0],['yurakuchoCentral',y18.central,y18.east,-1,0],
- ['mitaPark',-7,380,-1,0],['hibiyaH08',5,476,-1,0],['hibiyaC09',-3.5,526,0,1]
+ ['mitaPark',-7,380,-1,0],['hibiyaH08',5,476,-1,0],['hibiyaC09',-6.5,517,-1,0]
 ]){
  const [,x,z,yaw]=undergroundViews[id];
  assert(can(x,z)&&sin(yaw)*dx-Math.cos(yaw)*dz>.95,id+' viewpoint off route or facing away');

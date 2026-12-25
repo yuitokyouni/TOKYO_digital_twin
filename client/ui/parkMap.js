@@ -16,7 +16,8 @@ import {kitteRooms} from '../world/kitteFloors.js';
 import {shinmaruRooms} from '../world/shinmaruRooms.js';
 import {stationRooms} from '../world/stationRooms.js';
 import {kitteStation as kLink,shinGyoko} from '../world/interiorConnections.js';
-import {hib,y18,hibLevel,flights,hibSpurs} from '../sim/hibiya.js';
+import {sections} from '../sim/hibiyaFrame.js';
+import {hib,y18,hibLevel,flights,hibSpurs,hibBounds} from '../sim/hibiya.js';
 import {roomLimit} from '../sim/access.js';
 export const parkPlan=mapped;
 const outlines=buildings.filter(b=>b.p.some(([x,z])=>x>=-410&&x<=350&&z>=-360&&z<=890)&&!b.far);
@@ -26,17 +27,29 @@ const routes=paths.map(path=>[path[1],Array.from(samples(path),p=>grid(path[0],.
 const bounds=routes.flatMap(([,route])=>route.map(p=>p[1]));
 const northZ=Math.min(...bounds),southZ=Math.max(...bounds);
 const overview={scale:654/(southZ-northZ),cz:(northZ+southZ)/2};
+export function hibiyaPolygons(){
+ const out=[];
+ for(const [l,r,a,b] of hibBounds){
+  const cuts=[a,...sections.map(p=>p[0]).filter(z=>z>a&&z<b),b];
+  for(let i=1;i<cuts.length;i++){
+   const u=cuts[i-1],v=cuts[i];
+   out.push([grid(M,l,u),grid(M,r,u),grid(M,r,v),grid(M,l,v)])
+  }
+ }
+ return out
+}
 let spans;
 function floorMask(){
  // The floor mask, like the walking model, includes fixtures. Rasterise
  // only once, on opening this map. Adjacent rows share their edges.
- const out=[];
+ // Use exact edges of the Hibiya bays. Rounding x=3.25 to the other
+ // side of the wall selects the parallel H08 flight at the C09 turn.
+ const out=hibiyaPolygons();
  for(const [id,x0,x1,z0,z1,inside] of [
   ['brickWay',-171,65,-134,43,district.contains],
   ['brickWay',65,jr.x+195,-15,15,district.contains],
   ['niju3',-20,225,-400,100,(x,z)=>!roomLimit(true,x,z,0)],
-  ['niju3',26,303,330,352,(x,z)=>!roomLimit(true,x,z,0)],
-  ['niju3',-16,26,100,hib.c09+1,(x,z)=>!roomLimit(true,x,z,0)],
+  ['niju3',-16,26,100,330,(x,z)=>!roomLimit(true,x,z,0)],
   ['tokyoB1',-42,54,-27,17,tokyoRooms.tokyoB1.contains],
   ['forumB1',-7,7,-7,12,keiyoRooms.forumB1.contains],
   ['kitteB1',-14,18,-12,13,kitteRooms.kitteB1.contains],
@@ -80,7 +93,7 @@ const stops=[
  [M,y18.jr+.55,y18.east,'JR有楽町駅方面改札','n',2],
  [M,-6.5,hib.park,'I08  三田線','w',2,'日比谷公園方面改札'],
  [M,5.7,hib.h08,'H08  日比谷線','w',1,'日比谷公園方面改札'],
- [M,-3.5,hib.c09-.5,'C09  千代田線','w',1,'日比谷交差点方面改札'],
+ [M,-6,hib.c09,'C09  千代田線','w',1,'日比谷交差点方面改札'],
  ...hibSpurs.map(({points,label,dir})=>[M,...points.at(-1),label,dir,3]),
  [M,0,47.9,'1','w',2],[M,14,-230,'三菱商事','s',2],[M,96,-230,'ジャックポット','n',2],
  ...Object.values(stores).map(([x,z,name])=>[B,x,z,name,'n',3]),
@@ -141,12 +154,12 @@ export function parkMap(c,id,x,z,zoom,paint){
   // A short flight across the junction stays on B1, so changing colour
   // alone cannot show it. Mark every flight in the same room metres.
   for(const f of flights){
-   const alongX=f.axis==='x',dx=alongX?0:scale*1.3,dy=alongX?scale*1.3:0;
+   const alongX=f.axis==='x';
    const n=Math.ceil(f.n*(f.step??.32)*scale/5);
    for(let k=0;k<n;k++){
     const t=f.start+f.n*(f.step??.32)*(k+.5)/n;
-    const [a,b]=xy(grid(M,alongX?t:f.at,alongX?f.at:t));
-    line(ink,2,[a-dx,b-dy],[a+dx,b+dy])
+    const ends=[-1,1].map(s=>f.at+s*Math.min(1.3,f.w/2));
+    line(ink,2,...ends.map(u=>xy(grid(M,alongX?t:u,alongX?u:t))))
    }
   }
  }
@@ -207,7 +220,7 @@ export function parkMap(c,id,x,z,zoom,paint){
    if(!collides(20,116,370,146))text('←  三田線・日比谷線・千代田線',26,131,22,water,'left')
   }else if(!collides(425,116,719,146))text(top<100?'↑  三田線・有楽町線':'↑  B5・二重橋前駅',432,131,23,water,'left');
   if(x<=45&&bottom>864&&!collides(410,808,734,845))text('↓  日比谷線・千代田線',426,826,23,gold,'left');
-  else if(x<=45&&xy(grid(M,0,hib.c09))[1]>864&&!collides(90,808,294,845))text('↓  千代田線',286,826,23,gold,'right')
+  else if(x<=45&&xy(grid(M,-3.5,526))[1]>864&&!collides(90,808,294,845))text('↓  千代田線',286,826,23,gold,'right')
  }
  for(const args of labels)text(...args);
  c.restore();

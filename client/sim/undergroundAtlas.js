@@ -1,3 +1,4 @@
+import {hibRender,hibMove} from './hibiyaFrame.js';
 import {northPaths,northTies} from './northPlan.js';
 import {hib,y18,flights,hibB2,hibSpurs} from './hibiya.js';
 import {floorFor} from '../world/oazoLayout.js';
@@ -63,13 +64,14 @@ export function grid(id,x,z){
  if(facilityMapped(id)||['tokyoOte','kitteB1','shinmaruB1','stationNorthB1'].includes(id))return facilityGrid(id,x,z);
  if(id==='niju1'||id==='niju3'){
   // B5 and the west entrance of Y18 anchor the Hibiya-dori axis.
-  // Keep the facing fare lines and all travel south of Y18 at 1:1.
+  // Preserve floor, mesh and pedestrian offsets on the Hibiya section.
   // The piecewise Marubiru transformation is only for the north branches.
   if(z>=b5.metro.z){
    // Blend out the north map's B5 anchor before the shared west end of
    // the Y18 concourse. Y18 keeps metric scale through both gate banks.
    const t=Math.min(1,(z-b5.metro.z)/(330-b5.metro.z));
-   return [xWest+x-4*t,westZ(b5.metro.z)+z-b5.metro.z-23*t]
+   const [u,v]=hibRender(x,z);
+   return [xWest+u-4*t,westZ(b5.metro.z)+v-b5.metro.z-23*t]
   }
   // The two C10 doorways and B5 are on the same wall.
   // Tie both sides of the I09 threshold to the southern end of floor 725.
@@ -125,11 +127,14 @@ export function grid(id,x,z){
 export function mapPosition(place,point,yaw){
  if(!mapped(place?.id)&&!facilityMapped(place?.id))return null;
  const [x,z]=grid(place.id,point.x,point.z);
+ // The Hibiya camera already faces in physical metres.
+ const bent=(place.id==='niju1'||place.id==='niju3')&&point.z>=279;
+ if(bent&&point.z>=330)return {x,z,yaw};
  // A compressed corridor can be oblique in plan. Transform the gaze
  // vector along with its origin, including on the true-north street sheet.
  const dx=.15*Math.sin(yaw),dz=-.15*Math.cos(yaw);
- const [i,j]=grid(place.id,point.x+dx,point.z+dz);
- const [k,l]=grid(place.id,point.x-dx,point.z-dz);
+ const probe=s=>grid(place.id,...(bent?hibMove(point.x,point.z,s*dx,s*dz):[point.x+s*dx,point.z+s*dz]));
+ const [i,j]=probe(1),[k,l]=probe(-1);
  return {x,z,yaw:Math.atan2(i-k,l-j)}
 }
 
@@ -138,9 +143,8 @@ export function mapPosition(place,point,yaw){
 const south=(level,...points)=>['brickWay',level,points];
 const west=(level,...points)=>['niju3',level,points];
 // Change the line colour at the same stair height as the floor readout.
-// A 32 cm tread rises 16 cm. The short x flight stays on B1.
-const [hibiyaDown,chiyodaDown,chiyodaUp]=flights.filter(f=>f.axis==='z')
- .map(f=>f.start+(hibB2-f.y)*2*f.s);
+const crossingHeight=f=>f.start+(hibB2-f.y)*(f.step??.32)/((f.rise??.16)*f.s);
+const [hibiyaDown,chiyodaDown,chiyodaUp]=[1,2,3].map(i=>crossingHeight(flights[i]));
 export const paths=[
  south(2,[32,0],[-90,0],[-90,-7]),south(2,[-90,0],[-90,7]),
  south(1,[-90,-7],[-90,-20],[-90,-32]),south(2,[-90,-32],[-90,-43.3],[-158,-43.3]),
@@ -165,8 +169,9 @@ export const paths=[
  west(1,[0,hib.forum],[0,hib.park],[0,hib.turn]),west(1,[0,hib.park],[-6.5,hib.park]),
  west(1,[0,hib.turn],[hib.elbow,hib.turn],[hib.elbow,hibiyaDown]),
  west(2,[hib.elbow,hibiyaDown],[hib.elbow,hib.h08],[5.7,hib.h08]),
- west(1,[0,hib.turn],[0,chiyodaDown]),west(2,[0,chiyodaDown],[0,chiyodaUp]),
- west(1,[0,chiyodaUp],[0,495],[-3.5,495],[-3.5,hib.c09-.5]),
+ west(1,[0,hib.turn],[-1.2,451],[0,456],[0,458],[0,459.25],[0,462],[0,463],[0,chiyodaDown]),west(2,[0,chiyodaDown],[0,chiyodaUp]),
+ west(1,[0,chiyodaUp],[0,495],[-3.5,495],[-3.5,hib.c09],[-3.5,525.5]),
+ west(1,[-3.5,hib.c09],[-6,hib.c09]),
  ...hibSpurs.map(({level,points})=>west(level,...points)),
  west(1,[0,-225],[14,-225],[14,-235],[0,-235]),west(1,[14,-230],[171,-230]),
  west(1,[shinGyoko.x,-288],[shinGyoko.x,shinGyoko.z]),
