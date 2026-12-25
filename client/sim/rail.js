@@ -38,6 +38,14 @@ export const westEntry=[[-66,-390],[-67.87,-385],[-67.72,-382.236],[-67.55,-378.
 // The two openings replace part of the long straight west wall of that gap.
 // Render floor strips, wall cuts, walkable outline and plan use the same bounds.
 const [west,east,north,south]=[-27,-4,-483,-425],island=[-21,east,-461,-431];
+// Shop 23 faces the long aisle beside the station stair. The actual recess
+// is not traced by a PLATEAU floor. Share it with the wall cut and plan.
+export const atmBay={start:6,end:10.4,north:-416,south:-410};
+// Room 636 controls the stair edges and end heights. The parallel moving
+// stair on the right is reconstructed from the transfer photographs.
+export const mzBank={south:-514,north:-530,bottom:-518,top:-527,width:2.18};
+export const mzEdge=z=>3.58+2.29*(z+501)/47.2;
+export const mzOpening=(x,z)=>z>mzBank.north&&z<mzBank.south&&Math.abs(x-mzEdge(z))<.01;
 export const forestFloors=[[west,east,north,island[2]],[west,island[0],island[2],island[3]],[west,east,island[3],south]];
 export const forestOpenings=forestFloors.filter(r=>r[1]===east).map(r=>r.slice(2));
 const ring=([a,b,c,d])=>[[a,c],[b,c],[b,d],[a,d]];
@@ -77,6 +85,13 @@ export const railLoops=baseLoops.map(loop=>loop.flatMap(([x,z],i)=>{
  const [u,v]=loop[(i+1)%loop.length];
  if(x===-1&&z===-564.72)return [[x,z],...hallOutline];
  if(hallCut(x,z))return [];
+ if(x===3.58&&z===-501){
+  const {south,north,width}=mzBank;
+  return [[x,z],[mzEdge(south),south],[mzEdge(south)+width,south],
+    [mzEdge(north)+width,north],[mzEdge(north),north]]
+ }
+ if(x===atmBay.start&&u===x&&z===atmBay.south&&v<atmBay.north)
+  return [[atmBay.end,z],[atmBay.end,atmBay.north],[x,atmBay.north]];
  if(d6Wall(x,z,u,v)){
   return [[x,z],...(z<v?d6Outline:[...d6Outline].reverse())]
  }
@@ -114,6 +129,8 @@ const inside=(x,z)=>{
 };
 export function railContains(x,z,r=0){
  if(!inside(x,z))return false;
+ if(z<mzBank.bottom+.39+r&&z>mzBank.top-.28-r&&
+  (abs(x-mzEdge(z))<=.17+r||x>mzEdge(z)+mzBank.width-.19-r))return false;
  // The curved ends of both moving handrails project past the first tread.
  if(x<d6.end+.505+r&&x>d6.end-r&&d6Rails.some((k,i)=>i<2&&abs(z-k)<.085+r))return false;
  if(z+r>=mita.z-.12&&x< -190&&Math.abs(x-mita.x)+r>mita.half)return false;
@@ -160,6 +177,7 @@ export function railName(x,z){
   return '大手町ビル B2　'+(z<loft.right?'階段右側の通路（推定）':'スターバックス 大手町ビル店前')
  }
  if(z< -526)return '大手町駅 M18・Z08　大手町二丁目方面改札';
+ if(x>=3.5&&x<=atmBay.end&&z<=atmBay.south&&z>=atmBay.north)return 'OOTEMORI B2　みずほ銀行 ATM前（推定）';
  if(z< -410&&z> -501&&x>=-27&&x<=6){
   if(x< -4)return z< -461?'OOTEMORI B2　森のプラザ（推定）':'OOTEMORI B2　店舗通路（推定）';
   return '大手町タワー B2　東西線・丸ノ内線連絡通路（推定）'
@@ -181,6 +199,13 @@ export const railViews={
  tokyoJRNorth:view(126.8,-133.6,PI-.47),tokyoToOte:view(136,-174,.4),
  oteStairs:view(193.4,-346,.17,-.29),oteEast:view(196.7,-368.4,-.08),
  oteCentral:view(77,-393.9,2.48),oteWest:view(-67,-391.5,PI),
+ oteNorthFlight:view(1.82,-515.02,.057,.198),oteThreshold:view(-6.8,-555.65,1.15,.02),
+ oteBoulevard:view(.57,-430.6,.012,.069),
+ oteMizuho:view(6.96,-414.25,PI,.005),oteEntryStairs:view(0,-401.9,0,.44),
+ oteCosta:view(.35,-419.95,H,.015),oteBivaco:view(.7,-425.6,H,.01),
+ oteTameals:view(-.96,-478.5,H,.19),oteVision:view(-16.6,-479.9,H+.19,.262),
+ oteArt:view(.8,-455,PI,.172),oteDining:view(-24,-463.6,PI,.01),
+ oteGarden:['oteB1',-29.3,-463,-H-.16,.005],
  oteBStairs:view(-5.2,-468,-H,.18),oteForest:view(-5.6,-473.6,-H-.22,.24),oteArcade:view(-24,-432,0),
  oteTower:view(1,-471.2,-H+.12,.13),oteTowerSplit:view(0,-399,Math.PI,.11),
  oteMarunouchi:view(-.92,-551.6,H),oteNicho:view(.92,-551.51,H,-.008),

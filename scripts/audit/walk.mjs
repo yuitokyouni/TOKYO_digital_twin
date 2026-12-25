@@ -918,8 +918,8 @@ for(const id of ['shinRoofSeats','shinRoofView','shinRoofArc']){
 // Test actual forward input across each diagonal and stair. Only the
 // starting bookmark is used for the round trip. Never assign actor position.
 import {railPaths,paidWalk,kokyoWalk,hanzomonWalk,westEntry} from '${pathToFileURL(cwd+'/client/sim/rail.js')}'
-for(const [id,[,x,z]] of Object.entries(railViews)){
- hash(id);assert.equal(room.id,'tokyoOte')
+for(const [id,[dest,x,z]] of Object.entries(railViews)){
+ hash(id);assert.equal(room.id,dest)
  assert(hypot(x-human.x,z-human.z)<.02&&!isBlocked(x,z,.278),id)
 }
 for(const [x,z] of [[-208.72,-357.55],[-210.8,-353.89],[-210.83,-351.06]]){

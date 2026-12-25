@@ -78,7 +78,13 @@ function tiles(surface,light){
   r(0,0,384,384,light?'#7c7773':'#414146');
   for(let i=0;i<4;i++)for(let j=0;j<4;j++)r(i*96+1,j*96+1,95,95,tones[(i*5+j*3+i*j)%4]);
   for(let k=0;k<16000;k++)r((k*127.45)%384,(k*127.98+k*k*.001)%384,1.6,1.5,k%2?'#efe9e51d':'#060a1827');
-  if(light)for(let i=0;i<2;i++)r(i*192,0,95,21,'#624e46')
+  if(light){
+   for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+    r(96+i*192,48+j*192,95,11,'#534940');
+    r(96+i*192,59+j*192,95,11,'#945e47')
+   }
+   r(0,0,384,384,grad(0,0,384,384,['#ffe8b700','#ffeab736','#ffc66c00']))
+  }
  })
 }
 function gate({tools,surface,flat,steel,h,X,Z,a}){
@@ -200,18 +206,114 @@ function west({tools,surface,steel,flat,h,yellow}){
   r(0,0,256,256,halo);g.fillStyle='#fffdf8';g.beginPath();g.arc(128,128,8,0,7);g.fill()
  });
  deck(side,wall,0,7.5,.009,W,stone,2.4,2.4);
- deck(side,wall,-.025,7.5,3.182,W,lid,2.25,2.25);
+ // The photo from the arcade faces back into the station. Keep the entire
+ // existing mouth walkable. The timber lining sits on the side returns.
+ const oak=surface(256,384,(g,r,t,grad)=>{
+  r(0,0,256,384,grad(0,0,256,0,['#714026','#c38b54','#af713d','#d99856','#724329']));
+  for(let i=0;i<180;i++)r(i*67%256,0,1+i%3,384,i%3?'#54240119':'#ffda8a28');
+  for(let i=0;i<256;i+=64)r(i,0,1,384,'#45220f46');
+  r(0,0,256,384,grad(0,0,0,384,['#160a0388','#fff2c545','#49200555']))
+ });
+ const plaster=surface(256,384,(g,r,t,grad)=>{
+  r(0,0,256,384,grad(0,0,0,384,['#6c6055','#a69883','#c0af98','#9a8979']));
+  for(let j=0;j<340;j++){
+   const w=32+j*.78;
+   r(128-w,j,2*w,1,grad(128-w,0,128+w,0,['#ffe7a900','#fff0bf64','#ffe7a900']))
+  }
+  r(0,0,1,384,'#5d4f4544')
+ });
+ const mat=surface(128,128,(g,r)=>{
+  r(0,0,128,128,'#4a3328');
+  for(let j=0;j<16;j++)for(let i=-1;i<8;i++){
+   const x=i*16+8*(j%2);
+   r(x,j*8,14,6,'#92765b');r(x+1,j*8,12,2,'#d4b693')
+  }
+ });
+ deck(-1.72,4.92,3.77,5.4,.014,0x392d27);
+ deck(-1.68,4.88,3.82,5.35,.018,W,mat,.48,.48);
+ // Two deep ceiling bays, with a lit ledge below each recess.
+ deck(side,wall,-.025,7.5,3.182,0xffefd4);
+ for(const [a,d] of [[side,-8.1],[-3.28,-2.4],[2.42,wall]]){
+  b((a+d)/2,3.05,3.25,d-a,.236,6.5,0xd8c9b4)
+ }
+ for(const z of [.54,5.965])b(-2.84,3.05,z,10.52,.236,1.08,0xd8c9b4);
+ for(const x of [-5.69,.01]){
+  for(const k of [-1,1]){
+   b(x+2.32*k,2.963,3.25,.20,.065,4.35,0xbfa989);
+   b(x+2.32*k,3.037,3.25,.185,.045,4.29,0xffebaf);
+   b(x,2.963,3.25+2.08*k,4.49,.065,.21,0xbfa989);
+   b(x,3.037,3.25+2.08*k,4.49,.045,.192,0xffebaf)
+  }
+ }
  b(side-.047,1.6,3,.1,3.26,6.1,0x907c6d);
  b(wall+.049,1.6,3.675,.1,3.26,7.45,0xa4998c);
  for(const x of [wall-.025,side+.025])b(x,.105,x>0?3.7:3,.06,.21,x>0?7.45:6.02,0x413634);
- // Vertical panels at both returns, clear of the original public passage.
+ // A recessed display case on the right on the way into the building.
  for(const x of [wall-.062,side+.063]){
-  const L=x>0?7.38:5.95;
-  for(let i=.48;i<L;i+=.96){
-   b(x,1.62,i,.052,2.98,.944,0x9e9080);
-   b(x,2.975,i,.072,.051,.956,0xd4c9b3)
-  }
+  const k=x>0?1:-1;
+  panel(x,h+1.53,2.34,4.68,2.75,-k*H,W,plaster,4,1);
+  panel(x,h+1.53,5.34,1.32,2.75,-k*H,W,oak);
+  b(x-k*.14,2.913,3,.35,.055,6,0x251e1b);
+  for(let j=0;j<5;j++)b(x-k*.15,2.881,.57+j*1.17,.092,.012,.092,0xfff9da)
  }
+ const display=surface(640,192,(g,r,t,grad)=>{
+  r(0,0,640,192,'#292420');
+  for(let i=0;i<8;i++){
+   const x=i*80+5;
+   r(x,22,70,154,['#c56b3a','#174848','#8c3327','#283947'][i%4]);
+   t(['EXHIBITION','TOKYO','ART','OTEMACHI'][i%4],x+35,39,12,62);
+   g.fillStyle=i%2?'#dfb783':'#293b32';g.beginPath();g.arc(x+35,92,29,0,PI*2);g.fill();
+   if(i%2){
+    // A row of office towers at dusk.
+    for(let j=0;j<7;j++){
+     const y=78+(j*13+i*7)%28;
+     r(x+4+j*9,y,8,123-y,'#15242c');
+     for(let k=y+4;k<120;k+=5)r(x+6+j*9,k,4,1,'#ffd592')
+    }
+   }else{
+    g.save();g.translate(x+35,92);
+    for(let j=0;j<21;j++){
+     g.rotate(2*PI/21);r(3,3,12+(i+6*j)%19,2,j%3?'#fbcc84':'#faefe4')
+    }
+    g.restore()
+   }
+   for(let j=0;j<6;j++)r(x+6,130+5*j,31+j*11%29,2,'#fff6e7');
+   t('0'+(i+1),x+53,165,14,24,'#fff6e7');
+   r(x,20,70,155,grad(x,20,x+70,175,['#fff5c35e','#ffe7b500','#291c1361']))
+  }
+  r(0,0,640,192,grad(0,0,0,192,['#170e0ad1','#fff2d22e','#38251911']))
+ });
+ const X=wall-.1;
+ for(const y of [1.045,2.125])b(X,y,2.55,.22,.104,3.86,W,oak);
+ for(const z of [.66,4.44])b(X,1.585,z,.22,1.02,.085,W,oak);
+ quad([X-.078,h+1.082,.69],[X-.078,h+1.082,4.41],[X+.018,h+2.082,4.41],[X+.018,h+2.082,.69],W,display);
+ b(X-.073,2.067,2.55,.052,.014,3.67,0xffeccc);
+ b(X-.064,1.59,2.55,.045,.99,.031,ink);
+ const directoryBand=surface(768,88,(g,r,t)=>{
+  r(0,0,768,88,'#f5fcff');
+  roundel(g,t,'M',83,44,27);roundel(g,t,'T',539,44,27);
+  t('↑',26,44,46,50,'#262e32');t('丸ノ内線',186,36,29,135,'#282d30');
+  t('Marunouchi Line',186,65,16,135,'#43494b');
+  t('→',482,44,46,50,'#262e32');t('東西線',638,36,29,117,'#282d30');
+  t('Tozai Line',638,65,16,117,'#43494b')
+ });
+ const span=wall-side,middle=(wall+side)/2;
+ b(middle,2.828,5.788,span,.222,.688,0x9a693e);
+ b(middle,2.911,5.428,span,.037,.042,0x241e1d);
+ b(middle,2.826,5.446,span,.16,.038,W,oak);
+ b(middle,2.706,5.813,span,.026,.046,0x3e3027);
+ for(let i=0;i<11;i++)b(side+.81+i*1.62,2.706,5.619,.099,.026,.104,0xfff6d2);
+ b(1.6,2.72,5.358,3.21,.388,.092,0x574839);
+ panel(1.6,h+2.72,5.304,3.18,.36,PI,W,directoryBand);
+ const arcName=surface(512,64,(g,r,t)=>{
+  r(0,0,512,64,'#332a25');t('大手町ビル    OTEMACHI BLDG.',256,32,28,448,'#fff5dc')
+ });
+ panel(1.6,h+2.72,5.414,3.18,.36,0,W,arcName);
+ const lettering=surface(96,640,(g,r,t)=>{
+  g.drawImage(oak.map.image,0,0,96,640);
+  g.translate(48,320);g.rotate(H);t('SHOPS & RESTAURANTS',0,0,42,553,'#382313')
+ });
+ panel(wall-.073,h+1.58,5.3,.427,2.64,-H,W,lettering);
  // A visual stop at the first landing. The B1 gallery is out of scope.
  for(const x of [-.041,w+.041]){
   b(x,3.1,-4,.08,6.3,8.08,0xa69b90);

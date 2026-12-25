@@ -1,4 +1,8 @@
+import {drawArcade} from './oteArcade.js';
 // OOTEMORI B2 and B1, with a shared view through Forest Plaza.
+import {drawGarden} from './oteGarden.js';
+import {drawFronts} from './oteFronts.js';
+import {drawAtrium,wordmark} from './oteAtrium.js';
 import {rise,upperTiles,towerLanes} from '../sim/oteTower.js';
 import {forestFloors,forestEscalator} from '../sim/rail.js';
 const W=0xffffff,H=Math.PI/2,dark=0x342d28,bronze=0x655446;
@@ -21,7 +25,7 @@ export function drawForest({tools,ink,flat,steel,floor,roof,h}){
  const slab=(x,y,z,w,t,d,c,m=flat)=>box(x,h+y,z,w,t,d,c,m);
  const wall=(x,z,w,a,base,top,m,c=W)=>panel(x,h+(base+top)/2,z,w,top-base,a,c,m,w/3,(top-base)/3.25);
  const stone=ink(384,384,(g,r,t,grad)=>{
-  r(0,0,384,384,grad(0,0,0,384,['#a48c76','#e2ceb4','#ccb59d','#ac9888']));
+  r(0,0,384,384,grad(0,0,0,384,['#887662','#c3b09a','#b9a895','#9e8b79']));
   for(let i=0;i<160;i++)r(0,(i*117.7)%384,384,(i%6)*.47,i%3?'#8c644e16':'#fff9cb28');
   for(let j=0;j<384;j+=128){
    r(j,0,1,384,'#755c4b');r(0,j,384,1,'#705544')
@@ -40,23 +44,6 @@ export function drawForest({tools,ink,flat,steel,floor,roof,h}){
   }
   r(0,0,384,3,'#132e32')
  });
- const skylight=ink(768,384,(g,r,t,grad)=>{
-  r(0,0,768,384,grad(0,0,0,384,['#b1d4ee','#fbfefc','#fff6d9','#d5dfbe']));
-  // Trees visible through street-level glazing. Deterministic stippled crowns.
-  let seed=2129;
-  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
-  for(let j=0;j<5;j++){
-   const x=83+j*161,y=131+82*random();
-   r(x-2,y,5,320,'#71674e');
-   for(let i=0;i<620;i++){
-    const a=i*2.4,d=random()*111;
-    r(x+Math.cos(a)*d,y+Math.sin(a)*d,4+random()*16,4+random()*11,
-      ['#64835568','#a7bd6279','#61835552','#f7ffdeaf'][i%4])
-   }
-  }
-  for(let j=0;j<768;j+=96)r(j,0,5,384,'#3f5252');
-  for(let j=0;j<384;j+=128)r(0,j,768,4,'#536361')
- });
  const lightbox=(name,label,sub,bg,fg='#fffce7')=>{
   const mat=ink(768,126,(g,r,t,grad)=>{
    r(0,0,768,126,bg);
@@ -66,20 +53,15 @@ export function drawForest({tools,ink,flat,steel,floor,roof,h}){
   });
   mat.map.name=name;return mat
  };
- const plaza=lightbox('ote-forest-sign','OOTEMORI    森のプラザ','B2     /     Forest Plaza','#123631');
+ const plaza=wordmark(ink,'ote-forest-sign');
  const back=lightbox('ote-forest-return','← 丸ノ内線・半蔵門線　　東西線 →','Marunouchi · Hanzomon     /     Tozai Line','#212d37');
- const shops=lightbox('ote-arcade-sign','OOTEMORI    オーテモリ','B2     /     Shops & Restaurants','#123631');
- const towardPlaza=lightbox('ote-arcade-north','↑ 森のプラザ・丸ノ内線方面','Forest Plaza / Marunouchi Line','#173c36');
- const towardTozai=lightbox('ote-arcade-south','↑ 東西線・千代田線・都営三田線','Tozai / Chiyoda / Toei Mita Line','#212d37');
- slab(-24,2.69,-440,4.3,.71,.115,dark);
- for(const dx of [-1.7,1.7])slab(-24+dx,3.1,-440,.03,.42,.03,dark);
- panel(-24,h+2.69,-439.93,4.19,.62,0,W,towardPlaza);
- panel(-24,h+2.69,-440.07,4.19,.62,Math.PI,W,towardTozai);
+ const shops=wordmark(ink,'ote-arcade-sign');
+ drawArcade({tools,ink,h,flat,steel});
  const corner=lightbox('ote-arcade-turn','森のプラザ →','Forest Plaza','#173c36');
  panel(-26.95,h+1.71,-428,3.88,.65,H,W,corner);
  for(const [z,w,front] of [[-428,4.55,shops],[-475,5.05,plaza]]){
   for(const d of [-1,1])slab(-3.96,3.05,z+d*w*.4,.033,.47,.033,dark);
-  slab(-3.96,2.66,z,.12,.78,w+.1,dark);
+  slab(-3.96,2.66,z,.12,.75,w+.04,0x62503f);
   panel(-3.891,h+2.66,z,w,.704,H,W,front);
   panel(-4.029,h+2.66,z,w,.704,-H,W,back)
  }
@@ -90,7 +72,8 @@ export function drawForest({tools,ink,flat,steel,floor,roof,h}){
   const size=768/24;
   r(0,0,768,768,'#a39483');
   for(let i=0;i<24;i++)for(let j=0;j<24;j++){
-   const c=200+(i*17+j*31+i*j*7)%13;
+   const band=i===0||i%6===3||j===0||j===23||j===6||j===19;
+   const c=(band?49:198)+(i*17+j*31+i*j*7)%12;
    r(i*size,j*size,size-.8,size-.8,'rgb('+c+','+(c-7)+','+(c-21)+')')
   }
   r(0,0,768,768,grad(0,0,768,0,['#412e235e','#5947382b','#fff4d428','#fff5dd38','#70625120']));
@@ -112,9 +95,7 @@ export function drawForest({tools,ink,flat,steel,floor,roof,h}){
   quad([x,y,z],[u,y,z],[u,y,v],[x,y,v],W,open?flat:roof,(u-x)/3,(v-z)/3);
  }
  // The east opening is beneath a suspended gallery. Its left side is green glass.
- wall(-4,-472,22,-H,3.28,12,stone);
- wall(-15.5,-483,23,0,0,12,stone);
- wall(-12.5,-461,17,Math.PI,0,12,aqua);
+ wall(-12.5,-461,17,Math.PI,0,12,stone,0xcbc0ae);
  wall(-24,-461,6,Math.PI,3.28,12,wood);
  wall(-27,-472,22,H,0,rise-.15,stone);
  wall(-27,-443,36,H,0,3.28,stone);
@@ -140,7 +121,7 @@ export function drawForest({tools,ink,flat,steel,floor,roof,h}){
  const [west,east,north,south]=forestEscalator;
  for(const [a,b,c,d] of upperTiles){
   rect((a+b)/2,y1-.24,(c+d)/2,b-a,.465,d-c,0xd8c8b9);
-  quad([a,y1,d],[b,y1,d],[b,y1,c],[a,y1,c],0xffefe3,floor,(b-a)/4,(d-c)/4,a/4,-d/4);
+  quad([a,y1,d],[b,y1,d],[b,y1,c],[a,y1,c],0xf7eade,floor,(b-a)/4,(d-c)/4,a/4,-d/4);
   if(b===west){
    // Only the part west of the old x=-27 wall has a low canopy.
    rect(-31,cap+.09,(c+d)/2,8,.18,d-c,0xe7d4bf)
@@ -150,10 +131,7 @@ export function drawForest({tools,ink,flat,steel,floor,roof,h}){
  for(let i=0;i<7;i++)rect(-23.6,y1-.486,-462.58-i*3.14,.24,.018,.24,0xfffef3);
  // Clerestory above the B1 portal, west glazing overlooking the planted court.
  wall(-27,-472,22,H,rise+3.58,12,stone);
- wall(-35,-456,42,H,rise,rise+3.58,stone);
- panel(-34.95,y1+1.92,-466,21.8,3.28,H,W,skylight);
- for(let j=0;j<11;j++)rect(-34.91,y1+1.87,-455.2-j*2.15,.08,3.45,.075,bronze);
- rect(-34.85,y1+.91,-466,.1,.058,21.8,dark);
+ wall(-35,-445,20,H,rise,rise+3.58,stone);
  wall(-29,-448,26,-H,rise,rise+3.58,wood);
  wall(-28,-461,2,Math.PI,rise,rise+3.58,stone);
  wall(-32,-435,6,Math.PI,rise,rise+3.58,stone);
@@ -170,19 +148,14 @@ export function drawForest({tools,ink,flat,steel,floor,roof,h}){
   rect(-37.1-j*4.1,cap-.03,z,3.8,.06,.092,0xfff4d9);
  const b1sign=lightbox('ote-b1-level','大手町タワー　森のプラザ','B1    /    OOTEMORI','#153e38');
  const b2sign=lightbox('ote-b2-down','地下鉄 大手町駅','B2    /    Otemachi Sta.','#183441');
- panel(-34.82,y1+2.64,-469,3.8,.614,H,W,b1sign);
- for(const [z,y,x,m] of [[-469,h+2.9,-8.1,b1sign],[-469,y1+2.94,-21.1,b2sign]]){
-  rect(x,y,z,.09,.539,3.12,dark);
-  panel(x+(x>west?.051:-.051),y,z,3.04,.49,x>west?H:-H,W,m);
-  for(const side of [-1.2,1.2])rect(x,(h+11.77+y)/2,z+side,.028,h+11.77-y,.028,bronze)
+ for(const [z,y,x,m] of [[-469,h+2.66,-8.1,b1sign],[-469,y1+2.75,-21.1,b2sign]]){
+  rect(x,y,z,.09,.397,2.42,dark);
+  panel(x+(x>west?.051:-.051),y,z,2.36,.37,x>west?H:-H,W,m);
+  for(const side of [-.96,.96])rect(x,(h+11.77+y)/2,z+side,.02,h+11.77-y,.02,bronze)
  }
- slab(-15.5,11.82,-472,22.9,.1,21.9,0xf7f7ee);
- for(let i=0;i<11;i++)slab(-26+i*2,11.73,-472,.05,.045,22,0x697372);
- for(let i=0;i<7;i++)slab(-15.5,11.72,-481+i*3,23,.08,.06,0x5e5b55);
- for(const [x,z] of pillars){
-  box(x,h+5.99,z,1.12,12,1.26,0xfff8ed,wood,1.1,3.25);
-  slab(x,.128,z,1.17,.25,1.31,dark);solid(x,z,1.17,1.31)
- }
+ drawAtrium({tools,ink,flat,steel,h,rise,stone,pillars,plaza});
+ drawGarden({tools,ink,flat,steel,h,rise});
+ drawFronts({tools,ink,flat,steel,h});
  // The B2 pair is open at both ends. Its tread edges follow bankY().
  // The separate return pair leading to 1F is visible; there is no surveyed
  // doorway at that level, so a guard separates it from the gallery.
@@ -265,14 +238,13 @@ export function drawForest({tools,ink,flat,steel,floor,roof,h}){
  bay(-15.5,-425,12,Math.PI,'成城石井','#79282b');
  bay(-21,-449,14,-H,'Belgian Brasserie Court Gent','#473326',cafe);
  bay(-27,-434,7,H,'鳥勘助','#4b3231',cafe);
- bay(-27,-454,15,H,'La Patisserie by Aman Tokyo','#443a34');
+ bay(-27,-453.25,13.5,H,'La Patisserie by Aman Tokyo','#443a34');
  bay(-27,-470,7,H,'CRISP SALAD WORKS','#25433c',cafe);
  bay(-27,-477,6.9,H,'BLOSSOM & BOUQUET','#3d5533');
  bay(-4,-436,9.8,H,'OWNDAYS','#202933');
  bay(-4,-455,11.8,H,'les mille feuilles de liberté','#304139',flowers);
- bay(6,-439.5,12.8,-H,'COSTA COFFEE','#892034',cafe);
- bay(6,-465.5,12.8,-H,'Smith','#343535');
- bay(6,-478.5,12.8,-H,'tameals otemachi','#524235',cafe);
+ bay(6,-439.6,15.05,-H,'Lavie en Rose','#503639',flowers);
+ bay(6,-459.6,24.9,-H,'Smith','#343535');
  // Unit numbers and order from the B1 directory. Fronts are set into
  // non-walkable walls, independent of the B2 counters below.
  for(const [label,z,w,bg] of [['FamilyMart',-456,8.3,'#007950'],['さくら薬局',-447,7.65,'#964962']]){
@@ -286,18 +258,6 @@ export function drawForest({tools,ink,flat,steel,floor,roof,h}){
  panel(-55.94,y1+1.78,-480,3.78,.61,H,W,clinic);
  panel(-42,y1+1.52,-482.95,7.5,3.04,0,W,wood,3,1);
  panel(-42,y1+2.72,-482.91,3.02,.49,0,W,salon);
- // Warm linear lighting along both aisles and the south turn.
- for(let i=0;i<15;i++){
-  const z=-413-6*i;
-  for(const x of [-1,3]){
-   slab(x,3.212,z,.117,.12,5.86,0x665b4a);
-   slab(x,3.143,z,.084,.026,5.8,0xfff5d9)
-  }
-  if(i>=2&&i<=7)for(const x of [-25.6,-22.4]){
-   slab(x,3.21,z-1,.185,.09,4.03,bronze);
-   slab(x,3.149,z-1,.129,.043,4,0xfff1d5)
-  }
- }
  for(let x=-25;x< -4;x+=3)slab(x,3.16,-428,.29,.061,1.26,0xfff6df);
  k.finish()
 }

@@ -1,6 +1,6 @@
 // B1 is a separate level. Do not superpose the B2 shop aisle or its IC gates.
 // The three zooms keep grid north and the walker's real east/south position.
-import {upperBoundary,upperWalk,plazaWalk,upperLanes} from '../sim/oteTower.js';
+import {gardenBench,upperBoundary,upperWalk,plazaWalk,upperLanes} from '../sim/oteTower.js';
 import {gridBearing} from '../sim/survey.js';
 export function towerMap(c,x,z,zoom,{line,text,marker,ink,muted,paper,water,gold,localYaw}){
  const scale=[12.2,17,10.5][zoom],close=zoom===1;
@@ -21,6 +21,8 @@ export function towerMap(c,x,z,zoom,{line,text,marker,ink,muted,paper,water,gold
  c.closePath();c.fillStyle='#385665';c.fill();c.strokeStyle='#638796';c.lineWidth=2;c.stroke();
  const [a,b]=xy([-54,-476]);
  c.fillStyle='#234943';c.fillRect(a,b,18*scale,21*scale);
+ const [l,r,n,s]=gardenBench;
+ c.fillStyle='#91b596';c.fillRect(...xy([l,n]),(r-l)*scale,(s-n)*scale);
  text('大手町の森',...xy([-45,-465.5]),22,'#a0dab6');
  text('ファミリーマート',...xy([-21,-456]),18,muted);
  text('さくら薬局',...xy([-21,-447]),18,muted);
