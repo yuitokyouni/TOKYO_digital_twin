@@ -2,7 +2,7 @@ import {mita,mitaDZ} from './mitaSeam.js';
 import {hibRender,hibMove} from './hibiyaFrame.js';
 import {northPaths,northTies} from './northPlan.js';
 import {hib,y18,flights,hibB2,hibSpurs} from './hibiya.js';
-import {floorFor} from '../world/oazoLayout.js';
+import {floorFor,oazoStationZ} from '../world/oazoLayout.js';
 import {oazoDoor} from '../world/oazoExteriorLayout.js';
 import {chika} from './maruFrame.js';
 import {maruLinks,onNaka,onSecond} from './maruLinks.js';
@@ -29,7 +29,7 @@ export function facilityGrid(id,x,z){
  if(Object.hasOwn(floorFor,id)){
   // Finish the small eastward bend before the south doorway. Both sides
   // of the shared threshold then preserve heading and lateral offset.
-  const t=Math.max(0,Math.min(1,z/64));
+  const t=Math.max(0,Math.min(1,z/(oazoStationZ-7)));
   return [oazoDoor.x+x+(100.5-oazoDoor.x)*t,oazoDoor.z+z]
  }
  if(id==='kitte'||id==='kitteB1')return kitteGrid(x,z);

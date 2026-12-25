@@ -177,7 +177,7 @@ at('west',-6.75);at('south',-37.4);carry('oazo4','oazo3',0,-27.6,'z',1);
 at('south',-26.16);at('east',-4.55);at('north',-28.1);carry('oazo3','oazo2',0,-38,'z',-1)
 at('north',-40);at('west',-6.75);at('south',-37.4);carry('oazo2','oazo1',0,-27.6,'z',1)
 at('south',-22);at('east',-5.1);at('south',-18.95);carry('oazo1','oazoB1',0,-9,'z',1)
-at('south',-3.8);at('east',0);at('south',68);thru('south','stationNorthB1')
+at('south',-3.8);at('east',0);at('south',40);thru('south','stationNorthB1')
 assert(abs(human.x-100.5)<.06)
 // The bookstore escalators run across the atrium axis. Board and let
 // both directions carry the player across every paired floor boundary.

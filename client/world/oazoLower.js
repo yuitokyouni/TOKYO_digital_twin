@@ -2,55 +2,10 @@
 // does not determine the widths of the underground walkways.
 // References: https://www.moricli.jp/hours-access and
 // https://www.tannpouki.jp/wp-content/uploads/2022/04/IMG_8897.jpg
+import {buildLink,linkMaterials} from './oazoLink.js';
 import {lettering,paint} from './oazoCourt.js';
 const W=0xffffff,dark=0x414544,trim=0x8b8b84,porcelain=0xe7e5dc;
 const {PI,cos,sin}=Math,H=PI/2;
-
-function passage(k,m){
- const {panel,box}=k;
- for(const s of [-1,1]){
-  const x=4.5*s;
-  panel(x,2.25,35.85,71.7,4.5,-s*H,0xe1dfd8,m.wall,15,1);
-  box(x-s*.05,.155,35.85,.09,.31,71.7,trim,m.solid);
-  box(x-s*.17,4.18,35.85,.34,.64,71.7,0xbdbab0,m.solid);
-  box(x-s*.36,4.27,35.85,.07,.21,71.7,0xfffada,m.solid);
-  for(let j=0;j<12;j++){
-   const z=3+j*5.94;
-   box(2.32*s,4.44,z,.31,.13,4.87,0xb5b4ab,m.solid);
-   box(2.32*s,4.344,z,.25,.067,4.79,0xfffef3,m.solid);
-   box(x-.039*s,2.01,z,.085,4.02,.068,trim,m.solid);
-   if(j%3===1){
-    box(x-s*.076,1.63,z,.12,1.68,2.12,dark,m.solid);
-    panel(x-.15*s,1.63,z,2.03,1.58,-s*H,W,m.directory)
-   }
-  }
-  // Guide tiles continue to the side of the directory, avoiding the
-  // display's base. These are visual cues, not a surveyed tactile route.
-  for(let j=0;j<4;j++)box(2.65*s+s*j*.073,.012,34,.039,.015,75,0xe9c877,m.solid)
- }
- for(let j=0;j<24;j++)box(0,4.407,1.51+j*2.97,8.34,.097,.066,trim,m.solid);
- for(const z of [12.5,38.5,57.5]){
-  for(const s of [-1,1])box(s*1.72,3.95,z,.044,1.06,.046,trim,m.solid);
-  box(0,3.24,z,4.46,.9,.17,dark,m.solid);
-  panel(0,3.24,z+.092,4.4,.84,0,W,m.direction);
-  panel(0,3.24,z-.092,4.4,.84,PI,W,m.back)
- }
- // Sightline through the transfer only. Match northB1's 3.34 m soffit,
- // twin light strips and pier spacing. The actual link remains at z=71.1.
- box(0,3.92,71.57,9,1.16,.23,dark,m.solid);
- panel(0,3.92,71.441,5,.9,PI,W,m.back);
- box(0,-.07,83.3,9,.14,23.2,0xd1cfc9,m.stone,5.6,5.6);
- box(0,3.41,83.3,9,.14,23.2,0xe4dfd9,m.ceiling,4.8,4.8);
- for(const s of [-1,1]){
-  panel(4.5*s,1.67,83.3,23.2,3.34,-s*H,0xd9d7d2,m.wall,5,1);
-  for(let i=0;i<4;i++){
-   const z=74.6+5.8*i;
-   box(s*2.15,3.29,z,.29,.068,3.7,0xfffff9,m.solid);
-   if(i>1)box(s*3.38,1.67,z,.38,3.34,.38,porcelain,m.solid)
-  }
- }
- panel(0,1.67,94.9,9,3.34,PI,0x999b96,m.wall,2,1)
-}
 
 function directory(k,m){
  const {panel,box,solid,quad}=k,z=-7.96;
@@ -135,9 +90,8 @@ function bakery(k,m){
 }
 export function lower(k,m){
  const {box,panel}=k;
- passage(k,m);
+ buildLink(k,m.solid,linkMaterials());
  // Darker granite at the mall entrance, continuing under the directory.
- k.quad([-4.5,.006,7],[4.5,.006,7],[4.5,.006,0],[-4.5,.006,0],0xd0c9bd,m.stone,1.607,1.25);
  k.quad([-10,.006,0],[10,.006,0],[10,.006,-34],[-10,.006,-34],0xe0d8cc,m.stone,3.571,6.071);
  for(const s of [-1,1]){
   panel(s*10,2.25,-17,34,4.5,-s*H,0xeae6d9,m.wall,7,1);
@@ -164,12 +118,5 @@ export function lower(k,m){
  panel(-6,3.12,-8.601,3.67,.7,0,W,up);
  panel(-6,3.12,-8.779,3.67,.7,PI,W,m.back);
  for(const x of [-7.6,-4.4])box(x,3.96,-8.69,.044,1.08,.049,trim,m.solid);
- panel(0,2.25,-34.01,20,4.5,0,0xebe6dd,m.wall,4,1);
- const end=lettering('大手町方面　再現範囲はここまで','End of model   /   Otemachi');
- panel(0,1.92,-33.95,5,.92,0,W,end);
- for(const s of [-1,1])panel(6.6*s,1.77,-33.95,2.58,1.86,0,W,m.directory);
- box(0,3.71,-.025,4.85,.95,.111,dark,m.solid);
- panel(0,3.71,-.09,4.77,.9,PI,W,m.back);
- panel(0,3.71,.04,4.77,.9,0,W,m.direction);
- for(const x of [-2,2])box(x,4.3,-.025,.044,.49,.049,trim,m.solid)
+ for(const s of [-1,1])panel(6.6*s,1.77,-33.89,2.58,1.86,0,W,m.directory);
 }

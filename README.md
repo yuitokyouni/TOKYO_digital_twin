@@ -28,6 +28,9 @@
 
 | 場所 | 最初の視点 | 進み方と再現範囲 |
 | --- | --- | --- |
+| [東京駅から丸の内オアゾ](docs/oazo-link.md) | `#oazoNorth`、`#oazoArcade`、`#oazoMetro` | 地下北口側からオアゾ B1 の商業通路を通り、大手町駅の東西線側に下ります。 |
+| [大手町駅から JA ビル](docs/north-connections.md)・[よいまち](docs/yoimachi.md) | `#oteC2Passage`、`#oteJA`、`#oteC6a`、`#oteTullys` | C2b 方面は JA ビルの地下入口、C6a 方面は大手町パークビルディングのタリーズ前まで歩けます。 |
+| [丸の内北口ビルと周辺](docs/oazo-skyline.md) | `#oazoKitaguchi`、`#oazoPilotis` | 地上の線路側から列柱の間を通り、ガラスの入口前へ。 |
 | [大手町駅](scripts/audit/otemachi-station.md) | `#oteM18Platform`、`#oteArt`、`#oteAtmTurn`、`#oteWestPlatform`、`#oteGarden` | 丸ノ内線1番線から OOTEMORI 地下2階を経て東西線西改札と3・4番線へ。ホームは階段付近のみで、改札や通路の一部は推定です。森のプラザのBエスカレーターでB1へ上がれます。1階への接続は未実装です。 |
 | [東京駅の改札内](scripts/audit/keiyo-transfer.md) | `#stationNorth`、`#stationCentral`、`#southDome` | 南通路を東へ進み、八重洲南口手前で右折。動く歩道3区間の先で下り、B2からB3を通って京葉線の両ホームへ。 |
 | [日比谷駅](scripts/audit/hibiya-station.md) | `#in/niju3/0/336/3.14159/0`、`#hibiyaFork`、`#hibiyaC09` | 三田線・有楽町線の改札前から日比谷線・千代田線の改札方面へ。出口B1・B2、A6・A7・A8・A10方面は地下の途中までです。 |
