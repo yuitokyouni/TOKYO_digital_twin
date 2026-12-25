@@ -46,12 +46,17 @@ export const villageRooms={
   label:'明治安田生命ビル 1F　北口ロビー',anchor,start:[...W(LB.left-.6,lobbyMid),-H,0],
   contains:corners(V.plan1F),floor:local(V.floor1F),belt:local(V.belt1F),sloped:true,
   links:[
-   link(LB.left,lobbyMid,H,LB.S-LB.front,'villageLobby',{label:'北口の通路へ'}),
+   // The side door sits inside the corner of the lobby door's trigger zone
+   // and nearbyLink keeps the first match, so it is listed first.
    link((bankEast+LB.left)/2,LB.S,PI,LB.left-bankEast,'villageSide',{label:'アトリウムへ'}),
-   link(EX.foot,EX.z,H,EX.span*2,'villageExpress',{label:'アトリウムの床へ'}),
+   link(LB.left,lobbyMid,H,LB.S-LB.front,'villageLobby',{label:'北口の通路へ'}),
+   link(EX.foot,EX.laneUp,H,EX.span,'villageExpress',{label:'アトリウムの床へ'}),
+   link(EX.foot,EX.laneDown,H,EX.span,'villageExpressDown',{label:'アトリウムの床へ'}),
    seam(seamX,LB.laneN,-H,1.04,'villageB1','B1 レストランフロアへ'),
    seam(seamX,LB.laneS,H,1.04,'villageB1','B1 レストランフロアへ'),
-   seam(seamE,EX.z,-H,EX.span*2,'village3','3F オフィスロビーへ')
+   // One seam per lane: the newels between the lanes stand on the centre line.
+   seam(seamE,EX.laneUp,-H,EX.span,'village3','3F オフィスロビーへ'),
+   seam(seamE,EX.laneDown,-H,EX.span,'village3','3F オフィスロビーへ')
   ],
   build:(scene,record)=>stack(scene,'village1',record)
  },
@@ -72,7 +77,7 @@ export const villageRooms={
  village3:{
   label:'明治安田生命ビル 3F　オフィスロビー',anchor:at(EX.foot+.55,EX.z,-H),start:[...W(8.93,-16.3),PI,0],
   contains:corners(V.plan3F),floor:local(V.floor3F),belt:local(V.belt3F),sloped:true,
-  links:[seam(seamE,EX.z,H,EX.span*2,'village1','1F アトリウムへ')],
+  links:[seam(seamE,EX.laneUp,H,EX.span,'village1','1F アトリウムへ'),seam(seamE,EX.laneDown,H,EX.span,'village1','1F アトリウムへ')],
   build:(scene,record)=>stack(scene,'village3',record)
  }
 };

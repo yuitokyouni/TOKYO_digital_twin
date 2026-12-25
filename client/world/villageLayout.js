@@ -174,13 +174,19 @@ const H=Math.PI/2,lobbyMid=(L.front+L.S)/2;
 const at=(u,v,yaw)=>({...toWorld(u,v),yaw,village:true});
 const arrive=(u,v,yaw)=>{const {x,z}=toWorld(u,v);return [x,z,yaw]};
 // stand: where a street bookmark of the threshold puts the walker.
+// The side door sits at the corner of the lobby door's trigger zone, and
+// nearbyLink keeps the first match: list the side door first.
 export const villageStreet=[
- {...at(L.left,lobbyMid,-H),width:L.S-L.front,to:'village1',key:'villageLobby',inset:.55,
-  arrive:arrive(L.left-.6,lobbyMid,-H),stand:arrive(L.left+.55,lobbyMid,-H),label:'明治安田生命ビル 1F　エスカレーター・エレベーターホールへ'},
  {...at((bankEast+L.left)/2,L.S,0),width:L.left-bankEast,to:'village1',key:'villageSide',inset:.55,
   arrive:arrive((bankEast+L.left)/2,L.S-.6,0),stand:arrive((bankEast+L.left)/2,L.S+.55,0),label:'エレベーターホールへ'},
- {...at(E.foot,E.z,-H),width:E.span*2,to:'village1',key:'villageExpress',inset:.55,
-  arrive:arrive(E.foot-.6,E.laneUp,-H),stand:arrive(E.foot+.55,E.laneUp,-H),label:'3F オフィスロビーへ　直通エスカレーター'}
+ {...at(L.left,lobbyMid,-H),width:L.S-L.front,to:'village1',key:'villageLobby',inset:.55,
+  arrive:arrive(L.left-.6,lobbyMid,-H),stand:arrive(L.left+.55,lobbyMid,-H),label:'明治安田生命ビル 1F　エスカレーター・エレベーターホールへ'},
+ // One threshold per lane: the newels between the lanes stand on the
+ // centre line, so a single two-lane threshold would have a blocked middle.
+ {...at(E.foot,E.laneUp,-H),width:E.span,to:'village1',key:'villageExpress',inset:.55,
+  arrive:arrive(E.foot-.6,E.laneUp,-H),stand:arrive(E.foot+.55,E.laneUp,-H),label:'3F オフィスロビーへ　直通エスカレーター'},
+ {...at(E.foot,E.laneDown,-H),width:E.span,to:'village1',key:'villageExpressDown',inset:.55,hidden:true,
+  arrive:arrive(E.foot-.6,E.laneDown,-H),stand:arrive(E.foot+.55,E.laneDown,-H),label:'直通エスカレーターの降り口'}
 ];
 
 // Street-scene collision at the express foot: the flights are closed up to
