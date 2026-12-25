@@ -1,3 +1,4 @@
+import {mita,mitaDZ} from './mitaSeam.js';
 import {hibRender,hibMove} from './hibiyaFrame.js';
 import {northPaths,northTies} from './northPlan.js';
 import {hib,y18,flights,hibB2,hibSpurs} from './hibiya.js';
@@ -20,7 +21,7 @@ const {x:elevenX,z:elevenZ}=streetLinks.find(v=>v.key==='tokia7');
 const {x:forumX,z:forumZ}=streetLinks.find(v=>v.key==='forumSteps');
 const c10=passageLinks.find(v=>v.to==='yasudaB2');
 const xWest=-218,zWest=325;
-export const mapped=id=>['tokyoOte','brickWay','keiyoGate','keiyoB3','keiyoB4','tokyoSouth','yasudaB2','niju1','niju3','forumB1','tokyoB1','kitteB1','shinmaruB1','stationNorthB1'].includes(id);
+export const mapped=id=>['oteB1','tokyoOte','brickWay','keiyoGate','keiyoB3','keiyoB4','tokyoSouth','yasudaB2','niju1','niju3','forumB1','tokyoB1','kitteB1','shinmaruB1','stationNorthB1'].includes(id);
 export const facilityMapped=id=>Object.hasOwn(floorFor,id)||['kitte','shinmaru','stationNorth','stationCentral','stationConcourse','southDome','jrSouth'].includes(id);
 export function facilityGrid(id,x,z){
  if(Object.hasOwn(floorFor,id)){
@@ -61,6 +62,7 @@ const forumAlong=fit([[-5.6,415],[0,423],[10.6,forumZ]]);
 // A single function for the ground sheet, the indoor floor mask, and the arrow.
 // Crossing a bookmark boundary never snaps a point onto a schematic centreline.
 export function grid(id,x,z){
+ if(id==='oteB1')return [x,z];
  if(facilityMapped(id)||['tokyoOte','kitteB1','shinmaruB1','stationNorthB1'].includes(id))return facilityGrid(id,x,z);
  if(id==='niju1'||id==='niju3'){
   // B5 and the west entrance of Y18 anchor the Hibiya-dori axis.
@@ -76,8 +78,10 @@ export function grid(id,x,z){
   // The two C10 doorways and B5 are on the same wall.
   // Tie both sides of the I09 threshold to the southern end of floor 725.
   if(z< -300){
-   const t=Math.min(1,(-300-z)/99.2);
-   return [westX(x)+9*t,westZ(z)+(-122.3-westZ(-399.2))*t]
+   // Keep both map axes metric and parallel around the I09 joint.
+   // Ease out the estimated west-corridor adjustment before the doorway.
+   const t=Math.min(1,(-300-z)/90);
+   return [westX(x)+(mita.x-xWest)*t,westZ(z)*(1-t)+(z+mitaDZ)*t]
   }
   const u=westX(x);
   if(z< -288&&z>=shinGyoko.end&&Math.abs(x-shinGyoko.x)<=2.16)
@@ -159,7 +163,7 @@ export const paths=[
  south(1,[-90,7],[-90,26],[-106.5,26]),south(2,[-106.5,26],[-119.5,26]),
  south(1,[-119.5,26],[-151.5,26],[-151.5,41]),south(1,[-151.5,26],[-151.5,19],[-160.5,19]),
  south(2,[-160.5,19],[b5.building.x,19]),
- west(0,[0,-398],[0,hib.forum]),west(0,[0,b5.metro.z],[b5.metro.x,b5.metro.z]),
+ west(0,[0,mita.southZ],[0,-390],[0,-300],[0,hib.forum]),west(0,[0,b5.metro.z],[b5.metro.x,b5.metro.z]),
  west(0,[0,c10.z],[c10.x,c10.z]),west(0,[0,-47.9],[8,-47.9]),west(0,[0,47.9],[8,47.9]),
  west(1,[0,-288],[222.8,-288]),
  west(1,[-9.4,hib.forum],[0,hib.forum],[9.4,y18.west]),

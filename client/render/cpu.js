@@ -77,6 +77,10 @@ export class CPU{
  }
  capture(scene){
   this.capturing=true;scene.updateMatrixWorld(true);
+  // Respect the indoor clear colour when a distant corridor ends outside
+  // the current set of drawn rooms. Keep the city sky on outdoor scenes.
+  const bg=scene.background?.isColor?scene.background.getHex():0x98ccea;
+  this.clearPixel=pack(bg>>>16,(bg>>>8)&255,bg&255);
   const p0=new T.Vector3(),p1=new T.Vector3(),p2=new T.Vector3(),mx=new T.Matrix4(),N=new T.Vector3(),E=new T.Vector3(),C=new T.Color();
   this.static=new Set(scene.children);
   scene.traverse(o=>{
@@ -132,7 +136,7 @@ export class CPU{
  }
  skyFill(cam){
   const {w,h,rgba,sky}=this;
-  if(!sky){rgba.fill(0xffeacc98);return}
+  if(!sky){rgba.fill(this.clearPixel);return}
   // Perspective rays in world coordinates. In particular a ray that passes
   // the zenith changes azimuth by 180°, so independent row/column angles
   // cannot correctly describe an overhead view.

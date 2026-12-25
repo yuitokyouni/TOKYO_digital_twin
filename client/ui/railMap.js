@@ -1,5 +1,6 @@
 // The station, paths and actor share the same metre grid. True north
 // is 14 degrees west of the top edge of this sheet.
+import {lowerWalk} from '../sim/oteTower.js';
 import {railLoops,railGates,railName,railPaths,paidWalk,oteShops} from '../sim/rail.js';
 import {gridBearing} from '../sim/survey.js';
 
@@ -75,7 +76,8 @@ export function railMap(c,x,z,zoom,{line,text,dot,marker,ink,paper,muted,water,g
  c.fillStyle='#385665';c.fill('evenodd');c.strokeStyle='#638796';c.lineWidth=1.6;c.stroke();
  c.save();c.clip('evenodd');
  const avoid=[];
- for(const path of railPaths){
+ const planPaths=[...railPaths,...lowerWalk];
+ for(const path of planPaths){
   const points=path.map(xy);
   line(water,detail?8:all?4:6,...points);
   if(path===paidWalk)line('#f3a4c3',detail?8:all?4:6,xy([-213.55,-392]),...points.slice(1));
@@ -96,7 +98,7 @@ export function railMap(c,x,z,zoom,{line,text,dot,marker,ink,paper,muted,water,g
  }
  c.clip();c.fillStyle='#584d3b';c.fillRect(0,98,750,762);
  c.setLineDash([11,7]);
- for(const path of railPaths)line(gold,detail?8:all?4:6,...path.map(xy));
+ for(const path of planPaths)line(gold,detail?8:all?4:6,...path.map(xy));
  c.restore();
  // At the smaller scales the doorway overlaps the adjacent I09 fare line.
  const cafe=[...oteShops.cafe,'ドトール 都営大手町店（推定）','',gold,'e'];

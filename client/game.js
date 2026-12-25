@@ -1,3 +1,5 @@
+import {mitaStep} from './sim/mitaSeam.js';
+import {walkEye} from './sim/perspective.js';
 import {northRecovery,northTies} from './sim/northPlan.js';
 import {mobile,profile,frameRatio} from './render/profile.js';
 import {northExitFloor,northExits} from './sim/northExits.js';
@@ -26,7 +28,7 @@ import {routeViews as parkViews} from './world/brickWay.js';
 import {parkBelt,parkRise,parkLanding,parkPier} from './world/parkCafe.js';
 import {oazoRooms,stackOazo} from './world/oazo.js';
 import {oazoViews} from './world/oazoLayout.js';
-import {railViews,railName,railFloor} from './sim/rail.js';
+import {railViews,railName} from './sim/rail.js';
 const routeViews={...parkViews,...oazoViews,...railViews};
 import {restoreYasuda,yasudaPosition} from './world/yasudaLink.js';
 import {keiyoRooms} from './world/keiyo.js';
@@ -137,7 +139,7 @@ const paidConnection=link=>link?.transfer||
  (room?.id==='jrSouth'&&link?.to==='stationConcourse');
 function manualLink(){
  const link=nearbyLink(linksHere(),actor);
- if(link?.keiyo||link?.oazo||paidConnection(link))return null;
+ if(link?.keiyo||link?.oazo||link?.tower||link?.mita||paidConnection(link))return null;
  if(link&&['brickWay','yasudaB2','keiyoGate'].some(id=>room?.id===id||link.to===id)&&cos(link.yaw-camYaw)<-.1)return null;
  return link&&(link.joint||room&&Object.hasOwn(maruRooms,room.id))&&cos(camYaw-link.yaw)<.22?null:link
 }
@@ -147,6 +149,15 @@ const coords=([x,z,yaw])=>({x,z,yaw});
 // offset) through the matching reverse door. 'arrive' is for manual visits.
 function crossThreshold(link,x,z){
  const north='stationNorthB1',from=room?.id;
+ // Carry the attempted step through the opening, never the bookmark
+ // inset. A diagonal step near a jamb can land outside the next mask.
+ if(link.mita||link.tower){
+  const dest=entrances[link.to];
+  const p=link.mita?mitaStep(link,x,z):{x,z};
+  const inside=dest.level?dest.level.contains(p.x,p.z,.278):!roomLimit(true,p.x,p.z,.278);
+  if(inside&&enter(dest,p,null,true))setLink(shareHash().slice(1));
+  return true
+ }
  // The B2 overview is compressed. Preserve physical lane and stride in
  // local metres around its door, rather than scaling a step via the map.
  if(paidConnection(link)){
@@ -309,7 +320,13 @@ function enter(place,position=null,elevation=null,continuous=false){
   place=entrances.brickWay
  }
  // Reopening a local bookmark should not rebuild the district's meshes.
- if(place!==room){
+ // Both OOTEMORI floors are in the same mesh. Keep the live scene and
+ // swap collision layers, including when the initial bookmark was on B1.
+ if(place!==room&&scene.userData.railBlocks&&scenes.sceneGroups.rail.has(place.id)){
+  const blocks=scene.userData.railBlocks[place.id];
+  if(continuous&&hitsBlock(blocks,position.x,position.z,.278))return false;
+  room=place;roomBlocks=blocks
+ }else if(place!==room){
   if(room&&!continuous)releaseHall();
   const hall=new T.Scene();
   let blocks=[],nextOazo=null,nextStation=null;
@@ -320,6 +337,10 @@ function enter(place,position=null,elevation=null,continuous=false){
    nextOazo=stackOazo(hall);blocks=nextOazo(place.id)
   }else if(Object.hasOwn(stationOffsets,place.id)){
    nextStation=stackStation(hall);blocks=nextStation(place.id)
+  }else if(scenes.sceneGroups.rail.has(place.id)){
+   entrances.tokyoOte.level.build(hall,record);
+   hall.userData.railBlocks={tokyoOte:blocks,oteB1:[]};
+   blocks=hall.userData.railBlocks[place.id]
   }else if(place.level)place.level.build(hall,record);else if(place.platform)platform(hall,record);else if(place.metro)concourse(hall,record);else interior(hall,record,place.id);
   if(continuous&&hitsBlock(blocks,position.x,position.z,.278)){disposeHall(hall);return false}
   if(room)releaseHall();
@@ -617,10 +638,11 @@ function showMenu(){
  $('copyurl').hidden=$('feedback').hidden=true;
  const p=localAddress().place||view(),{lat,lon}=geographic(p.x,p.z);
  const floorInfo={
+  oteB1:'森のプラザ東側のエスカレーターでB2の大手町駅へ。階高と通路の寸法は推定です。',
   jrSouth:'南通路の赤い案内を八重洲側へ進み、八重洲南口の手前を右へ。動く歩道を3本通った先でB2に下り、右の階段からB3・B4へ。',
-  oazoB1:'東京駅から地下を北へ。案内板手前の左にあるエスカレーターでアトリウムへ。大手町駅側の接続は未再現です。',
+  oazoB1:'東京駅から地下を北へ。案内板手前の左にあるエスカレーターでアトリウムへ。',
   oazo1:'東京駅側から見て、右が丸善、正面奥が〇〇広場。上階では空中通路を渡って書店に入れます。',
-  keiyoGate:'丸の内口の改札を正面に見て右は国際フォーラムと八重洲口、左は東京ビルと3番方面。左右の通路は改札外です。1〜3番出口の地上接続は未再現です。',
+  keiyoGate:'丸の内口の改札を正面に見て右は国際フォーラムと八重洲口、左は東京ビルと3番方面。左右の通路は改札外です。',
   keiyoB3:'改札内の中間階。中央はB2改札階、両脇はB4ホームへ。エスカレーターは緑のランプ側から乗ると自動で進みます。',
   keiyoB4:'ホームの階段とエスカレーターでB3へ。中間階で反対側のホームへ渡れます。',
   tokyoSouth:'丸の内地下南口から京葉線方面へ。途中のKITTE B1連絡口と赤レンガのパークビル12番へ進めます。',
@@ -763,6 +785,10 @@ function controls(){
   oteChiyodaInside:'千代田線 大手門方面改札の内側',
   oteTransfer:'改札内のりかえ　千代田線から東西線へ',
   oteTozaiTip:'東西線 ホーム西端の階段',
+  oteBStairs:'OOTEMORI B2　大手町タワーB1へ上がる',
+  oteToNiju:'三田線 大手町駅から二重橋前駅へ',
+  oteD6:'大手町駅 I09　D6 方面の分岐',
+  oteMitaD1:'大手町駅 I09　行幸通り方面改札',
   oteMita:'大手町駅 I09　三田線 大手町方面改札',
   oteMitaExit:'大手町方面改札からドトールを見る',
   oteShops:'大手町駅　ミスターミニットとドトール'
@@ -973,7 +999,7 @@ function updateCamera(dt,snap=false){
  if(!inspect&&mode!==2&&finger.id===null)camYaw=chase.follow(camYaw,human.yaw,dt,mode===1);
  const h=footY(actor.x,actor.z),portrait=camera.aspect<1;
  let length=[4.72,7.75,0][mode]*(portrait?1.25:1);
- let high=[2.34,4.73,1.65][mode]*(portrait&&mode!==2?1.13:1)+h;
+ let high=[2.34,4.73,walkEye][mode]*(portrait&&mode!==2?1.13:1)+h;
  const sn=sin(camYaw),cs=cos(camYaw);
  if(inspect){length=portrait?2.2:2.52;high=1.19+h}
  let desired=length;
@@ -1087,9 +1113,9 @@ function updateCamera(dt,snap=false){
   if(autoStairs&&easeView&&abs(camPitch)<.12)
    aim=down*(down>0?.45:.25)*clamp(Math.min(along+2.4,f.n*(f.step??.32)+2.4-along)/2.4,0,1)
  }
- if(mode===2&&room?.id==='tokyoOte'){
+ if(mode===2&&(room?.id==='tokyoOte'||room?.id==='oteB1')){
   const {x,z}=actor;
-  const drop=railFloor(x-sn*1.5,z+cs*1.5)-railFloor(x+sn*1.5,z-cs*1.5);
+  const drop=room.level.floor(x-sn*1.5,z+cs*1.5)-room.level.floor(x+sn*1.5,z-cs*1.5);
   if(abs(drop)>.18){
    nearStairs=true;
    if(autoStairs&&easeView&&abs(camPitch)<.12)aim=clamp(drop/1.55,-1,1)*(drop>0?.44:.25)
@@ -1147,9 +1173,7 @@ function updateUI(){
  const landing=!room&&oteLanding(actor.x,actor.z);
  const edge=room?.id==='brickWay'&&(actor.x>jr.x+192||actor.z< -8&&actor.x>jr.x+northEnd-2&&actor.x<jr.x+northEnd+1);
  const limit=landing||edge||room?.level?.edge?.(actor.x,actor.z);
- if(limit&&!atLimit)cue(edge?'この先の地上出口は未再現です。改札外の通路を戻れます。':landing?'この先の地下通路は未再現です。階段を戻ると永代通りです。':
-   room?.id==='stationNorth'?'北自由通路はここまでの再現です。戻ると丸の内北口です。':'この先は未再現です。南口へ戻れます。',3.6);
- atLimit=limit;
+ atLimit=!!limit;
  const name=locationName();
  if($('area').lastElementChild.textContent!==name)$('area').lastElementChild.textContent=name;
  if(clock>=noticeUntil)$('notice').classList.remove('show')

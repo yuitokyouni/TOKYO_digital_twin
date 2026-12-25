@@ -1,3 +1,4 @@
+import {walkEye} from "../client/sim/perspective.js";
 import assert from 'node:assert/strict';
 import {d6,d6Walk,railPaths,railViews,railContains,railFloor,railGates,oteShops,railName,paidWalk,kokyoWalk,hanzomonWalk,westEntry,forestWalk,forestCross} from '../client/sim/rail.js';
 import {railVertices,railFaces} from '../client/data/rail.js';
@@ -59,7 +60,7 @@ console.log('JR, T09, M18, Z08, C11 and I09 concourses and paid transfers verifi
 
 // Probe the built shopfronts, including the overhead light and exit sign.
 import * as T from '../client/lib/three.js';
-import {railRoom} from '../client/world/railHall.js';
+import {railRoom,towerRoom} from '../client/world/railHall.js';
 const noop=()=>{},gradient=()=>({addColorStop:noop});
 const ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient},{get:(o,k)=>o[k]??noop});
 globalThis.document={createElement:()=>({getContext:()=>ctx})};
@@ -89,7 +90,7 @@ assert(blocked(d6.end-.03,d6.z));
 assert(blocked(-219.3,d6.z+1.8));
 assert(blocked(-220,d6.z-d6.half-.1));
 for(const [x,z] of [railViews.oteD6.slice(1,3),[-214,d6.z-1],[-214,d6.z+1]]){
- const eye=new T.Vector3(x,railFloor(x,z)+1.65,z);
+ const eye=new T.Vector3(x,railFloor(x,z)+walkEye,z);
  const target=new T.Vector3(-219.18,railFloor(x,z)+1.64,d6.z+1.913);
  const hit=new T.Raycaster(eye,target.sub(eye).normalize(),.05,8).intersectObject(scene,true)[0];
  assert.equal(hit?.object.material.map?.name,'garden-salesforce','D6 sightline');
@@ -100,7 +101,7 @@ for(const [name,front,centre,height,view] of [
  ['ote-minit-sign',fx-.04,fz+.059,2.455,'oteMinit']
 ]){
  for(const pose of ['oteMitaExit','oteShops',view]){
-  const [,x,z,yaw]=railViews[pose],eye=new T.Vector3(x,railFloor(x,z)+1.65,z);
+  const [,x,z,yaw]=railViews[pose],eye=new T.Vector3(x,railFloor(x,z)+walkEye,z);
   for(const side of [-.72,-.36,0,.36,.72])for(const dy of [-.075,.075]){
    const point=new T.Vector3(front,railFloor(front,centre)+height+dy,centre+side);
    const d=eye.distanceTo(point);
@@ -120,7 +121,7 @@ for(const [pose,name,x,z,y,span] of [
  ['oteChiyoda','ote-c11-entrance',-212.78,-383.871,2.683,8.76],
  ['oteChiyodaInside','ote-c11-transfer',-212.98,-394.069,2.725,7.12]
 ]){
- const [,a,b]=railViews[pose],eye=new T.Vector3(a,railFloor(a,b)+1.65,b);
+ const [,a,b]=railViews[pose],eye=new T.Vector3(a,railFloor(a,b)+walkEye,b);
  for(const f of [-.47,-.26,0,.29,.46]){
   const p=new T.Vector3(x+span*f,-4.028+y,z);
   const ray=new T.Raycaster(eye,p.sub(eye).normalize(),.06,12);
@@ -132,7 +133,7 @@ console.log('C11 inside / outside signs visible')
 
 
 // Both plaza openings lie on the estimated B2 level. The retail island and
-// upper-floor preview must never act as shortcuts through a closed facade.
+// central divider must never act as shortcuts through a closed facade.
 assert.match(railName(...railViews.oteForest.slice(1,3)),/森のプラザ（推定）/);
 assert.match(railName(...railViews.oteArcade.slice(1,3)),/店舗通路（推定）/);
 assert.match(railName(...railViews.oteTowerSplit.slice(1,3)),/中央改札・西改札/);
@@ -163,9 +164,9 @@ for(const z of [-478,-464,-428]){
 }
 for(const [pose,name,x,z,h,w,a] of [
  ['oteTower','ote-forest-sign',-3.891,-475,-4.35+2.66,5.05,Math.PI/2],
- ['oteTowerSplit','ote-tower-split',0,-394.014,-7.46+2.64,6.36,Math.PI]
+ ['oteTowerSplit','ote-tower-split',0,-394.014,-7.46+2.68,3.95,Math.PI]
 ]){
- const [,u,v,yaw]=railViews[pose],eye=new T.Vector3(u,railFloor(u,v)+1.65,v);
+ const [,u,v,yaw]=railViews[pose],eye=new T.Vector3(u,railFloor(u,v)+walkEye,v);
  for(const r of [-.47,-.25,0,.25,.47])for(const dy of [-.17,.17]){
   const end=new T.Vector3(x+r*w*Math.cos(a),h+dy,z-r*w*Math.sin(a));
   const offset=yaw-Math.atan2(end.x-u,v-end.z);
@@ -188,3 +189,31 @@ railMap(mapCtx,mx,mz,1,{line:noop,text:s=>labels.push(s),dot:noop,marker:(x,z)=>
 for(const label of ['← 西改札・千代田線・三田線','中央改札・東改札 →','↑　丸ノ内線・半蔵門線方面']){
  assert(labels.includes(label),label+' missing from fork map')
 }
+
+// B escalators share the station grid, but the B1 gallery sits immediately
+// over the B2 storefronts and must not inherit their collision blocks.
+import {bankY,towerLanes} from '../client/sim/oteTower.js';
+for(const z of towerLanes){
+ const upward=railRoom.links.find(l=>l.tower&&l.z===z);
+ const downward=towerRoom.links.find(l=>l.z===z);
+ assert.equal(upward.to,'oteB1');assert.equal(downward.to,'tokyoOte');
+ assert.equal(upward.x,downward.x);assert.equal(upward.yaw,-downward.yaw);
+ assert.equal(railFloor(upward.x,z),towerRoom.floor(upward.x,z));
+ assert(!blocked(upward.x,z));assert(towerRoom.contains(upward.x,z,.278));
+ for(let i=0;i<=30;i++){
+  const x=-7.6-i*.5;
+  assert.deepEqual(grid('oteB1',x,z),[x,z]);
+  if(x>=upward.x)assert(!blocked(x,z));else assert(towerRoom.contains(x,z,.278));
+  const y=(x>=upward.x?railFloor:towerRoom.floor)(x,z);
+  assert.equal(y,bankY(x));
+  // Collision is a continuous incline. The step tops are within half
+  // a riser of that incline, including the warning stripe at each nose.
+  const ray=new T.Raycaster(new T.Vector3(x,y+1.52,z),new T.Vector3(0,-1,0),0,2);
+  const hit=ray.intersectObject(scene,true)[0];
+  assert(Math.abs(hit?.point.y-y)<.095,'tread or landing obstructed '+[x,z])
+ }
+}
+for(const [x,z] of [[-15,-469],[-19,-475],[-20.8,-462],[-20.8,-482],[-29,-449],[-36,-467]])
+ assert(!towerRoom.contains(x,z,.278),'B1 divider, guard, pillar or shop bypass '+[x,z]);
+assert(blocked(-27,-468));assert(towerRoom.contains(-27,-468,.278));
+console.log('OOTEMORI B1 gallery, B2 boundaries and 62 tread/landing rays verified')

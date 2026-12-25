@@ -52,7 +52,7 @@ for(const dz of [-.7,0,.7]){
   mode=2;camYaw=PI/2;human.x=-287;human.z=-407.09+dz;human.yaw=PI/2;human.v=0
   push('W',()=>human.x>-276,450)
   assert(!room&&atLimit&&footY(human.x,human.z)<-3.4)
-  assert($('notice').textContent.includes('地下通路は未再現'))
+  assert(!/未再現|ここまでの再現/.test($('notice').textContent),'no end-of-model pop-up')
   assert.equal(locationName(),'大手町駅 C10　永代通り')
   key.add('KeyW')
   for(let i=0;i<90;i++)walk(1/60)
@@ -425,7 +425,7 @@ assert(camera.rotation.x<-.26)
 {
  const previous=renderer.render,position=camera.position.clone()
  let rendered
- renderer.render=(which,cam)=>{rendered=which;assert(abs(cam.position.x+94.2)<.01&&abs(cam.position.y-1.802)<.01)}
+ renderer.render=(which,cam)=>{rendered=which;assert(abs(cam.position.x+94.2)<.01&&abs(cam.position.y-.152-walkEye)<.01)}
  drawWalk()
  assert(rendered===outdoor.scene&&camera.position.distanceTo(position)<1e-6)
  renderer.render=previous
@@ -548,7 +548,7 @@ hash('keiyoFront')
     if(room.id!==id){changes++;id=room.id}
     assert(!isBlocked(human.x,human.z,.278),'blocked on '+name)
     assert(abs(current.x-last.x)<.128&&abs(current.y-last.y)<.065&&abs(current.z-base.z)<.001,'discontinuous step '+name)
-    assert(Number.isFinite(camera.position.y)&&abs(camera.position.y+stationOffsets[id][1]-current.y-1.65)<.08,'camera jump '+name)
+    assert(Number.isFinite(camera.position.y)&&abs(camera.position.y+stationOffsets[id][1]-current.y-walkEye)<.08,'camera jump '+name)
     last=current
    }
    key.clear()
