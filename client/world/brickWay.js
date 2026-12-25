@@ -71,7 +71,7 @@ export const routeViews={
  keiyoArch:['brickWay',30.35,-.56,-H,.051],keiyoFront:['keiyoGate',-17.45,0,H,.1],
  parkRise:['brickWay',-20.2,-28,-H,.06],parkTurn:['tokyoSouth',-.3,110.8,-.68,.015],parkB1:['brickWay',-43,-28,-H,.02],
  parkMouth:['tokyoSouth',1.4,96,PI,0],parkRamp:['tokyoSouth',0,80,0,0],parkRampDown:['tokyoSouth',0,45,PI,-.12],
- keiyoWestStair:['keiyoB4',-74,-9.6,-H,.2],keiyoWestHead:['keiyoB3',5,-9.6,-H,.2],
+ keiyoWestStair:['keiyoB4',-90,-9.6,H,.2],keiyoWestHead:['keiyoB3',8,-9.6,H,.2],keiyoWestPass:['keiyoB4',-74,-9.6,-H,.05],
  parkCoffee:['brickWay',-49.23,-27.26,-1.17,.037],
  parkBench:['brickWay',-56.01,-27.87,-2.27,.02],
  parkPillar:['brickWay',-53.46,-26.85,-1.749,.045],
