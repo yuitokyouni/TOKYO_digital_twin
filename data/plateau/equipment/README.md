@@ -72,3 +72,20 @@ Python 3.10 以降の標準ライブラリで実行する。入力は ZIP また
 python3 scripts/plateau/extract_equipment.py 2023.zip 2025.zip /tmp/plateau-equipment-rebuilt
 diff -u data/plateau/equipment/manifest.json /tmp/plateau-equipment-rebuilt/manifest.json
 ```
+
+## 東京駅B1の内壁と床の穴
+
+[東京駅北側の実測データと模型の比較](../../../scripts/audit/m9-continuity.md)に使う `2023-b1-shell.json.gz` は、国土交通省 Project PLATEAU 2023年度の[地下街モデル](../manifest.json)を加工したもの（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。原典メンバー・座標系・高さ・室の順序は上記と共通。グループ `grp_c9a88138-20bf-4f12-af26-9b588bc38bcc` の123室を対象とする。設備の壁・柱と、室の境界を表す内壁は異なる原典要素で、どちらも通行可否を単独では示さない。
+
+`rooms[].holes` は各室の床リングのうち内環に当たる0始まりの番号を格納する。室174で17環、246と608で各1環。`walls` は原典の InteriorWallSurface のID、頂点と面を保持する。123内壁、2,280面、4,058頂点。各面の最初の環が外環。生座標から登録済みの街路グリッドへの変換は `b1Shell()` で一度だけ行う。
+
+通常はNode.jsだけで検査できる。原典から再抽出するときはPython 3.10以降で下記を実行する。入力は指定の2023年度のZIPまたは展開したGMLで、メンバーのSHA-256が違えば停止する。照合するのは展開後のJSONのSHA-256。
+
+```sh
+python3 scripts/plateau/extract-b1-shell.py "$GML_2023" /tmp/2023-b1-shell.json.gz
+node scripts/plateau/check-equipment.mjs
+node scripts/audit/underground-reconstruct.mjs > /tmp/b1-report.json
+node tests/underground-reconstruct.mjs
+```
+
+`closureGraph` は共有面だけ、`candidateGraph` は床・高さ・壁・柱を検査した結果だけを集計する。`extraFloorPairs` に共有面が一致しない室の組と区間番号、`contacts` に各端の位置と高さ、障害物、幅、判定を収録する。区間番号は同じ出力内で参照する。`additionalPairs` は既存の組に含まれず判定を通ったもの。模型のM8〜M12への対応仮説は `exits` から確認できる。いずれも経路探索やゲームへの自動追加には使用しない。

@@ -131,3 +131,31 @@ export function closurePairs(year) {
   }
   return [...pairs.values()];
 }
+
+// The pinned FloorSurface extract has all rings in XML order but does not
+// label voids. Rejoin them and InteriorWallSurface by source room ID.
+export const b1ShellFile = '2023-b1-shell.json.gz';
+export function b1Shell(floorRooms=rooms(2023)) {
+  const group='grp_c9a88138-20bf-4f12-af26-9b588bc38bcc';
+  const data=checked(base+b1ShellFile,'351fc5ca7bbbb679192c1e8bfe06b617063d90e62a7b95448cf90bb536dfee7f');
+  assert.equal(data.year,2023);
+  assert.equal(data.group,group);
+  assert.equal(data.gmlSha256,release(data.year).floor.gmlSha256);
+  const selected=floorRooms.filter(r=>r.group.id===group);
+  assert.deepEqual(data.rooms.map(r=>r.index),selected.map(r=>r.index));
+  const features=[];
+  const floors=data.rooms.map(({index,id,holes,walls})=>{
+    const room=floorRooms[index];
+    assert.equal(room.id,id);
+    assert(holes.every(k=>Number.isInteger(k)&&k>0&&k<room.rings.length));
+    for(const wall of walls){
+      const vertices=wall.vertices.map(v=>toGrid(data.year,v));
+      assert(vertices.every(v=>v.every(Number.isFinite)));
+      assert(wall.faces.every(face=>face.length>0&&face.every(ring=>
+        ring.length>=2&&ring.every(i=>Number.isInteger(i)&&i>=0&&i<vertices.length))));
+      features.push({...wall,owner:id,kind:'shell',vertices});
+    }
+    return {...room,holes};
+  });
+  return {group,floors,features};
+}
