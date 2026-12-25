@@ -511,9 +511,15 @@ hash('keiyoFront')
   assert(locationName().includes(z<0?'3・4':'1・2'))
   thru('east','keiyoB3');at('east',54.8)
  }
- at('north',5.36);at('east',149);at('north',0)
- thru('west','brickWay');at('west',214)
- at('south',4.16);at('east',227);at('north',.63);at('east',238)
+ at('north',5.36);at('east',114.4);at('north',0)
+ thru('east','brickWay');at('east',211)
+ assert(locationName().includes('改札内'))
+ // Face the shutter, then turn 45 degrees through the centre lane.
+ at('south',4.16);at('east',215.16)
+ camYaw=3*PI/4
+ push('W',()=>human.z>=7.1,200)
+ assert(abs(human.x-218.1)<.16&&locationName().includes('八重洲口'))
+ at('south',11);at('east',238);at('north',0)
  assert(locationName().includes('八重洲口'))
  at('south',11);at('west',42);at('north',0)
  assert.equal(scene,same)

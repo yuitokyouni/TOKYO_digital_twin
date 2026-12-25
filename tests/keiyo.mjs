@@ -2,12 +2,14 @@
 // Model-space regression checks only. walk.mjs covers actual key input.
 import assert from 'node:assert/strict';
 import * as T from '../client/lib/three.js';
-import {flights,stationOffsets,depth,run,northEnd,eastGate,passage,gateZone} from '../client/world/keiyoLayout.js';
+import {flights,stationOffsets,depth,run,northEnd,shops,yaesu,gatePoint,passage,gateZone} from '../client/world/keiyoLayout.js';
 import {keiyoRooms} from '../client/world/keiyo.js';
 import {district,stackStation} from '../client/world/southDistrict.js';
 import {jr} from '../client/world/southFrame.js';
 import {nearbyLink} from '../client/sim/links.js';
 
+import {descents,southEnd,transferBelt,transferFloor,walkways} from '../client/world/keiyoTransfer.js';
+import {jrSouthRoom} from '../client/world/jrSouth.js';
 const gradient=()=>({addColorStop(){}}),noop=()=>{};
 const ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,
  measureText:t=>({width:t.length*12})},{get:(o,k)=>o[k]??noop});
@@ -30,12 +32,12 @@ function close(a,b,label){assert.ok(Math.abs(a-b)<.00001,label+' '+a+' vs '+b)}
 let samples=0;
 // A visible wall across either aisle would be a bug even if it were walkable.
 // Check eye height as well as floor-level passage and gate partitions.
-for(const [s,end] of [[-1,northEnd-3],[1,eastGate+6]]){
+for(const [s,end] of [[-1,northEnd-3],[1,shops.back+6]]){
  const z=s*passage;
  for(let x=-9;x<=end;x+=.1){
   assert.ok(!blocked(2,x,z),'public corridor '+[x,z]);
   close(Y(2,x,z),0,'public corridor height');
-  if(x>=jr.gate+.38&&x<=eastGate-.4){
+  if(x>=jr.gate+.38&&x<=yaesu.x+yaesu.z-8-.4){
    assert.ok(blocked(2,x,s*8),'gap in paid partition '+[x,s]);
    assert.ok(gateZone(x,z).includes('改札外'))
   }
@@ -44,11 +46,64 @@ for(const [s,end] of [[-1,northEnd-3],[1,eastGate+6]]){
  assert.ok(!hit(X(2,-9),1.65,z,1,0,0,end+9),'wall in public aisle '+s);
  assert.ok(!hit(X(2,-9),1.65,0,0,0,s,passage),'wall at western fork '+s)
 }
-assert.ok(!hit(X(2,eastGate+6),1.65,passage,0,0,-1,passage),'wall across Yaesu approach');
+assert.ok(!hit(X(2,shops.back+6),1.65,passage,0,0,-1,passage),'wall across Yaesu approach');
 assert.ok(blocked(2,northEnd+.4,-passage));
 assert.ok(blocked(2,195,passage));
 assert.ok(!blocked(2,jr.gate,0));
 assert.ok(blocked(4,0,0),'walkable track bed');
+
+// In the view from the last up escalator there must be an uninterrupted
+// landing, ending at the shutter rather than another shaft or a gate.
+for(const z of [-1.98,0,1.98]){
+ const eye=new T.Vector3(X(2,155.98),1.65,z);
+ const target=new T.Vector3(X(2,168),1.55,-.9);
+ const ray=new T.Raycaster(eye,target.sub(eye).normalize(),.01,13);
+ assert.equal(ray.intersectObjects(scene.children,true)[0]?.object.material.name,'keiyo-fantasy-shop');
+ for(let x=156;x<167;x+=.1){
+  assert.ok(!blocked(2,x,z)&&gateZone(x,z).includes('改札内'),'Yaesu landing '+[x,z]);
+  close(Y(2,x,z),0,'landing level')
+ }
+ assert.ok(blocked(2,168.1,z))
+}
+for(let z=0;z>=-8.4;z-=.08)assert(!blocked(2,160,z),'left turn at '+z);
+assert(!hit(X(2,160),1.65,-8,0,0,-1,5),'passage before escalators');
+for(let x=132;x<152;x+=.08)assert(!blocked(2,x,-4.16),'restroom approach '+x);
+for(const i of [-1,0,1]){
+ for(let j=-32;j<=32;j++){
+  const [x,z]=gatePoint(i*yaesu.pitch,j/16);
+  assert(!blocked(2,x,z),'Yaesu lane '+[i,x,z]);
+  if(j)assert(gateZone(x,z).includes(j<0?'改札内':'八重洲口'))
+ }
+}
+for(const i of [-1.5,-.5,.5,1.5])assert(blocked(2,...gatePoint(i*yaesu.pitch)),'housing '+i);
+for(let x=163.25;x<168;x+=.05){
+ const z=171.25-x;
+ if(!blocked(2,x,z))assert(Math.abs(x-165.625)<1.28,'gap beside the gate')
+}
+
+// From the last moving walk in the northbound direction one incline
+// reaches Keiyo Street. Count runs of actual height change along the route.
+let climbs=0,climbing=false;
+for(let z=walkways[0];z>5;z-=.1){
+ const up=transferFloor(southEnd.x,z-.1)>transferFloor(southEnd.x,z)+1e-6;
+ if(up&&!climbing)climbs++;
+ climbing=up
+}
+assert.equal(climbs,1);
+for(const [i,xs] of [[0,[-1.84,0,1.84]],[1,[-3.68,-1.84,0]]]){
+ const z=descents[i]+run/2;
+ for(const dx of xs)assert.ok(transferBelt(southEnd.x+dx,z),'missing belt '+[i,dx]);
+ assert.equal(transferBelt(southEnd.x+3.47,z),null)
+}
+const approach=new T.Scene();
+jrSouthRoom.build(approach,()=>{});
+approach.updateMatrixWorld(true);
+const eye=new T.Vector3(southEnd.x+2.46,-2*depth+4.6,descents[1]+6.8);
+for(const [dir,mat] of [[[-1,0,0],'keiyo-glass'],[[0,0,1],'keiyo-line-board']]){
+ const ray=new T.Raycaster(eye,new T.Vector3(...dir),.01,16);
+ assert.equal(ray.intersectObjects(approach.children,true)[0]?.object.material.name,mat)
+}
+assert.equal(hit(X(2,160),2.96,-7,0,0,-1,17)?.object.material.name,'keiyo-exit-board');
 
 // The two long B3 aisles and transverse tactile paths must avoid columns,
 // platform openings, and the rear walls of escalators to the gates.

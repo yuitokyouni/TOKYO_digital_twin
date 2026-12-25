@@ -21,13 +21,14 @@ export function deckSlab(k,level,from,to,left,right,y,ceiling,mat,color=0xffffff
  }
 }
 
-export function flightsAt(k,level,h,way){
+export function flightsAt(k,level,h,way,from=-Infinity){
  const {litBox,quad,unlit,beam,tactile,sign}=k;
  const stairs=way('改札口・のりかえ','Gates & Transfers','B3','↑',true);
  const west=way('京葉地下丸の内口','Marunouchi Gate','B2','↑',true);
  const east=way('京葉地下八重洲口・のりかえ','Yaesu Gate & Transfers','B2','↑',true);
  const down=way('京葉線・武蔵野線','Keiyo & Musashino Lines','1–4','↓');
  for(const w of decks[level].wells){
+  if(w.mid<from)continue;
   const {left,right,start,sign:dir}=w,mid=(left+right)/2,width=right-left;
   const z=-start;
   if(!w.up){
@@ -40,7 +41,10 @@ export function flightsAt(k,level,h,way){
    }
    for(let j=0;j<=8;j++)litBox(left+j*width/8,y+.572,-w.end,.068,1.14,.085,steel);
    for(const a of [.18,.48,.78,1.09])litBox(mid,y+a,-w.end,width,.072,.09,0x71797a);
-   if(level===2)sign(mid,y+2.91,z+dir*1.73,4.79,down,w.start<50?west:east,dir>0?0:PI,h-3.31);
+   if(level===2){
+    const last=w.start>150;
+    sign(mid,y+2.91,z+dir*1.73,4.79,down,last?way('連絡通路　出口・のりかえ','Passageway to Exit & Transfer','','←',true):w.start<50?west:east,dir>0?0:PI,last?.25:h-3.31)
+   }
    tactile(mid,y,z+dir*1.56,width,.58);
    continue
   }

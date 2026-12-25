@@ -9,6 +9,7 @@ import {canvasTexture} from '../render/texture.js';
 import * as T from '../lib/three.js';
 import {facadeTools} from './marunouchi.js';
 import {southPaidThreshold,southApron} from './southDome.js';
+import {yaesuPreview} from './keiyo.js';
 import {connection,transferFloor,transferContains,transferBelt,transferHall} from './keiyoTransfer.js';
 const {abs,PI,cos,sin,hypot}=Math,H=PI/2;
 const white=0xffffff,steel=0xb2b6b6,black=0x263137;
@@ -404,5 +405,6 @@ function build(scene,block){
  for(let x=61;x<84;x+=7)for(const z of [-21,-11])post(x,z);
  transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post,hang,
   horizontal,shell,lamp,tactile,pad,floor,ceiling,greyTile,lit,white,black,steel});
+ yaesuPreview(scene);
  finish()
 }

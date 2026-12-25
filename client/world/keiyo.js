@@ -14,9 +14,11 @@ import {facadeTools} from './marunouchi.js';
 
 const {abs,max,min,PI,sin,cos}=Math, H=PI/2, sides=[-1,1], F=1.6;
 const snow=0xffffff,coal=0x21282d,alum=0xa9b4bc,cream=0xfffef1;
-import {decks,islands,eastGate,northEnd,concourse,transferDoor,run,depth} from './keiyoLayout.js';
-import {southEnd,descents} from './keiyoTransfer.js';
-import {deckSlab,flightsAt} from './keiyoFlights.js';
+import {decks,islands,yaesu,shops,northEnd,concourse,transferDoor,depth} from './keiyoLayout.js';
+import {southEnd} from './keiyoTransfer.js';
+import {yaesuCorner} from './keiyoYaesu.js';
+import {keiyoRestroom} from './keiyoRestroom.js';
+import {deckSlab,flightsAt,movingLanes} from './keiyoFlights.js';
 const inside=(x,z,w,d)=>abs(x)<=w/2&&abs(z)<=d/2;
 const ramp=t=>max(0,min(1,t/3.2))*F;
 // Two consecutive stair runs, B2 → B1 and B1 → street. Keep the B1
@@ -42,7 +44,7 @@ export const keiyoRooms={
   links:[
    link(-14,13.6,PI,4.45,'forumB1',[0,-4.45,PI],'東京国際フォーラム B1へ'),
    link(-14,-19.6,0,4.45,'tokia7',undefined,'11 東京ビル TOKIA方面へ'),
-   {x:transferDoor.x,z:transferDoor.z,yaw:0,width:4.95,to:'jrSouth',label:'在来線のりかえ・南通路',
+   {x:transferDoor.x,z:transferDoor.z,yaw:0,width:2*transferDoor.half-.25,to:'jrSouth',label:'出口・のりかえ　連絡通路',
     arrive:[southEnd.x,southEnd.z-.82,0],transfer:true},
    ...decks[2].links]
  },
@@ -796,87 +798,41 @@ function wayfinding(k,h){
  litBox(0,F+3.408,19,10.56,.27,.56,0x928f87);
  tactile(0,F,16.5,.32,5,false)
 }
-// Paid side of the passage from the main station. The rest of the walk
-// beyond the threshold belongs to jrSouth. Show the landing and the
-// second descent across the threshold without duplicating its walk mask.
-// https://1rankup.jp/tokyoeki/keiyo-line.html (Keiyo platform entrance)
-function transferApproach(k,h,led,time){
- const {slab,panel,litBox,paving,wall,sign,tactile,spot}=k;
- // Station kit (across, -along) = walking frame (z, -x).
- const {x,z,half}=transferDoor,top=F+h;
- const throat=z-6,foot=z-(southEnd.z-descents.at(-1)-run),wide=4.8;
- const louvres=texture(512,512,(r,t,g)=>{
-  for(let i=0;i<512;i+=32){
-   r(0,i,512,32,g(0,i,0,i+32,'#737a7f','#e3e6e5','#b6bbbd','#73787b'));
-   r(0,i,512,3,'#484e53')
-  }
-  r(0,0,2,512,'#65696a')
- });
- for(const [a,b,w] of [[z,throat,half],[throat,foot,wide]]){
-  const len=a-b,mid=(a+b)/2,n=Math.round(len/3);
-  slab(mid,F,-x,len,2*w,paving,len/5,2*w/5,0xedece8);
-  slab(mid,top,-x,len,2*w,louvres,n,2*w/1.8,snow,true);
-  for(const s of sides){
-   const side=-x+s*w;
-   panel(mid,F+h/2,side,len,h,s>0?PI:0,snow,wall,len/4);
-   litBox(mid,F+.105,side-s*.025,len,.21,.05,0x656b6b);
-   litBox(mid,F+2.57,side-s*.019,len,.105,.025,0xc92139);
-   litBox(mid,F+2.42,side-s*.019,len,.041,.025,0xe79434);
-   litBox(mid,top-.058,-x+s*2.1,len,.11,.235,0x626870);
-   for(let i=0;i<n;i++){
-    const at=a-(i+.5)*len/n;
-    litBox(at,top-.124,-x+s*2.1,len/n-.21,.043,.169,cream);
-    spot(at,top,-x+s*(w-.86))
-   }
-  }
+
+// What the walker sees before the B2 switch. Translate the real landing
+// into jrSouth instead of building a fictitious corridor and blank wall.
+export function yaesuPreview(scene){
+ const group=new T.Group(),h=3.55;
+ group.position.set(southEnd.x-transferDoor.x,-2*depth-F,southEnd.z-transferDoor.z);
+ scene.add(group);
+ const k=kit(group,()=>{},'京葉地下八重洲口　連絡通路');
+ deckSlab(k,2,140,194,-8,8,F,false,k.paving,0xedece8);
+ k.slab(0,F,-135.5,16,9,k.paving,3,2);
+ vault(k,-155.4,-131,3.74,h);
+ for(const s of sides)k.slab(s*5.87,F+h,-143.2,4.26,24.4,k.roof,1,5,snow,true);
+ for(const [u,a,b] of [[8,131,yaesu.x+yaesu.z-8],[-8,131,transferDoor.x-transferDoor.half],[-8,transferDoor.x+transferDoor.half,shops.x]]){
+  k.panel(u,F+h/2,-(a+b)/2,b-a,h,u>0?-H:H,snow,k.wall,(b-a)/4)
  }
- for(const s of sides){
-  panel(throat,F+h/2,-x+s*(wide+half)/2,wide-half,h,-H,snow,wall);
-  panel(foot-run/2,F+(depth+h)/2,-x+s*wide,run,h+depth,s>0?PI:0,snow,wall,2.4,2)
- }
- // From B2 the near ends of the two escalators and the stairs beyond
- // them should remain visible, with the same spacing as on the JR side.
- for(let j=0;j<32;j++){
-  const u=foot-(j+.5)*run/32,y=F+(j+.5)*depth/32;
-  litBox(u,y-.102,-x,run/32,.202,wide*2,0xaaa29a);
-  for(const off of [0,1.84])litBox(u,y-.081,-x+off,run/32,.172,1.78,0x373d40);
-  litBox(u+.126,y+.01,-x,.03,.01,wide*2,0xe3bd54)
- }
- for(const d of [-.92,.92,2.76]){
-  for(const [v,w,col] of [[.14,.16,alum],[.92,.13,alum],[1,.094,coal]])
-   k.beam([foot+.21,F+v,-x+d],[foot-run-.21,F+depth+v,-x+d],w,col);
-  litBox(foot,F+.47,-x+d,.41,.92,.19,alum)
- }
- k.quad([foot,top,-x-wide],[foot,top,-x+wide],[foot-run,top+depth,-x+wide],
-  [foot-run,top+depth,-x-wide],snow,louvres,6,5);
- panel(foot-run,F+depth+h/2,-x,2*wide,h,H,snow,wall,2.4);
- const back=way('在来線のりかえ・南通路','JR Lines via South Passage','','↑');
- const ahead=way('京葉線・武蔵野線','Keiyo & Musashino Lines','1–4','↑');
- sign(z,F+2.88,-x,4.53,back,ahead,H,.27);
- // Join the north-side tactile strip. Its existing cross strips lead to
- // the two opposite descents at x=155 and x=164.8, clear of the columns.
- const end=-4.32,bend=throat-2,far=throat-5,len=Math.hypot(3,2.46);
- const corner=(u,d,s)=>[u-s*.16*2.46/len,F+.017,-x-d+s*.16*3/len];
- k.slab((throat+foot)/2,F+.012,-x-1.935,throat-foot,.19,k.unlit,1,1,0xc92139);
- tactile((bend+end)/2,F,-x,end-bend,.32,false);
- k.quad(corner(bend,0,1),corner(bend,0,-1),corner(far,2.46,-1),corner(far,2.46,1),snow,k.bars,1,len/.32);
- tactile((far+foot)/2,F,-x-2.46,far-foot,.32,false);
- tactile(foot+.55,F+.005,-x-2.825,.58,3.35);
- tactile(-4.16,F+.005,-x,.64,.64);
- const platforms=texture(1024,184,(r,t)=>{
-  r(0,0,1024,184,'#fcfcf6');
-  for(const [i,label,en,color] of [[0,'京葉線のりば','Keiyo Line','#ce2540'],[1,'武蔵野線','Musashino Line','#f16b20']]){
-   const u=38+493*i;
-   r(u,23,25,138,color);t(label,u+46,67,73,389,'#20272a','left');
-   t(en,u+48,135,40,388,'#2a3033','left')
-  }
- });
- // The vaulted crossing is taller than the passage, with room to hang
- // the departure indicators above the line names and clear the stairs.
- sign(1.05,F+2.82,-x,5.06,back,platforms,H,1.16);
- litBox(1.05,F+3.66,-x,.18,.71,5.09,coal);
- panel(.951,F+3.66,-x-.35,4.30,.623,-H,snow,led);
- panel(.951,F+3.66,-x+2.15,.615,.615,-H,snow,time)
+ k.panel(0,F+h/2,-131,16,h,PI,0xaaa198,k.wall,4);
+ k.slab(11,F,-178,6,32,k.paving,1,6);
+ k.slab(0,F+h,-181,16,26,k.roof,4,6,snow,true);
+ k.panel(0,F+h/2,-194,16,h,0,snow,k.wall,4);
+ k.slab(11,F+h,-178,6,32,k.roof,1,6,snow,true);
+ k.panel(14,F+h/2,-178,32,h,-H,snow,k.wall,8);
+ flightsAt(k,2,h,way,145);
+ // The full station gets its visible treads from the level below. In the
+ // preview build only this one flight, without loading either platform.
+ const w=decks[2].wells.at(-1);
+ const shaft=new T.Group();shaft.position.y=F-depth;group.add(shaft);
+ const flight=kit(shaft,()=>{},'京葉線　階段');
+ movingLanes(flight,w.lanes,-w.end,-w.sign);
+ for(const e of [w.left,w.right])flight.litBox(e,depth/2,-w.mid,.08,depth,w.start-w.end,0xa0998d);
+ flight.slab(0,0,-w.mid,w.right-w.left,10,flight.paving);
+ flight.litBox(0,depth/2,-w.start,w.right-w.left,depth,.12,0xa0998d);
+ flight.finish();
+ keiyoRestroom(k,texture,F,h);
+ yaesuCorner(group,k,texture,F,h,way,true,destinationBoard(),clock());
+ k.finish()
 }
 function gate(scene,block){
  const k=kit(scene,block,'京葉地下丸の内口 B2');
@@ -898,14 +854,17 @@ function gate(scene,block){
  // Each side of the central ticket line has an independent unpaid route.
  // West of the gates the Forum/TOKIA junction stays on the existing axis.
  deckSlab(k,2,-19,194,-8,8,F,false,paving,0xedece8);
- vault(k,-194,18.88,3.74,h);
+ vault(k,-155.4,18.88,3.74,h);
+ slab(0,top,-181,16,26,ribs,5,6,snow,true);
  const passageSign=stationIdentity();
  for(const s of sides){
-  slab(s*5.87,top,-87.5,4.26,213,ribs,1.5,47,snow,true);
+  slab(s*5.87,top,-68.2,4.26,174.4,ribs,1.5,38,snow,true);
   for(let j=-192;j<19;j+=2.5){
+   if(j< -155.4&&j> -168)continue;
    spot(6.79*s,top,j);spot(4.72*s,top,j)
   }
-  for(const z of [10.82,16.92,-6.8,-14,-21,-29,-37,-45,-53,-61,-69,-77,-85,-93,-101,-109,-117,-125,-133,-141,-149,-157,-165,-173,-188]){
+  for(const z of [10.82,16.92,-6.8,-14,-21,-29,-37,-45,-53,-61,-69,-77,-85,-93,-101,-109,-117,-125,-133,-141,-149,-188]){
+   if(s<0&&(z===-133||z===-141))continue;
    const x=5.31*s;
    pillar(x,z,F,h,.344,0xe1dfd5);
    for(const d of sides){
@@ -950,7 +909,7 @@ function gate(scene,block){
   // Use the same cut for the collision box, tile faces and trim. Only
   // the north wall beyond the public aisle opens into the transfer.
   const {x,half}=transferDoor;
-  const spans=s<0?[[-4,x-half],[x+half,eastGate]]:[[-4,eastGate]];
+  const spans=s<0?[[-4,x-half],[x+half,shops.x]]:[[-4,yaesu.x+yaesu.z-8]];
   for(const [from,to] of spans){
    k.solid(s*8,-(from+to)/2,.16,to-from);
    for(let i=max(11,from);i<to;i+=10){
@@ -960,45 +919,19 @@ function gate(scene,block){
     litBox(8*s,F+2.63,z,.184,.093,len-.03,0x715453)
    }
   }
-  for(const x of [5.96,72.98,115.98,156.9,163,177.4])tactile(s*2.08,F,-x,4.16,.33,false);
-  tactile(s*4.16,F,-91.68,.32,171.44,false)
+  for(const x of [5.96,72.98,115.98,126.9,156.9])tactile(s*2.08,F,-x,4.16,.33,false);
+  tactile(s*4.16,F,-81.43,.32,150.94,false)
  }
  flight(10,F,14,-H,true,h,way('東京国際フォーラム','Tokyo International Forum','4','↑',true));
  flightsAt(k,2,h,way);
- // A smaller, distinct gate on the Yaesu end. Its public side joins the
- // southern passage. Deliberately stop before the unmodelled exits.
- const yaesu=way('京葉地下八重洲口','Keiyo Underground Yaesu Gate','','↑',true);
+ keiyoRestroom(k,texture,F,h);
+ tactile(-4.16,F+.007,-143.10,.62,.62);
  const backWest=way('京葉地下丸の内口','Keiyo Underground Marunouchi Gate','','↑',true);
- for(const s of sides){
-  for(const y of [.3,.69,1.07])litBox(s*5.28,F+y,-eastGate,5.44,.071,.066,alum);
-  for(let j=0;j<8;j++)litBox(s*(2.6+.75*j),F+.56,-eastGate,.057,1.12,.057,alum);
-  k.solid(s*5.28,-eastGate,5.44,.18);
-  const x=5.5*s;
-  litBox(x,F+1.74,-eastGate,2.98,3.48,3.17,0xd0cabd);
-  k.solid(x,-eastGate,2.98,3.17);
-  for(const a of sides){
-   litBox(x,F+1.56,-eastGate+a*1.6,2.56,1.18,.06,0x45565e);
-   litBox(x,F+.94,-eastGate+a*1.64,2.8,.12,.23,alum)
-  }
- }
- for(const x of [-2.52,-1.26,0,1.26,2.52]){
-  k.solid(x,-eastGate,.4,2.26);
-  litBox(x,F+.46,-eastGate,.4,.92,2.26,0xa0a69d);
-  litBox(x,F+.98,-eastGate,.42,.14,2.29,0x303437);
-  for(const s of sides){
-   litBox(x,F+.63,-eastGate+1.14*s,.395,.56,.065,0x188442);
-   litBox(x,F+1.064,-eastGate+.93*s,.29,.035,.26,0x42daec)
-  }
- }
- sign(0,F+2.94,-eastGate,5.24,yaesu,way('東京駅　京葉地下八重洲口','Tokyo Station    Keiyo Yaesu Gate','JR'),0,1.03);
  panel(0,F+h/2,-194,16,h,0,snow,wall,4);
  panel(-8,F+h/2,-187.5,13,h,H,snow,tile,3);
  panel(0,F+1.67,-193.98,5.2,.932,0,snow,way('八重洲二丁目・鍛冶橋方面','Yaesu / Kajibashi','1・2','',true));
  panel(-11,F+1.72,-northEnd+.03,4.17,.748,0,snow,way('丸の内三丁目方面','Marunouchi 3-chome','3','',true));
- tactile(5.815,F,-187,10.37,.32,false);
- tactile(.63,F,-182.2,.32,9.6,false);
- for(const z of [-178.85,-183.06,-187])tactile(.63,F,z,.6,.6);
- sign(8.2,F+2.86,-187,4.33,backWest,yaesu,H,.32);
+ sign(8.2,F+2.86,-187,4.33,backWest,way('京葉地下八重洲口','Keiyo Yaesu Gate','','←',true),H,.32);
  const exits=way('京葉地下八重洲口','Keiyo Yaesu Gate','','↑',true);
  for(const a of [29,56,89,126,140])sign(0,F+2.94,-a,4.32,exits,backWest,0,1.12);
  tactile(0,F,3.526,.32,20.31,false);
@@ -1011,7 +944,7 @@ function gate(scene,block){
  litBox(5.201,F+3.023,4,.84,.84,1.292,coal);
  litBox(0,F+2.489,4.622,15.83,.034,.068,cream);
  const led=destinationBoard(),time=clock();
- transferApproach(k,h,led,time);
+ yaesuCorner(scene,k,texture,F,h,way,false,led,time);
  panel(1.733,F+3.021,4.663,5.63,.84,0,snow,led);
  panel(1.733,F+3.021,3.331,5.63,.87,PI,snow,stationIdentity());
  panel(5.201,F+3.023,4.66,.79,.79,0,snow,time);panel(5.201,F+3.023,3.34,.79,.79,PI,snow,time);
