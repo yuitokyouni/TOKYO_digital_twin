@@ -77,4 +77,4 @@ for(const release of manifest.releases){
 if(args.length){
   assert(match,'No matching release and room index');
   console.log(JSON.stringify(match,null,2));
-}else console.log('v40 ground, underground and estimated gates match the recorded files.');
+}else console.log('v'+manifest.version+' ground, underground and estimated gates match the recorded files.');
