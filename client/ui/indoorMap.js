@@ -1,4 +1,5 @@
 import {towerMap} from './oteTowerMap.js';
+import {zcMap} from './oteZCMap.js';
 import {railMap} from './railMap.js';
 import {oazoMap} from './oazoMap.js';
 import {floorFor} from '../world/oazoLayout.js';
@@ -13,7 +14,7 @@ import {facilityMap,facilityPlan} from './facilityMap.js';
 const ink='#122732',paper='#f5f5ed',muted='#adc8cd',water='#86e1cc',gold='#ffd07b',floor='#365360';
 const font='"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif';
 export function hasPlan(room){
- return !!room&&(room.id==='oteB1'||room.id==='tokyoOte'||Object.hasOwn(floorFor,room.id)||facilityPlan(room.id)||parkPlan(room.id)||['maru','maruF2','maru3','maruB2'].includes(room.id))
+ return !!room&&(room.id==='oteB1'||room.id==='oteZC'||room.id==='tokyoOte'||Object.hasOwn(floorFor,room.id)||facilityPlan(room.id)||parkPlan(room.id)||['maru','maruF2','maru3','maruB2'].includes(room.id))
 }
 export function indoorMap(canvas,room,{x,z},yaw,zoom=0){
  if(facilityPlan(room.id))return facilityMap(canvas.getContext('2d'),room,{x,z},yaw);
@@ -43,6 +44,7 @@ export function indoorMap(canvas,room,{x,z},yaw,zoom=0){
   c.fillStyle='#00ba91';c.fill();c.restore()
  }
  const paint={line,text,dot,marker,water,ink,gold,paper,muted,localYaw,font};
+ if(room.id==='oteZC')return zcMap(c,x,z,paint);
  if(room.id==='oteB1')return towerMap(c,x,z,zoom,paint);
  if(room.id==='tokyoOte')return railMap(c,x,z,zoom,paint);
  if(Object.hasOwn(floorFor,room.id))return oazoMap(c,room.id,x,z,localYaw,paint);

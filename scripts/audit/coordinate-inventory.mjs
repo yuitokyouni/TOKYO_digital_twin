@@ -83,6 +83,8 @@ register('atlas:oteB1','大手町タワー B1','atlas-interp','estimated','estim
  '施設図のBエスカレーターをB2の推定位置に重ねた。B1の床寸法と階高は未実測。',0);
 register('tokyoOte','東京駅・大手町駅 改札外通路（地下床）','plateau-floor','review','unverified',
  '2023年度地下街→2025年度25室へ水平位置合わせ。鉛直基準は未照合。',null);
+register('local:oteZC','大手町駅　半蔵門線・千代田線乗換踊り場','atlas-interp','estimated','estimated',
+ '構内図と写真から推定した局所座標。地上や他階への接続位置は未確定。',0);
 for(const id of ['brickWay','keiyoGate','keiyoB3','keiyoB4','tokyoSouth','yasudaB2',
  'niju1','niju3','forumB1','tokyoB1','kitteB1','shinmaruB1','stationNorthB1',
  'oazoB1','oazo1','oazo2','oazo3','oazo4','southDome','jrSouth','stationNorth','stationCentral','stationConcourse'])

@@ -2,6 +2,8 @@ import {mita,mitaDZ,mitaSouth} from '../sim/mitaSeam.js';
 import {districtFinishes} from './districtFinishes.js';
 import {extendPassages} from './districtPassages.js';
 import {d6,d6Walk,d6Stairs,d6Cuts,d6Wall} from '../sim/rail.js';
+import {loft,hallCut,nichoWalk,nichoStair} from '../sim/rail.js';
+import {drawNicho} from './oteNicho.js';
 import {drawD6} from './gardenPassage.js';
 import {canvasTexture} from '../render/texture.js';
 // Station concourse and selected paid transfers. Floor, wall, movement and plan share one XY registration.
@@ -131,7 +133,7 @@ function build(scene,block,mitaOnly=false){
   if(mitaOnly&&!nearMita([x,z])&&!nearMita([u,v]))continue;
   const len=hypot(dx,dz),n=ceil(len/3.2);
   const cuts=Array.from({length:n+1},(_,j)=>j/n);
-  for(const [start,d,marks] of [[x,dx,[-207,-205,-202,-197,-192,-184,-181,-143,-135,-128,-122,-103,-90,-65,-16,-7,8.7,13.6,25.4,30.4]],[z,dz,[-530,-527,-518,...forestOpenings.flat(),-408.5,-403,-362,-349,-180,-168]]]){
+  for(const [start,d,marks] of [[x,dx,[-207,-205,-202,-197,-192,-184,-181,-143,-135,-128,-122,-103,-90,-65,-16,-7,8.7,13.6,25.4,30.4]],[z,dz,[loft.north,loft.south,-530,-527,-518,...forestOpenings.flat(),-408.5,-403,-362,-349,-180,-168]]]){
    for(const m of marks){const f=(m-start)/d;if(f>0&&f<1)cuts.push(f)}
   }
   const portal=d6Wall(x,z,u,v);
@@ -139,6 +141,7 @@ function build(scene,block,mitaOnly=false){
   cuts.sort((a,b)=>a-b);
   for(let j=1;j<cuts.length;j++){
    const a=x+dx*cuts[j-1],b=z+dz*cuts[j-1],c=x+dx*cuts[j],d=z+dz*cuts[j];
+   if(hallCut((a+c)/2,(b+d)/2))continue;
    if(portal&&abs((b+d)/2-d6.z)<d6.half)continue;
    const p=Y(a,b),h=Y(c,d),w=hypot(a-c,b-d);
    if(w<.001||a===-4&&c===-4&&forestOpenings.some(([lo,hi])=>(b+d)/2>lo&&(b+d)/2<hi))continue;
@@ -183,7 +186,7 @@ function build(scene,block,mitaOnly=false){
  hang(0,-394,0,6.36,'丸ノ内線・半蔵門線・オーテモリ','Marunouchi / Hanzomon / OOTEMORI','M18','↑',forestSplit(surface));
  hang(1,-455,0,5.7,'丸ノ内線・半蔵門線','Marunouchi / Hanzomon Line','M18','↑',['東西線・千代田線・都営三田線','Tozai / Chiyoda / Mita Line','T09']);
  hang(1,-505,.04,3.35,'丸ノ内線・半蔵門線','Marunouchi / Hanzomon Line','M18','↑',east);
- hang(-.45,-539,.05,3.35,'丸ノ内線　大手町二丁目方面','Marunouchi Line / Otemachi 2-chome','M18','↗',east);
+ hang(-.45,-539,.05,3.72,'丸ノ内線・半蔵門線','Otemachi 2-chome Gate','M18','↗',east);
  hang(2.55,-560,0,3.63,'半蔵門線','Hanzomon Line','Z08','↖',['丸ノ内線・東西線','Marunouchi / Tozai Line','M18']);
  hang(-26,-573.3,H+.04,3.3,'半蔵門線','Hanzomon Line','Z08','↑',['丸ノ内線','Marunouchi Line','M18']);
  hang(-104,-379.3,H+.06,3.7,'千代田線・都営三田線','Chiyoda / Toei Mita Line','C11','↑',east);
@@ -222,11 +225,12 @@ function build(scene,block,mitaOnly=false){
   stripe(a,b,u,v,.39,height-.035,0x737472);
   stripe(a+.07*dx,b+.07*dz,u-.07*dx,v-.07*dz,.302,height-.048,0xfffef4)
  };
- const styled=(x,z)=>(x< -217&&abs(z-d6.z)<d6.half+3.1)||(x>=-27&&x<=6&&z< -410&&z> -501)||(x< -182.3&&z< -561)||(x< -220&&z<=-381)||(x< -206&&z< -381&&z>-410)||(x>=-121&&x<=-105&&z< -382.5&&z> -393);
+ const styled=(x,z)=>(x>=-25&&x<=8&&z>=loft.north&&z<=loft.south)||(x< -217&&abs(z-d6.z)<d6.half+3.1)||(x>=-27&&x<=6&&z< -410&&z> -501)||(x< -182.3&&z< -561)||(x< -220&&z<=-381)||(x< -206&&z< -381&&z>-410)||(x>=-121&&x<=-105&&z< -382.5&&z> -393);
  for(const points of railPaths)for(let j=1;j<points.length;j++){
   const [x,z]=points[j-1],[u,v]=points[j],l=hypot(x-u,z-v),dx=(u-x)/l,dz=(v-z)/l;
   if(mitaOnly&&!nearMita([x,z])&&!nearMita([u,v]))continue;
   // Walking directions (2017) explicitly describe no tactile strip on the D6 slope.
+  if(points===nichoStair||points===nichoWalk)continue;
   if(points===d6Walk&&x===d6.top&&u===d6.bottom)continue;
   const n=ceil(l/.44);
   for(let k=0;k<n;k++){
@@ -276,7 +280,7 @@ function build(scene,block,mitaOnly=false){
  const chart=surface(512,384,(g,r,t)=>{
   r(0,0,512,384,'#edece2');r(0,0,512,59,'#153540');t('大手町駅　構内ご案内',248,28,28,485);
   const line=(a,b,c,d,col)=>{g.strokeStyle=col;g.lineWidth=9;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()};
-  for(const [i,ax,az,bx,bz] of [['I09',66,342,63,219],['C11',66,219,65,80],['T09',152,244,484,247],['M18',265,74,265,152],['Z08',64,107,245,107]]){
+  for(const [i,ax,az,bx,bz] of [['I09',66,342,63,219],['C11',66,219,65,80],['T09',152,244,484,247],['M18',265,67,265,152],['Z08',64,107,318,107]]){
    line(ax,az,bx,bz,colors[i]);t(lines[i],(ax+bx)/2+((ax===bx||i==='I09'||i==='C11')?53:0),(az+bz)/2-20,19,110,'#243943')
   }
   line(66,243,148,244,'#929e9b');line(265,149,265,238,'#929e9b');line(461,247,400,319,'#929e9b');t('東京駅',400,349,22,96,'#234337')
@@ -307,6 +311,10 @@ function build(scene,block,mitaOnly=false){
  // Fare banks have depth, angled card readers and closed paddles.
  for(const [X,Z,a,w,id,jp,en] of railGates){
   if(id==='C11'||(mitaOnly&&(id!=='I09'||!nearMita([X,Z]))))continue;
+  if(id==='M18'){
+   drawNicho({tools,surface,flat,steel,yellow,h:Y(X,Z),X,Z,a});
+   continue
+  }
   const palace=id==='Z08'&&X< -150,westGate=id==='T09'&&X<0;
   const cross=tools(jp,X,Z,a),{box,panel,beam}=cross;
   const h=Y(X,Z),ww=min(5.72,w-.35),n=palace?2:Math.floor((w-1.7)/1.08);

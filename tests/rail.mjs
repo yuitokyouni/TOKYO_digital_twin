@@ -257,3 +257,43 @@ for(const [x,z] of [[-15,-469],[-19,-475],[-20.8,-462],[-20.8,-482],[-29,-449],[
  assert(!towerRoom.contains(x,z,.278),'B1 divider, guard, pillar or shop bypass '+[x,z]);
 assert(blocked(-27,-468));assert(towerRoom.contains(-27,-468,.278));
 console.log('OOTEMORI B1 gallery, B2 boundaries and 62 tread/landing rays verified')
+
+// PLATEAU 2023. Check the M18 southern passage at the dogleg, not a
+// platform centroid. The second concourse sits north, beyond this walk.
+const entrance=railGates.find(g=>g[4]==='M18');
+const public654=rooms(2023)[654].rings.flat(),north28=rooms(2023)[28].rings.flat();
+const gap=public654.filter(([x,z])=>x>2&&x<2.3&&z>-555&&z<-549);
+assert.equal(gap.length,2);
+assert(Math.abs((gap[0][1]+gap[1][1])/2-entrance[1])<.1);
+assert(north28.every(([x,z])=>z<entrance[1]-115));
+assert.match(railName(0,-551.6),/M18・Z08/);
+assert(railFloor(-14,-551.65)>railFloor(-7,-551.65)+3);
+assert(railFloor(-16,-573)<railFloor(-7,-573)-5);
+assert.equal(railFloor(-22,-556.3),railFloor(-7,-556.3));
+assert(blocked(-9,-546)&&blocked(-11,-553.8)&&blocked(5,-551.6));
+for(const [pose,x,z,h,name] of [
+ ['oteMarunouchi',3.529,-553.57,2.4,'ote-nicho-left'],
+ ['oteMarunouchi',3.529,-550.02,2.4,'ote-nicho-right'],
+ ['oteNicho',3.304,-551.78,1.73,'ote-nicho-guide'],
+ ['oteStarbucks',-8.272,-549.325,2.26,'ote-starbucks-roundel'],
+ ['oteCoffeeFront',-8.272,-549.325,2.26,'ote-starbucks-roundel']
+]){
+ const [,a,b]=railViews[pose],eye=new T.Vector3(a,railFloor(a,b)+walkEye,b);
+ for(const offset of [-.11,0,.11]){
+  const target=new T.Vector3(x,railFloor(a,b)+h,z+offset);
+  const ray=new T.Raycaster(eye,target.sub(eye).normalize(),.06,14);
+  const hit=ray.intersectObject(scene,true).find(c=>!c.object.material.transparent);
+  assert.equal(hit?.object.material.map?.name,name,pose+' sightline to '+name)
+ }
+}
+console.log('M18 southern landing, Z08 descent, cafe and gate information verified');
+for(const view of ['oteMarunouchi','oteStarbucks']){
+ const [,x,z]=railViews[view];
+ for(const zoom of [0,1,2]){
+  const captions=[];
+  railMap(mapCtx,x,z,zoom,{line:noop,text:s=>captions.push(s),dot:noop,marker:noop,font:'sans-serif'});
+  for(const name of ['M18 丸ノ内線 B2','鎌倉橋方面改札側','大手町二丁目方面改札','丸ノ内線・半蔵門線'])
+   assert(captions.includes(name),view+' zoom '+zoom+' missing '+name);
+  if(zoom===1)assert(captions.includes('スターバックス'),view+' cafe')
+ }
+}

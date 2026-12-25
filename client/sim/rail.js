@@ -19,7 +19,8 @@ export function railFloor(x,z){
  if(z< -402&&x> -90){
   // Apply the westward descent only to the M18–Z08 stair, not to B2 shops.
   const north=-7.46+3.11*ramp(z,-403,-408.5)+5.54*ramp(z,-518,-527)+.46*ramp(z,-527,-530);
-  return z< -550?north-5.58*ramp(x,-7,-16):north
+  if(x<loft.base&&z>=loft.right&&z<=loft.left)return north+loft.rise*ramp(x,loft.base,loft.head);
+  return z< -565?north-5.58*ramp(x,-7,-16):north
  }
  if(x< -195&&z> -370)return -4.028;
  if(x< -103)return -7.46-1.004*ramp(x,-103,-181)+1.42*ramp(x,-181,-184)+1.56*ramp(x,-192,-197)+1.456*ramp(x,-202,-207);
@@ -58,8 +59,24 @@ const d6Outline=[
  [d6.end,d6.north],[d6.end,z6+.32],[d6.west,z6+.32],
  [d6.west,d6Cuts[1]],[d6.door,d6Cuts[1]]
 ];
+// Otemachi Building B2. The west-facing stair and the level aisle on
+// its right are parallel. Depths are estimated, ending at the first landing
+// and the first shop bays respectively. Keep both off the M18–Z08 descent.
+export const loft={base:-8.3,head:-14,rise:3.06,right:-553.15,left:-550.15,
+ north:-558.5,south:-540.65,aisle:-554.45,limit:-23};
+const joinX=-2.98+2.55*(loft.south+553.73)/52.73;
+const hallOutline=[
+ [-1,loft.north],[loft.limit,loft.north],[loft.limit,loft.aisle],
+ [loft.base,loft.aisle],[loft.base,loft.right],[loft.head-1.5,loft.right],
+ [loft.head-1.5,loft.left],[loft.base,loft.left],[loft.base,loft.south],[joinX,loft.south]
+];
+export const hallCut=(x,z)=>x>=-3&&x<=-1&&z>loft.north&&z<loft.south;
+export const nichoWalk=[[2.5,-552],[-.65,-551],[-5.5,-551],[-5.5,-556.3],[-8.3,-556.3],[-21.8,-556.3]];
+export const nichoStair=[[-5.5,-551],[-7.3,-551.65],[loft.base,-551.65],[loft.head,-551.65],[-14.8,-551.65]];
 export const railLoops=baseLoops.map(loop=>loop.flatMap(([x,z],i)=>{
  const [u,v]=loop[(i+1)%loop.length];
+ if(x===-1&&z===-564.72)return [[x,z],...hallOutline];
+ if(hallCut(x,z))return [];
  if(d6Wall(x,z,u,v)){
   return [[x,z],...(z<v?d6Outline:[...d6Outline].reverse())]
  }
@@ -81,7 +98,7 @@ export const railPaths=[
  [[0,-389.1],[0,-404],[0,-412],[1.5,-500],[.15,-527],[-.65,-544],[-.65,-551],[2.5,-552],[2.5,-564],[-2.45,-568],[-2.45,-573],[-16,-573],[-52.3,-572.2],[-52.3,-580]],
  [[-213,-361],[-213,-387]],
  [[-213,-361],[-214.7,-339],[-215.45,-318],[-214.4,-269],[-213.9,-253],[-214.7,-232],[-214.7,-187],[-210,-178],[-209,-159],[mita.x,mita.z]],
- kokyoWalk,hanzomonWalk,paidWalk,westEntry,forestWalk,forestCross,d6Walk,d6Stairs
+ kokyoWalk,hanzomonWalk,paidWalk,westEntry,forestWalk,forestCross,d6Walk,d6Stairs,nichoWalk,nichoStair
 ];
 const inside=(x,z)=>{
  let hit=false;
@@ -138,7 +155,11 @@ export function railName(x,z){
   return '大手町駅 C11　大手門方面改札内'
  }
  if(z< -568&&x< -7)return x> -16?'大手町駅　半蔵門線への階段':'大手町駅 Z08　サンケイ前交差点方面改札';
- if(z< -526)return '大手町駅 M18　大手町二丁目方面改札';
+ if(x< -4&&z>=loft.north&&z<=loft.south){
+  if(x<loft.base&&z>loft.aisle)return '大手町ビル　B1への階段（推定）';
+  return '大手町ビル B2　'+(z<loft.right?'階段右側の通路（推定）':'スターバックス 大手町ビル店前')
+ }
+ if(z< -526)return '大手町駅 M18・Z08　大手町二丁目方面改札';
  if(z< -410&&z> -501&&x>=-27&&x<=6){
   if(x< -4)return z< -461?'OOTEMORI B2　森のプラザ（推定）':'OOTEMORI B2　店舗通路（推定）';
   return '大手町タワー B2　東西線・丸ノ内線連絡通路（推定）'
@@ -162,7 +183,9 @@ export const railViews={
  oteCentral:view(77,-393.9,2.48),oteWest:view(-67,-391.5,PI),
  oteBStairs:view(-5.2,-468,-H,.18),oteForest:view(-5.6,-473.6,-H-.22,.24),oteArcade:view(-24,-432,0),
  oteTower:view(1,-471.2,-H+.12,.13),oteTowerSplit:view(0,-399,Math.PI,.11),
- oteMarunouchi:view(-.92,-551.6,H),oteHanzomon:view(-56,-580,H),
+ oteMarunouchi:view(-.92,-551.6,H),oteNicho:view(.92,-551.51,H,-.008),
+ oteStarbucks:view(2.63,-551.63,-H-.16,.01),oteCoffeeFront:view(-3.78,-550.78,-H-.54,.015),
+ oteBuilding:view(-5.8,-555.12,-H+.065,-.02),oteHanzomon:view(-56,-580,H),
  oteKokyo:view(-179.75,-571.83,-H,-.035),oteLawson:view(-191.05,-572.9,-H-.34),
  oteC2bSign:view(-209.48,-571.84,-H-.005),oteC2b:view(-223.65,-565.65,PI+.33),oteNorthWalk:view(-228.7,-505.18,.014),
  oteHibiyaDori:view(-229.9,-493.1,2.67),oteGlass:view(-228.7,-420,.02),
