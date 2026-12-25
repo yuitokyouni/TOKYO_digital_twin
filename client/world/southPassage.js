@@ -7,11 +7,15 @@ import {kitteStation as kLink} from './interiorConnections.js';
 import * as T from '../lib/three.js';
 import {facadeTools} from './marunouchi.js';
 const {PI,abs,sin,cos}=Math,H=PI/2,top=3.3,white=0xffffff,grey=0x797978,ink=0x25282a;
-const height=z=>Math.min(top,Math.max(0,(63.6-z)*.5));
+// The Daimyo-koji passage climbs towards the Marunouchi South Exit on a
+// gentle ramp (walked and reported in December 2026), not a flight of
+// steps. Length and gradient are model estimates: 3.3 m over 46 m, 1:14.
+export const ramp={top:54,foot:100};
+const height=z=>top*Math.min(1,Math.max(0,(ramp.foot-z)/(ramp.foot-ramp.top)));
 function inRoom(x,z){
  if(z<0||z>art.end)return false;
  if(x>=kLink.wall&&x<=kLink.end&&abs(z-kLink.z)<=kLink.width/2+.16)return true;
- return abs(x)<=(z<30?7.5:z<56.99?5:z<=63.65?3.1:art.half)
+ return abs(x)<=(z<30?7.5:z<ramp.top?5:art.half)
 }
 export const southRoom={
  label:'動輪の広場・京葉線連絡通路',start:[-.6,10.2,2.47],floor:(x,z)=>height(z)+(abs(z-24)<1.76?Math.max(0,x-5.12)*.445:0),
@@ -74,30 +78,42 @@ function build(scene,block){
   ground(x,y+.012,z,w,d,yellow);
   for(const k of [-.12,-.04,.04,.12])ground(x+(w<d?k:0),y+.015,z+(w<d?0:k),w<d?.036:w,w<d?d:.036,0xf7cc4e)
  }
- function wall(side,a,b,w,y,isBrick=false){
-  const x=w*side,z=(a+b)/2;
-  panel(x,y+1.66,z,b-a,3.32,-side*H,isBrick?white:0xbcb7ac,isBrick?brick:lit,(b-a)/2,1.56);
-  box(x,y+.064,z,.08,.128,b-a,ink);
-  box(x,y+3.12,z,.2,.36,b-a,0xf2f1e6);
-  if(isBrick)box(x-.08*side,y+2.89,z,.14,.10,b-a,0xfff5c2,lit);
-  for(let i=a+.66;i<b-.08;i+=isBrick?6:1.45)box(x,y+1.51,i,.023,2.91,.018,grey)
+ // Floors, ceilings, walls and guide strips follow height(z), so one loop
+ // draws the level halls at both ends and the ramp between them.
+ const run=(x,a,b,w,dy,c,m=lit,u=1,v=1)=>quad([x-w/2,height(b)+dy,b],[x+w/2,height(b)+dy,b],[x+w/2,height(a)+dy,a],[x-w/2,height(a)+dy,a],c,m,u,v);
+ function wall(side,a,b,w,isBrick=false){
+  const x=w*side,ya=height(a),yb=height(b),flat=ya===yb,mid=(a+b)/2;
+  const lo=[[x,ya,a],[x,yb,b]],hi=[[x,yb+3.32,b],[x,ya+3.32,a]];
+  if(side<0){lo.reverse();hi.reverse()}
+  quad(...lo,...hi,isBrick?white:0xbcb7ac,isBrick?brick:lit,(b-a)/2,1.56);
+  if(flat){
+   box(x,ya+.064,mid,.08,.128,b-a,ink);
+   box(x,ya+3.12,mid,.2,.36,b-a,0xf2f1e6);
+   if(isBrick)box(x-.08*side,ya+2.89,mid,.14,.10,b-a,0xfff5c2,lit)
+  }else{
+   beam([x,ya+.064,a],[x,yb+.064,b],.11,ink);
+   beam([x,ya+3.12,a],[x,yb+3.12,b],.3,0xf2f1e6);
+   if(isBrick)beam([x-.08*side,ya+2.89,a],[x-.08*side,yb+2.89,b],.12,0xfff5c2)
+  }
+  for(let i=a+.66;i<b-.08;i+=isBrick?6:1.45)box(x,height(i)+1.51,i,.023,2.91,.018,grey)
  }
- for(const [a,b,w,y] of [[0,30,7.5,top],[30,57,5,top],[63.6,art.end,art.half,0]]){
-  const z=(a+b)/2,d=b-a;
-  ground(0,y,z,w*2,d,white,floor,w/2,d/4);
-  ground(0,y+3.28,z,w*2,d,white,ceiling,w/2,d/4);
-  const toTurn=a===63.6?.68:0;
-  tactile(0,y,z-toTurn/2,.32,d-toTurn);
+ const door=art.door;
+ for(const [a,b,w] of [[0,30,7.5],[30,ramp.top,5],[ramp.top,ramp.foot,art.half],[ramp.foot,art.end,art.half]]){
+  const d=b-a,toTurn=b===art.end?.68:0;
+  run(0,a,b,w*2,0,white,floor,w/2,d/4);
+  run(0,a,b,w*2,3.28,white,ceiling,w/2,d/4);
+  run(0,a,b-toTurn,.32,.012,yellow);
+  for(const k of [-.12,-.04,.04,.12])run(k,a,b-toTurn,.036,.015,0xf7cc4e);
   for(let s of [-1,1]){
-   if(!a&&s>0){wall(s,0,22.21,w,y);wall(s,25.79,30,w,y)}
-   else if(a===30&&s>0){wall(s,a,kLink.z-kLink.width/2-.16,w,y);wall(s,kLink.z+kLink.width/2+.16,b,w,y)}
-   else if(a===63.6&&s<0){wall(s,a,102.5,w,y);wall(s,108.5,b,w,y)}
-   else wall(s,a,b,w,y,a===63.6&&s>0);
+   if(!a&&s>0){wall(s,0,22.21,w);wall(s,25.79,30,w)}
+   else if(a===30&&s>0){wall(s,a,kLink.z-kLink.width/2-.16,w);wall(s,kLink.z+kLink.width/2+.16,b,w)}
+   else if(a===ramp.foot&&s<0){wall(s,a,door-4,w,true);wall(s,door+4,door+8.5,w,true);wall(s,door+8.5,b,w)}
+   else wall(s,a,b,w,a>=ramp.top&&s>0);
    for(let i=a+1.1;i<b;i+=3.4){
-    let x=s*w*.55;
+    const x=s*w*.55,y=height(i);
     box(x,y+3.246,i,.21,.041,.21,ink);
     ground(x,y+3.223,i,.16,.161,0xffffef);
-    ground(x,y+.004,i,4.45,4.82,white,light)
+    run(x,Math.max(a,i-2.41),Math.min(b,i+2.41),4.45,.004,white,light)
    }
   }
  }
@@ -126,7 +142,7 @@ function build(scene,block){
   board(wall+.28,top+2.90,z,-H,'KITTE・JPタワー','KITTE  /  JP TOWER','↑','#ffdb46',4.03);
   board(0,top+2.90,z-2.9,PI,'KITTE・JPタワー','KITTE  /  JP TOWER','←','#ffdb46',3.9);
  }
- for(const [z,start,w] of [[30,5,2.5],[57,3.1,1.9],[63.6,3.1,1.15]])for(const s of [-1,1])
+ for(const [z,start,w] of [[30,5,2.5],[ramp.top,art.half,.75]])for(const s of [-1,1])
   box(s*(start+w/2),height(z)+1.64,z,w,3.28,.12,0xabaaa3);
  for(const s of [-1,1]){
   box(4.88*s,top+1.64,0,5.32,3.28,.12,0xd7d2c5);
@@ -193,72 +209,71 @@ function build(scene,block){
  }
  board(0,top+2.83,30.34,PI,'有楽町方面　京葉線','Yurakucho    /    JR Keiyo Line','↑');
  board(0,top+2.83,30.34,0,'動輪の広場　丸の内南口','C62 Wheels   /   Marunouchi South Exit','↑','#ffdb46');
- // Short change of level in the *unpaid* passage. The eye follows a smooth
- // ramp just above the treads, keeping both landings on their respective floors.
- for(let j=0;j<22;j++){
-  const z=57.15+j*.30,y=top-.15*j;
-  box(0,y-.08,z,6.2,.16,.30,0x97948d);
-  box(0,y-.009,z+.13,6.2,.021,.04,0x373531);
-  for(const s of [-1,1])box(s*2.6,y+.004,z+.126,.43,.011,.046,yellow)
- }
+ // Handrails on both sides of the ramp, and the level change readable
+ // from either end as a change in the skirting rather than steps.
  for(const s of [-1,1]){
-  const x=s*3.1;
-  quad([x,top-.14,57],[x,-.14,63.6],[x,3.3,63.6],[x,top+3.3,57],0xbcb8aa,lit);
-  for(let i=0;i<=4;i++)box(x*.944,top+.41-.825*i,57+1.65*i,.047,.89,.047,ink);
-  beam([x*.944,top+.88,57],[x*.944,.88,63.6],.081,0x755536);
-  beam([x*.94,top+2.91,57],[x*.94,2.91,63.6],.11,0xfff5d3)
- }
- quad([-3.1,6.58,57],[3.1,6.58,57],[3.1,3.28,63.6],[-3.1,3.28,63.6],white,ceiling,1.6,1.9);
- for(const z of [56.56,64.03])ground(0,height(z)+.018,z,5.72,.43,yellow);
- for(let j=0;j<8;j++){
-  const z=68+j*8.35;
-  box(-4.20,1.14,z,.1,2.28,1.97,ink);
-  for(const s of [-1,1]){
-   box(-4.132,1.13,z+.46*s,.052,2.16,.895,0x787a79);
-   box(-4.09,1.05,z+.16*s,.06,.28,.036,0xd3d5d3)
+  const x=s*(art.half-.14);
+  for(let i=0;i<=8;i++){
+   const z=ramp.top+2+i*5.25;
+   box(x,height(z)+.44,z,.047,.88,.047,ink)
   }
-  ground(2,.009,z,3,4.5,white,light)
+  beam([x,height(ramp.top+2)+.88,ramp.top+2],[x,height(ramp.foot)+.88,ramp.foot],.081,0x755536)
+ }
+ // Service doors on the west wall, except where the brick of Exit 12 is.
+ for(let j=0;j<8;j++){
+  const z=68+j*8.35,y=height(z);
+  if(z>door-8&&z<door+10)continue;
+  box(-4.20,y+1.14,z,.1,2.28,1.97,ink);
+  for(const s of [-1,1]){
+   box(-4.132,y+1.13,z+.46*s,.052,2.16,.895,0x787a79);
+   box(-4.09,y+1.05,z+.16*s,.06,.28,.036,0xd3d5d3)
+  }
+  run(2,z-2.25,z+2.25,3,.009,white,light)
  }
  for(const z of [69.6,107.5]){
-  board(0,2.84,z,PI,'京葉線　京葉地下丸の内口','JR Keiyo Line  /  Keiyo Underground Marunouchi','↑');
-  board(0,2.84,z,0,'丸の内南口　丸ノ内線','Marunouchi South Exit   /   Subway','↑','#ffdb46')
+  board(0,height(z)+2.84,z,PI,'京葉線　京葉地下丸の内口','JR Keiyo Line  /  Keiyo Underground Marunouchi','↑');
+  board(0,height(z)+2.84,z,0,'丸の内南口　丸ノ内線','Marunouchi South Exit   /   Subway','↑','#ffdb46')
  }
  board(4.08,1.87,120,-H,'京葉線　東京国際フォーラム','Keiyo Line  /  Tokyo International Forum','→','#ffdb46',3.85);
  // Entrance from Art Road. See https://mimt.jp/wp-content/themes/mimt/assets/pdf/access/mimt_access_B.pdf
- // The inclined section visible through the doors continues in brickWay.
+ // Photographed walking south in December 2026: a wide, warmly lit mouth
+ // between brick piers under a dark fascia, with a lantern on the brick
+ // beyond it. The reveals splay 1 m each side, so the opening grows from
+ // the 6 m vestibule to 8 m at the passage. No glazed leaves or narrow
+ // piers; the inclined section beyond continues in brickWay.
  {
-  const z=art.door;
-  const facing=material(512,512,(g,r)=>{
-   r(0,0,512,512,'#695449');
-   for(let row=0;row<16;row++)for(let j=-1;j<6;j++){
-    const x=(j+(row%2)/2)*512/6,y=row*32;
-    r(x+1,y+1,83,30,['#914e37','#883e2f','#814131','#994934','#9b5235','#703c33','#84472e'][(row*13+j*3+7)%7]);
-    r(x+2,y+1,81,1.7,'#ffcab942');r(x+2,y+29,81,2,'#21191563')
-   }
+  const z=door;
+  const warm=material(64,256,(g,r)=>{
+   const f=g.createLinearGradient(0,0,0,256);
+   f.addColorStop(0,'#fff6dc');f.addColorStop(.5,'#ffe3a3');f.addColorStop(1,'#ffd27a');r(0,0,64,256,f);
+   for(let i=0;i<7;i++)r(8+i*7,0,1.4,256,'#b48a3c55')
   });
-  const glass=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.32,depthWrite:false});
   tactile(-2.12,.004,z,4.24,.32);
   ground(0,.025,z,.53,.53,yellow);
   for(let i=0;i<6;i++)for(let j=0;j<6;j++)ground(i*.083-.207,.028,z+j*.083-.207,.035,.035,0xffdb61);
+  const x=-art.half;
   for(const k of [-1,1]){
-   // Brick reveals, linear inset lights and the paired glass leaves slid open.
-   solid(-4.25,z+k*2.42,.55,1.16);solid(-3.80,z+k*2.13,.2,.87);
-   box(-4.25,1.64,z+k*2.42,.55,3.28,1.16,white,facing,.69,1.99);
-   box(-3.94,1.64,z+k*2.774,.089,3.28,.236,0x423126,lit);
-   box(-3.889,1.64,z+k*2.774,.03,3.15,.152,0xfff4cf,lit);
-   box(-3.866,1.64,z+k*2.774,.02,3.15,.085,0xfffcf3,lit);
-   box(-3.929,1.239,z+k*2.244,.098,2.478,.85,ink,lit);
-   panel(-3.864,1.248,z+k*2.244,.797,2.33,H,0x5f706d,lit);
-   panel(-3.753,1.271,z+k*2.13,.81,2.384,H,0xbadfea,glass);
-   for(const t of [1.71,2.55])box(-3.751,1.265,z+k*t,.061,2.426,.047,0x323637,lit);
-   for(const y of [.084,1.139,1.179,2.46])box(-3.748,y,z+k*2.13,.069,y<1||y>2?.09:.014,.87,y<1||y>2?0x343335:0xd4d3c7,lit);
-   ground(-4.65,.002,z+k*1.9,.71,1.54,0x775c47);
+   const near=z+k*4,far=z+k*3;
+   const p=[[x,0,near],[x-1,0,far],[x-1,3.28,far],[x,3.28,near]];
+   if(k>0)p.reverse();
+   quad(...p,white,brick,1.9,2);
+   // Floor and ceiling of the splayed wedge, matching the passage finishes.
+   for(const [y,m] of [[0,floor],[3.28,ceiling]]){
+    const q=[[x,y,near],[x,y,far],[x-1,y,far],[x-1,y,far]];
+    if((k>0)!==(y>0))q.reverse();
+    quad(...q,white,m,.12,.12)
+   }
+   beam([x-.07,.2,near-k*.14],[x-.07,3.05,near-k*.14],.06,0xfff1c6);
+   beam([x-.5,3.27,near],[x-.5,3.27,far],.05,0xfff1c6)
   }
-  for(const x of [-4.04,-3.78])ground(x,.011,z,.045,5.15,0x737170);
-  box(-4.25,2.88,z,.55,.8,3.71,white,facing,2.26,.5);
-  box(-3.835,2.481,z,.342,.145,5.33,0x312d28,lit);
-  box(-3.632,2.471,z,.084,.067,.254,0x171615,lit);
-  board(-3.887,2.886,z,H,'丸の内パークビルディング','Marunouchi Park Building   /   Brick Square','12','#ffdb46',4.1);
+  box(x-.42,2.99,z,.84,.58,8.5,0x1f1c19,lit);
+  board(x+.5,2.98,z,H,'丸の内パークビルディング','Marunouchi Park Building   /   Brick Square','12','#ffdb46',4.1);
+  // Lantern: dark frame, warm glass on three sides, bracket below.
+  const lamp=z+6.2;
+  box(x+.17,2.32,lamp,.34,1.06,.5,0x2b2521,lit);
+  panel(x+.345,2.32,lamp,.4,.9,H,white,warm);
+  for(const k of [-1,1])panel(x+.17,2.32,lamp+k*.251,.3,.9,k>0?0:PI,white,warm);
+  box(x+.17,1.74,lamp,.12,.1,.3,0x2b2521,lit);
   board(0,2.84,126,0,'出口12　丸の内パークビル','Exit 12   Marunouchi Park Building','↑','#ffdb46',3.9);
 
   board(-2.763,2.84,107.5,0,'出口12　パークビル','Exit 12   Park Bldg.','←','#ffdb46',1.94);

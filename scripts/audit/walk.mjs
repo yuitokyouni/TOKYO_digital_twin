@@ -512,8 +512,10 @@ console.log('Keiyo public passages to both signs, Forum – TOKIA roundtrip PASS
 hash('keiyoFront')
 {
  const same=scene
- at('east',57);thru('east','keiyoB3');at('east',-4)
- at('north',-5.36);at('east',54.8)
+ // The Marunouchi flight faces away from the gate: pass its head on the
+ // side aisle, turn and descend westwards, then leave its foot sideways.
+ at('east',57);at('south',4);at('east',69.9);at('north',0)
+ thru('west','keiyoB3');at('west',-22);at('north',-5.36);at('east',54.8)
  for(const z of [-9.6,9.6]){
   at(z<0?'north':'south',z)
   thru('west','keiyoB4');at('west',-49)
@@ -618,14 +620,21 @@ hash('keiyoFront')
 }
 hash('forumSteps');thru('north','forumB1')
 thru('north','brickWay');at('north',0);at('east',57)
-thru('east','keiyoB3');at('east',-4)
+at('south',4);at('east',69.9);at('north',0)
+thru('west','keiyoB3');at('west',-22);at('north',-5.36);at('east',-4);at('south',0)
 for(const sign of [-1,1]){
- at(sign<0?'north':'south',9.6*sign);at('east',1)
- thru('east','keiyoB4');assert(abs(human.z-9.6*sign)<.1)
- save();thru('west','keiyoB3')
- at('west',-4);at(sign<0?'south':'north',0)
+ if(sign<0){
+  // 3・4: the west flight also faces away from the gate. Pass its head on
+  // the centre line, turn and descend westwards; ride back up the same way.
+  at('east',13);at('north',-9.6);thru('west','keiyoB4');assert(abs(human.z+9.6)<.1)
+  save();thru('east','keiyoB3');at('east',13);at('south',0);at('west',-4)
+ }else{
+  at('south',9.6);at('east',1);thru('east','keiyoB4');assert(abs(human.z-9.6)<.1)
+  save();thru('west','keiyoB3');at('west',-4);at('north',0)
+ }
 }
-at('west',-9);thru('west','brickWay')
+at('north',-5.36);at('west',-22);at('south',0);thru('east','brickWay')
+at('east',70.5);at('south',4);at('west',57);at('north',0)
 at('west',37);at('south',6);thru('south','forumB1')
 at('south',6);thru('south',null)
 assert.equal(location.hash,'#forumSteps')
@@ -709,8 +718,8 @@ for(const [id,[name,x,z,yaw]] of Object.entries(routeViews)){
 // a painted wall, so a successful walk alone is insufficient.
 hash('parkLanding')
 scene.updateMatrixWorld(true)
-function sight(x,z,X,Z,h){
- const origin=new T.Vector3(x,h,z),direction=new T.Vector3(X-x,0,Z-z)
+function sight(x,z,X,Z,h,H=h){
+ const origin=new T.Vector3(x,h,z),direction=new T.Vector3(X-x,H-h,Z-z)
  const cast=new T.Raycaster(origin,direction.clone().normalize(),.01,direction.length())
  return cast.intersectObjects(scene.children.filter(obj=>obj!==person),true).some(hit=>{
   const mat=hit.object.material,m=Array.isArray(mat)?mat[hit.face.materialIndex]:mat
@@ -718,7 +727,9 @@ function sight(x,z,X,Z,h){
  })
 }
 assert(!sight(41,0,-85,0,1.6),'wall in Babasaki')
-assert(!sight(-13.75,0,-13.75,-63,1.6),'wall at the Art Road junction')
+assert(!sight(-13.75,0,-13.75,-33.5,1.6),'wall at the Art Road junction')
+// Beyond z=-33.5 the Daimyo-koji passage climbs 3.3 m on a ramp. Follow its floor at eye height.
+assert(!sight(-13.75,-33.5,-13.75,-79.5,1.6,4.9),'wall on the Daimyo-koji ramp')
 assert(!sight(-13.75,-28,-26,-28,1.6),'wall at 12')
 assert(sight(-90,-40,-90,-48,1.6),'control wall not found')
 for(const h of [1.22,1.6,1.81]){
