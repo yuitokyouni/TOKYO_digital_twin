@@ -32,6 +32,8 @@ import {railViews,railName} from './sim/rail.js';
 const routeViews={...parkViews,...oazoViews,...railViews};
 import {restoreYasuda,yasudaPosition} from './world/yasudaLink.js';
 import {maruViews,oazoLabels,passageLabels,oteLabels} from './ui/menuEntries.js';
+import {gridPath,sceneRoute,approach,beyond,nearestOnPath} from './sim/route.js';
+import {makeRibbon,disposeRibbon} from './world/ribbon.js';
 import {keiyoRooms} from './world/keiyo.js';
 import {southRoom} from './world/southPassage.js';
 import {descents,routeName,clearWalkwayRail} from './world/keiyoTransfer.js';
@@ -463,6 +465,7 @@ async function init(){
  if(mobile){$('bigmap').width=750;$('bigmap').height=950}
  onResize();controls();saves($,snapshot,restore);
  viewFromLink();
+ guideFromQuery();
  if(!streetLoading){
   if(!room)life.update(0,0,actor);
   updateCamera(.01,true);updateUI();drawWalk();
@@ -746,6 +749,158 @@ function viewFromLink(){
  else visit(Object.hasOwn(views,id)?views[id]:views.club);
  if(id==='map')showMenu()
 }
+// Walking guide. A plan over scenes (sceneRoute) decides which link to take
+// out of each space; the leg inside the current space is an A* path on the
+// same collision test the walker uses (isBlocked), drawn as a floor ribbon
+// and summarised in the card under the top row. Scene changes and leaving
+// the ribbon re-plan the leg; links, gates and stairs are the walk's own.
+let guide=null,guideRibbon=null,tagsFor=null;
+const sceneId=()=>room?.id||'street';
+function placePoint(place,position=null){
+ if(!place)return null;
+ if(Object.hasOwn(offset,place.id))return {scene:'brickWay',point:toSouth(place.id,position||coords(place.level.start))};
+ if(place===entrances.yasudaB2)return {scene:'brickWay',point:restoreYasuda(position||{x:0,z:3,yaw:0})};
+ const start=place.level?coords(place.level.start):roomStart(place);
+ const p=position||start;
+ return {scene:place.id,point:{x:p.x,z:p.z}}
+}
+// Where a link leads when walked through: the scene actually entered and the
+// arrival point in its coordinates. Mirrors followLink and crossThreshold.
+function resolveLink(link,from){
+ const to=link.to;
+ if(link.keiyo){
+  const next=to==='keiyoGate'?'brickWay':to;
+  return {scene:next,point:{x:link.x+stationOffsets[from][0]-stationOffsets[next][0],z:link.z}}
+ }
+ if(link.oazo)return {scene:to,point:{x:link.x,z:link.z}};
+ if(link.transfer){
+  const dest=to==='keiyoGate'?'brickWay':to;
+  const door=entrances[dest]?.level?.links.find(p=>p.transfer);
+  return door?{scene:dest,point:{x:door.x,z:door.z}}:null
+ }
+ if((from==='stationConcourse'&&to==='jrSouth')||(from==='jrSouth'&&to==='stationConcourse')){
+  const door=entrances[to].level.links.find(p=>p.to===from);
+  return door?{scene:to,point:{x:door.x,z:door.z}}:null
+ }
+ if(link.door)return placePoint(entrances[to]);
+ const returning=streetReturn(to);
+ if(returning)return {scene:'street',point:{x:returning.x,z:returning.z}};
+ const next=to==='maruB1'||to==='niju7'?'niju3':to;
+ return placePoint(entrances[next],link.arrive?coords(link.arrive):null)
+}
+function sceneLinks(id){
+ if(id==='street')return [...streetLinks,...allDoors.map(p=>({x:p.x,z:p.z,yaw:p.yaw,width:4,to:p.id,door:true,manual:true,label:(p.id==='maru'?'丸ビル 1F':p.label)+' に入る'}))];
+ const place=entrances[id];
+ if(!place)return [];
+ if(place.level)return place.level.links;
+ if(place.metro&&!place.platform)return b1Links;
+ return [{x:place.x,z:place.z,yaw:place.yaw+PI,width:4,to:'street',out:true,manual:true,label:'外に出る'}]
+}
+function guideEdges(id,entry){
+ return sceneLinks(id).map(link=>{
+  const r=link.out?{scene:'street',point:{x:link.x,z:link.z}}:resolveLink(link,id);
+  return r&&{to:r.scene,point:r.point,link,cost:hypot(link.x-entry.x,link.z-entry.z)+2}
+ }).filter(Boolean)
+}
+// A destination from a search hash, without moving: the scene and point that
+// viewFromLink would arrive at.
+function guideTarget(hash){
+ const id=hash.replace(/^[bs]:/,''),[base,part]=id.split('-');
+ if(Object.hasOwn(routeViews,id)){const [dest,x,z]=routeViews[id];return placePoint(entrances[dest],{x,z})}
+ if(Object.hasOwn(maruViews,id)){const [,x,z]=maruViews[id];return {scene:'maru',point:{x,z}}}
+ if(Object.hasOwn(levels,id)&&!['maru','kitte'].includes(id))return placePoint(entrances[id]);
+ if(Object.hasOwn(undergroundViews,id)){const [,x,z]=undergroundViews[id];return {scene:id==='nijuPlatform'?'nijuPlatform':'niju3',point:{x,z}}}
+ if(part==='lobby'&&Object.hasOwn(entrances,base))return placePoint(entrances[base]);
+ if(Object.hasOwn(views,id)){const {x,z}=views[id];return {scene:'street',point:{x,z}}}
+ return null
+}
+// /?guide=keiyoB4#southDome starts the walk already guided, for shared links.
+async function guideFromQuery(){
+ const hash=new URL(location.href).searchParams.get('guide');
+ if(!hash||!/^[\w:-]{1,40}$/.test(hash))return;
+ const {entries}=await finderIndex();
+ const e=entries.find(x=>x.hash===hash)||entries.find(x=>x.hash.replace(/^[bs]:/,'')===hash);
+ if(e)startGuide(e.hash,e.label,e.en)
+}
+async function startGuide(hash,label='',en=''){
+ const dest=guideTarget(hash);
+ if(!dest){cue('この行き先には案内できません · No guidance for this place',3);return false}
+ const plan=sceneRoute(guideEdges,{scene:sceneId(),point:{x:actor.x,z:actor.z}},dest);
+ if(!plan){cue('ここからの経路が見つかりません · No route from here',3);return false}
+ endGuide();
+ guide={hash,label,en,dest,plan,leg:null,nextCheck:0,arrived:0};
+ $('guide').hidden=false;$('guideTo').textContent=label;
+ tagsFor??=(await import('./ui/glossary.js').catch(()=>null))?.tagsFor;
+ if(guide)planLeg();
+ return true
+}
+function endGuide(){
+ clearRibbon();guide=null;$('guide').hidden=true
+}
+function clearRibbon(){
+ if(guideRibbon)disposeRibbon(guideRibbon);
+ guideRibbon=null
+}
+// isBlocked restricted to the search box: only the fixtures inside it are
+// tested, which is most of the cost in the larger halls.
+function legOracle(from,to,margin){
+ const x0=min(from.x,to.x)-margin-1,x1=max(from.x,to.x)+margin+1,z0=min(from.z,to.z)-margin-1,z1=max(from.z,to.z)+margin+1;
+ if(!room)return streetBlocked;
+ const blocks=roomBlocks.filter(b=>b.x+b.w>=x0&&b.x-b.w<=x1&&b.z+b.d>=z0&&b.z-b.d<=z1);
+ const level=room.level,metro=room.metro,platform=room.platform;
+ return (x,z,r)=>(level?!level.contains(x,z,r):roomLimit(metro,x,z,r,platform))||hitsBlock(blocks,x,z,r)
+}
+function planLeg(){
+ if(!guide||streetLoading)return;
+ const id=sceneId();
+ let step=guide.plan.find(s=>s.scene===id);
+ if(!step){
+  const plan=sceneRoute(guideEdges,{scene:id,point:{x:actor.x,z:actor.z}},guide.dest);
+  if(!plan){clearRibbon();guide.leg={scene:id,lost:true,points:[]};guideCard();return}
+  guide.plan=plan;step=plan[0]
+ }
+ const final=!step.link,goal=final?guide.dest.point:approach(step.link);
+ const path=gridPath(legOracle({x:actor.x,z:actor.z},goal,room?16:36),{x:actor.x,z:actor.z},goal,{margin:room?16:36,limit:room?700000:1000000});
+ clearRibbon();
+ const points=path?[...path.points]:[{x:actor.x,z:actor.z},goal];
+ if(!final)points.push(beyond(step.link));
+ guide.leg={scene:id,link:step.link,final,points,lost:!path};
+ if(path){guideRibbon=makeRibbon(points,footY);scene.add(guideRibbon)}
+ guideCard()
+}
+function guideCard(){
+ const leg=guide?.leg;if(!leg)return;
+ const near=leg.points.length>1?nearestOnPath(leg.points,actor):{distance:0,ahead:0};
+ let next,en='',hint='';
+ if(leg.lost){next='経路を計算できませんでした';en='No path here · walk on and the guide re-plans'}
+ else if(leg.final){next='目的地　'+guide.label;en=guide.en||''}
+ else{
+  next='次　'+(leg.link.label||'');en=tagsFor?tagsFor(leg.link.label||'').join(' · '):'';
+  const toLink=hypot(leg.link.x-actor.x,leg.link.z-actor.z);
+  if(leg.link.manual&&toLink<2.6)hint=leg.link.door?'ボタンか F で入る · Press F or the button':'ボタンか F で改札を通る · Press F or the button at the gate'
+ }
+ const rest=leg.final&&near.ahead<1.6?'到着 · Arrived':Math.round(near.ahead)+' m';
+ if($('guideNext').textContent!==next)$('guideNext').textContent=next;
+ if($('guideEn').textContent!==en)$('guideEn').textContent=en;
+ const dist=hint||rest;
+ if($('guideDist').textContent!==dist)$('guideDist').textContent=dist
+}
+function guideFrame(dt){
+ if(!guide)return;
+ const leg=guide.leg;
+ if(!leg||leg.scene!==sceneId()){planLeg();return}
+ guide.nextCheck-=dt;
+ if(guide.nextCheck>0)return;
+ guide.nextCheck=.4;
+ const near=leg.points.length>1?nearestOnPath(leg.points,actor):null;
+ if(leg.lost||near&&near.distance>2.6){planLeg();return}
+ if(leg.final&&near&&near.ahead<1.6){
+  guide.arrived+=.4;
+  if(guide.arrived>3.2){endGuide();cue('到着しました · You have arrived',3);return}
+ }
+ guideCard()
+}
+
 // Destination search: a glass panel under the tools. The index is built from
 // the same menu entries and catalogue the walk menu shows, loaded on first use
 // so the start-up cost stays where it was. Choosing a hit moves exactly like
@@ -784,21 +939,27 @@ function renderHits(){
   const p=document.createElement('p');p.textContent='該当する行き先がありません · No destination matches';box.append(p);return
  }
  hits.forEach((e,i)=>{
-  const b=document.createElement('button');b.setAttribute('role','option');b.id='hit-'+i;
-  b.setAttribute('aria-selected',String(i===finderActive));
+  const row=document.createElement('div');row.setAttribute('role','option');row.id='hit-'+i;
+  row.setAttribute('aria-selected',String(i===finderActive));
+  const b=document.createElement('button');b.className='go';
   const small=document.createElement('small'),tag=document.createElement('i');
   tag.textContent=finder.sections[e.section][1];
   small.append(tag,e.en);
   b.append(document.createTextNode(e.label),small);
   b.onmousedown=ev=>ev.preventDefault();
   b.onclick=()=>chooseHit(e);
-  b.onpointerenter=()=>setHit(i);
-  box.append(b)
+  const g=document.createElement('button');g.className='guide';g.textContent='案内';g.title='ここから歩いて案内 · Guide me there';
+  g.setAttribute('aria-label',e.label+' へ案内');
+  g.onmousedown=ev=>ev.preventDefault();
+  g.onclick=()=>guideHit(e);
+  row.append(b,g);
+  row.onpointerenter=()=>setHit(i);
+  box.append(row)
  });
  box.firstChild?.scrollIntoView({block:'nearest'})
 }
 function setHit(i){
- const options=$('hits').querySelectorAll('button');
+ const options=$('hits').querySelectorAll('[role=option]');
  if(!options.length)return;
  finderActive=(i+options.length)%options.length;
  options.forEach((b,k)=>b.setAttribute('aria-selected',String(k===finderActive)));
@@ -811,6 +972,10 @@ function chooseHit(e){
  setLink(id);viewFromLink();
  cue(e.label+(e.en?'　'+e.en:''),3.2)
 }
+async function guideHit(e){
+ closeFinder();
+ if(await startGuide(e.hash,e.label,e.en))cue('案内を開始　'+e.label,2.6)
+}
 function finderControls(){
  const input=$('finderInput');
  input.oninput=renderHits;
@@ -819,8 +984,8 @@ function finderControls(){
   else if(e.code==='ArrowUp'){e.preventDefault();setHit(finderActive-1)}
   else if(e.code==='Enter'){
    e.preventDefault();
-   const b=$('hits').querySelectorAll('button')[finderActive];
-   if(b)b.click()
+   const row=$('hits').querySelectorAll('[role=option]')[finderActive];
+   row?.querySelector(e.shiftKey?'.guide':'.go')?.click()
   }
   else if(e.code==='Escape'){e.preventDefault();closeFinder()}
   e.stopPropagation()
@@ -909,6 +1074,7 @@ function controls(){
  $('menu').onclick=$('area').onclick=showMenu;
  $('search').onclick=()=>$('finder').hidden?openFinder():closeFinder();
  finderControls();
+ $('guideClose').onclick=endGuide;
  $('sound').onclick=()=>setSound(muted);
  $('camera').onclick=changeView;
  $('doorAction').onclick=()=>portal();
@@ -1280,7 +1446,7 @@ function frame(t){
  if(!room)life.update(dt,clock,actor);
  else if(room?.id==='jrSouth'&&!(renderer instanceof CPU))scene.userData.moveWalks?.(clock);
  else if((stationLayer||oazoLayer)&&!(renderer instanceof CPU))(stationLayer||oazoLayer).animate(clock);
- updateCamera(dt);updateUI();drawWalk()
+ updateCamera(dt);guideFrame(dt);updateUI();drawWalk()
 }
 function loadError(e){
  console.error(e);

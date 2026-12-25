@@ -32,6 +32,7 @@
 <button aria-label="視点を切り替える" title="視点切替 (C)" id="camera"><svg><use href="#cam"/></svg></button>
 <button aria-label="地図と設定" title="地図と設定 (Esc)" id="menu"><svg><use href="#dots"/></svg></button>
 </div>
+<div id="guide" role="status" aria-live="polite" hidden><div><b id="guideNext"></b><small id="guideEn"></small><span id="guideDist"></span></div><span id="guideTo" hidden></span><button id="guideClose" aria-label="案内を終了" title="案内を終了"><svg><use href="#close"/></svg></button></div>
 <div id="finder" role="search" hidden>
 <input id="finderInput" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="行き先を検索 · Search a destination" aria-label="行き先を検索" aria-controls="hits">
 <div id="hits" role="listbox" aria-label="検索結果"></div>
