@@ -245,6 +245,27 @@ export function hotel(scene,block,kind,x,z,face=0){
     for(let i=0;i<=16;i++)box(0,base+3.75*i,zc+t*6.65,42.93,.45,12.99,cream);
     for(let j=0;j<6;j++)box(t*21.25,50,-18.6+j*4.13,.51,60,.44,0xbab4a7)
    }
+   // The entrance faces west. Return the balconies around the south
+   // corner and follow the long reverse curve above the moat. Each bay
+   // has its own recessed room glass, outside rail and projecting slab.
+   const sweep=[[18,7.34],[20.9,7.34],[22.5,6.84],[23.55,5.61],
+    [23.91,3.83],[23.8,1.45],[23.15,-1.75],[22.54,-4.95],
+    [22.38,-8.15],[22.77,-11.35],[23.49,-14.55],[23.85,-17.75],
+    [23.64,-19.35],[22.52,-20.53],[21,-20.92],[18.2,-20.92]];
+   for(let j=1;j<sweep.length;j++){
+    const [x,z]=sweep[j-1],[u,v]=sweep[j],a=Math.atan2(z-v,u-x);
+    const w=Math.hypot(x-u,z-v),X=(x+u)/2,Z=(z+v)/2;
+    panel(X,50,Z,w+.022,60,a,0xb4c5d8,glass,1/3,8);
+    if(j>4&&j<=12)box(x,50,z,.3,60,.34,0xe0dfda,a);
+    for(let k=0;k<=16;k++){
+     const y=base+k*3.75;
+     box(X+.43*sin(a),y,Z+.43*cos(a),w+.65,.49,2.06,0xecebe2,a);
+     if(k<16){
+      panel(X+1.33*sin(a),y+.66,Z+1.33*cos(a),w+.58,.92,a,0x4c6474);
+      panel(X+1.35*sin(a),y+1.15,Z+1.35*cos(a),w+.58,.085,a,0xe5e4d9)
+     }
+    }
+   }
    box(0,80.61,-6.5,43.13,1.08,26.8,cream);box(0,81.65,-7,38,1.02,24,slate);
    box(-6.9,83.65,-6.5,22,3.1,23,0xc3c4bc);
    for(let i=0;i<6;i++)box(-6.9,82.4+i*.47,-6.5,22.4,.137,23.25,0xe3e3dd);

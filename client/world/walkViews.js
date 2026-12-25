@@ -286,7 +286,11 @@ add('taiseiAtrium','大成大手町ビル 北側アトリウム',26,-503,2.55,0.
 add('centerAnnex','丸の内センタービル 永代通り',-1,-399.3,2.35,0.42);
 add('centerWest','丸の内センタービル 大手町駅側',-0.53,-319,2.08,0.33);
 add('centerSouth','丸の内センタービル オアゾ側',21,-241,0.97,0.26);
-add('gardenTower','日本生命丸の内ガーデンタワー 和田倉濠側',-246,-209,-0.46,0.47);
+add('gardenTower','日本生命丸の内ガーデンタワー 和田倉濠側',-232,-163,-.99,.26);
+add('wadakuraPolice','和田倉門外交番と和田倉濠',-219,-188,-1.15,.128);
+add('wadakuraWater','和田倉濠 パレスホテル東京側',-246.2,-169.1,-.92,.05);
+add('palacePath','パレスホテル東京とガーデンタワーの間',-316.5,-287,3.13,-.005);
+add('gardenSales','日本生命丸の内ガーデンタワー 玄関',-239,-273.2,-1.54,.37);
 add('gardenCorner','日本生命丸の内ガーデンタワー 日比谷通り側',-204.1,-236.8,-1.038,0.378);
 add('gardenLobby','日本生命丸の内ガーデンタワー ピロティ',-235.3,-263.2,-0.732,0.238);
 add('parkNorthTower','丸の内パークビル 北面・車寄せ側',-68,249,3.1,0.236);
@@ -343,6 +347,7 @@ export const viewOrder=[
  'stationM9','stationM10','stationM8','stationM11','shinCross','kitteCross','maruCross',
  'parkNortheast','parkBrickGarden','maru2SE','maru2Parking','taiseiClock','taiseiSouth','taiseiAtrium','centerAnnex','centerSouth','mutbNE','mutbNorth','gardenTower','gardenLobby',
  'eitai','eitaiGuide','eitaiWalk','oteSignal','oteCenter','oteC10','otemonSouth','otemonEast','oteMoat','oteGate','smbcMain',
+ 'wadakuraPolice','wadakuraWater','palacePath','gardenSales',
  'smbcEast','smbcNorth','marutera','wadakuraKoji','mizuho','mizuhoSign','ginkoKaikan','ginkoSign','mutb','mutbCafe','mutbCourt',
  'shinFromClub','shinGarage','shinCorner','shinAvenue','skyOverhead','renren','byebye','kitteKabanNear','shinTokyoLobb','shinTokyoPilot','shinTokyoPapas','shinTokyoCafe',
  'yurakuRail','kotsuSquare','tib','yurakuchoEast','kotsuGarage','yurakuchoOverpass','otemonFoot','sankeiNorth','stationCloser','maruFacing','maruRoad','forestRoad',

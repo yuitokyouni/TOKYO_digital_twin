@@ -5,6 +5,7 @@
 // The near edge follows the PLATEAU pavement, leaving the Otemon crossing
 // open. Far-bank returns, tree cover and gate dimensions are estimates.
 import {facadeTools,surface} from './marunouchi.js';
+import {wadakuraMoat} from './wadakuraMoat.js';
 import {leaves} from './museumGarden.js';
 const {sin,cos,hypot,ceil,abs,min}=Math;
 const ote=[
@@ -232,5 +233,6 @@ export function palaceGrove(scene,block){
  box(-476.2,5.29,gz,1.22,.73,9.73,wood);
  tiled(-476.2,5.89,gz,4,11.8,1.85);
  for(let k=0;k<5;k++)tree(-505-R()*8,-394+k*5,2,11+R()*6,false);
+ wadakuraMoat(kit,surface,stone,water,tree,spray,rail);
  finish()
 }

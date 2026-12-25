@@ -1,3 +1,5 @@
+import {d6,d6Walk,d6Cuts,d6Wall} from '../sim/rail.js';
+import {drawD6} from './gardenPassage.js';
 import {canvasTexture} from '../render/texture.js';
 // Station concourse and selected paid transfers. Floor, wall, movement and plan share one XY registration.
 // Station furniture and finishes are original, approximate geometry.
@@ -107,9 +109,12 @@ function build(scene,block){
   for(const [start,d,marks] of [[x,dx,[-207,-205,-202,-197,-192,-184,-181,-143,-135,-128,-122,-103,-90,-65,-16,-7,8.7,13.6,25.4,30.4]],[z,dz,[-530,-527,-518,...forestOpenings.flat(),-408.5,-403,-362,-349,-180,-168]]]){
    for(const m of marks){const f=(m-start)/d;if(f>0&&f<1)cuts.push(f)}
   }
+  const portal=d6Wall(x,z,u,v);
+  if(portal)for(const edge of d6Cuts)cuts.push((edge-z)/dz);
   cuts.sort((a,b)=>a-b);
   for(let j=1;j<cuts.length;j++){
    const a=x+dx*cuts[j-1],b=z+dz*cuts[j-1],c=x+dx*cuts[j],d=z+dz*cuts[j];
+   if(portal&&abs((b+d)/2-d6.z)<d6.half)continue;
    const p=Y(a,b),h=Y(c,d),w=hypot(a-c,b-d);
    if(w<.001||a===-4&&c===-4&&forestOpenings.some(([lo,hi])=>(b+d)/2>lo&&(b+d)/2<hi))continue;
    const passage=b< -181&&b> -345&&a>120;
@@ -190,7 +195,7 @@ function build(scene,block){
   stripe(a,b,u,v,.39,height-.035,0x737472);
   stripe(a+.07*dx,b+.07*dz,u-.07*dx,v-.07*dz,.302,height-.048,0xfffef4)
  };
- const styled=(x,z)=>(x>=-27&&x<=6&&z< -410&&z> -501)||(x< -182.3&&z< -561)||(x< -220&&z<=-381)||(x< -206&&z< -381&&z>-410)||(x>=-121&&x<=-105&&z< -382.5&&z> -393);
+ const styled=(x,z)=>(x< -217&&abs(z-d6.z)<d6.half+1.3)||(x>=-27&&x<=6&&z< -410&&z> -501)||(x< -182.3&&z< -561)||(x< -220&&z<=-381)||(x< -206&&z< -381&&z>-410)||(x>=-121&&x<=-105&&z< -382.5&&z> -393);
  for(const points of railPaths)for(let j=1;j<points.length;j++){
   const [x,z]=points[j-1],[u,v]=points[j],l=hypot(x-u,z-v),dx=(u-x)/l,dz=(v-z)/l;
   const n=ceil(l/.44);
@@ -198,6 +203,7 @@ function build(scene,block){
    const a=x+(u-x)*k/n,b=z+(v-z)*k/n;
    if(!onFlight(a,b))stripe(a,b,a+dx*l/n,b+dz*l/n,.305,.024,0xfff9eb,yellow,l/n/.32)
   }
+  if(points===d6Walk)continue; // Own recessed lights, clear of the I09 strip lights.
   for(let k=1.65;k<l;k+=4.6){
    const X=x+dx*k,Z=z+dz*k;
    if(onFlight(X,Z)||styled(X,Z))continue;
@@ -359,6 +365,7 @@ function build(scene,block){
    panel(a+dx*.06*sign,y,b+dz*.06*sign,1.99,1.47,rot,W,chart)
   }
  }
+ drawD6(q,surface,flat,floor,roof,Y(d6.end,d6.z),height);
  drawForest({tools,ink:surface,flat,steel,floor,roof,h:Y(0,-475)});
  const west={tools,ink:surface,flat,steel,h:-4.028};
  drawKokyo({...west,originX:-182.35,originZ:-572.55,yaw:-H});

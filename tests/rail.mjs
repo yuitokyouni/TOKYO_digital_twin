@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {railPaths,railViews,railContains,railFloor,railGates,oteShops,railName,paidWalk,kokyoWalk,hanzomonWalk,westEntry,forestWalk,forestCross} from '../client/sim/rail.js';
+import {d6,d6Walk,railPaths,railViews,railContains,railFloor,railGates,oteShops,railName,paidWalk,kokyoWalk,hanzomonWalk,westEntry,forestWalk,forestCross} from '../client/sim/rail.js';
 import {railVertices,railFaces} from '../client/data/rail.js';
 import {grid} from '../client/sim/undergroundAtlas.js';
 let n=0,errors=[];
@@ -76,6 +76,24 @@ const [ax,az]=oteShops.cafe,[fx,fz]=oteShops.minit;
 assert(fz<az&&fx>ax,'F on left, recessed from A');
 assert.match(railName(...railViews.oteMinit.slice(1,3)),/ミスターミニット/);
 assert.match(railName(...railViews.oteDoutor.slice(1,3)),/ドトール/);
+assert(railPaths.includes(d6Walk));
+assert.match(railName(...railViews.oteD6Landing.slice(1,3)),/D6/);
+for(const direction of [1,-1]){
+ const [[a,z],[b]]=d6Walk;
+ for(let j=0;j<=300;j++){
+  const x=direction>0?a+(b-a)*j/300:b+(a-b)*j/300;
+  assert(!blocked(x,z),'D6 '+x);
+ }
+}
+assert(blocked(d6.end-.03,d6.z));
+assert(blocked(-219.3,d6.z+1.8));
+assert(blocked(-220,d6.z-d6.half-.1));
+for(const [x,z] of [railViews.oteD6.slice(1,3),[-214,d6.z-1],[-214,d6.z+1]]){
+ const eye=new T.Vector3(x,railFloor(x,z)+1.65,z);
+ const target=new T.Vector3(-219.18,railFloor(x,z)+1.64,d6.z+1.913);
+ const hit=new T.Raycaster(eye,target.sub(eye).normalize(),.05,8).intersectObject(scene,true)[0];
+ assert.equal(hit?.object.material.map?.name,'garden-salesforce','D6 sightline');
+}
 let sightLines=0;
 for(const [name,front,centre,height,view] of [
  ['ote-coffee-sign',ax-.109,az+.397,2.956,'oteDoutor'],

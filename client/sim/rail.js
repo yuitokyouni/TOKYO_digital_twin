@@ -35,16 +35,28 @@ export const forestFloors=[[west,east,north,island[2]],[west,island[0],island[2]
 export const forestOpenings=forestFloors.filter(r=>r[1]===east).map(r=>r.slice(2));
 export const forestEscalator=[-20,-9,-471,-467]; // B, preview of the ascent only
 const ring=([a,b,c,d])=>[[a,c],[b,c],[b,d],[a,d]];
+// D6 branches west from the public I09 passage, north of the Marunouchi
+// gate. Approximate position and width, not a measured tenant floor plan.
+// Stop at the foot of the ascent to the tower's B1.
+export const d6={z:-283,half:2.55,end:-228.6};
+export const d6Cuts=[d6.z-d6.half,d6.z+d6.half];
+export const d6Wall=(x,z,u,v)=>x< -217&&Math.abs(x-u)<.2&&Math.min(z,v)<d6Cuts[0]&&Math.max(z,v)>d6Cuts[1];
 export const railLoops=baseLoops.map(loop=>loop.flatMap(([x,z],i)=>{
  const [u,v]=loop[(i+1)%loop.length];
+ if(d6Wall(x,z,u,v)){
+  const [a,b]=z<v?d6Cuts:[...d6Cuts].reverse(),at=t=>x+(u-x)*(t-z)/(v-z);
+  return [[x,z],[at(a),a],[d6.end,a],[d6.end,b],[at(b),b]]
+ }
  if(x!==east||u!==east||Math.min(z,v)>north||Math.max(z,v)<south)return [[x,z]];
  const extension=[[east,north],[west,north],[west,south],[east,south]];
  return [[x,z],...(z<v?extension:extension.reverse())]
 }));
+railLoops.push(ring([-219.42,-219.17,d6.z+1.28,d6.z+d6.half]));
 railLoops.push(ring(island),ring(forestEscalator));
 const trunkAt=z=>[1.5*(-z-412)/88,z];
 export const forestWalk=[trunkAt(-428),[-24,-428],[-24,-464],[-24,-478],trunkAt(-478)];
 export const forestCross=[[-24,-464],trunkAt(-464)];
+export const d6Walk=[[-214.7143,d6.z],[d6.end+.85,d6.z]];
 export const railPaths=[
  [[105,-138.2],[118,-138.2],[128,-133],[131,-136]],
  [[118,-138.2],[123,-147],[132,-165],[136,-174],[141.7,-187],[143.4,-199],[158.5,-231],[163,-244],[171.9,-272],[178.8,-296],[187.4,-331],[190,-343],[193.6,-347],[196.7,-365],[196.7,-374]],
@@ -52,7 +64,7 @@ export const railPaths=[
  [[0,-389.1],[0,-404],[0,-412],[1.5,-500],[.15,-527],[-.65,-544],[-.65,-551],[2.5,-552],[2.5,-564],[-2.45,-568],[-2.45,-573],[-16,-573],[-52.3,-572.2],[-52.3,-580]],
  [[-213,-361],[-213,-387]],
  [[-213,-361],[-214.7,-339],[-215.45,-318],[-214.4,-269],[-213.9,-253],[-214.7,-232],[-214.7,-187],[-210,-178],[-209,-159],[-209,-123]],
- kokyoWalk,hanzomonWalk,paidWalk,westEntry,forestWalk,forestCross
+ kokyoWalk,hanzomonWalk,paidWalk,westEntry,forestWalk,forestCross,d6Walk
 ];
 const inside=(x,z)=>{
  let hit=false;
@@ -81,6 +93,7 @@ export function railContains(x,z,r=0){
  return !r||(inside(x-r,z-r)&&inside(x+r,z-r)&&inside(x-r,z+r)&&inside(x+r,z+r))
 }
 export function railName(x,z){
+ if(x< -218&&Math.abs(z-d6.z)<=d6.half)return '大手町駅 D6　日本生命丸の内ガーデンタワー連絡口（推定）';
  if(x> -215.7&&x< -206&&z> -359.1&&z<= -356.46)return '大手町駅 I09　ミスターミニット前';
  if(x> -216.3&&x< -205&&z> -356.46&&z< -346)return '大手町駅 I09　ドトール 都営大手町店前';
  if(x> -71.05&&x< -62.95&&z>=-382.2-.05*(x+67)&&z<=-377.4)return '大手町駅 T09　東西線 西改札内';
@@ -129,6 +142,7 @@ export const railViews={
  oteHibiyaDori:view(-229.9,-493.1,2.67),oteGlass:view(-228.7,-420,.02),
  oteChiyoda:view(-212.78,-379.76,0),oteChiyodaInside:view(-212.66,-401.04,PI+.012),
  oteWestEntry:view(-67.55,-378.85,-.04),oteTransfer:view(-209.33,-395.7,H,-.195),oteTozaiTip:view(-123.72,-387,H,-.145),
+ oteD6:view(-213.55,d6.z+.4,-H+.065,.012),oteD6Landing:view(-223.2,d6.z,-H,.02),
  oteMita:view(-211.7,-356.55,-H),
  oteDoutor:view(-214.19,-353.82,H,-.047),oteMinit:view(-211.32,-358.91,2.151,-.098),
  oteShops:view(-214.68,-356.94,1.915,-.06),oteMitaExit:view(-216.35,-356.5,1.90),
