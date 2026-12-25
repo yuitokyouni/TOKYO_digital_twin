@@ -31,6 +31,7 @@ import {oazoViews} from './world/oazoLayout.js';
 import {railViews,railName} from './sim/rail.js';
 const routeViews={...parkViews,...oazoViews,...railViews};
 import {restoreYasuda,yasudaPosition} from './world/yasudaLink.js';
+import {maruViews,oazoLabels,passageLabels,oteLabels} from './ui/menuEntries.js';
 import {keiyoRooms} from './world/keiyo.js';
 import {southRoom} from './world/southPassage.js';
 import {descents,routeName,clearWalkwayRail} from './world/keiyoTransfer.js';
@@ -119,14 +120,6 @@ function registeredPose(){
 }
 const nearbyDoor=()=>!room&&allDoors.find(p=>distance(actor,p)<(p.metro?3.65:p.id==='maru'?5.1:p.id==='kitte'?1.75:4.4));
 const outdoorsAt=()=>room?.metro?entrances[endId(actor.z)]:room;
-const maruViews={
- maruCube:['丸ビル 1F 吹き抜け',-8.2,-8.45,PI],
- maruBeams:['ビームス ハウスと階段',0,-4.5,1.98],
- maruSteps:['丸ビル B2への階段前',9,-3,PI],
- maruInner:['丸ビル 1F 館内通路',0,13,2.95],
- maruOffice:['オフィスエントランス',9,15.5,PI/2],
- maruEscalator:['丸ビル 1F 奥のエスカレーター',4,19,PI]
-};
 function maruSpot(id){
  enter(entrances.maru,coords(maruViews[id].slice(1)));
  camPitch=id==='maruSteps'? .28:id==='maruCube'?-.31:id==='maruBeams'?-.035:-.095;
@@ -635,6 +628,7 @@ function menuMap(plan){
  }
 }
 function showMenu(){
+ closeFinder();
  paused=true;resetControls();sound.pause(true);
  const dlg=$('overlay');if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
  $('place').textContent=locationName();
@@ -752,24 +746,93 @@ function viewFromLink(){
  else visit(Object.hasOwn(views,id)?views[id]:views.club);
  if(id==='map')showMenu()
 }
+// Destination search: a glass panel under the tools. The index is built from
+// the same menu entries and catalogue the walk menu shows, loaded on first use
+// so the start-up cost stays where it was. Choosing a hit moves exactly like
+// the matching menu button: through setLink and viewFromLink.
+let finder=null,finderActive=-1;
+async function finderIndex(){
+ if(finder)return finder;
+ const [{buildIndex,search,suggestions,sections,target},{places:sites},{occupants}]=await Promise.all([
+  import('./ui/search.js'),import('./catalogue/places.js'),import('./catalogue/occupants.js')]);
+ const railNames=Object.fromEntries(Object.entries(railViews).filter(([id])=>!oteLabels[id]).map(([id,[,x,z]])=>[id,railName(x,z)]));
+ const interiors=Object.fromEntries([...document.querySelectorAll('#interiors button')].map(b=>[b.id,b.textContent]));
+ const entries=buildIndex({views,viewOrder,undergroundViews,levels,maruViews,oazoLabels,passageLabels,oteLabels,railNames,interiors,places:sites,occupants});
+ return finder={entries,search,suggestions,sections,target}
+}
+async function openFinder(){
+ const panel=$('finder');
+ if(!panel.hidden){$('finderInput').focus();return}
+ panel.hidden=false;$('search').setAttribute('aria-expanded','true');
+ $('finderInput').focus();
+ await finderIndex();
+ renderHits()
+}
+function closeFinder(){
+ const panel=$('finder');
+ if(panel.hidden)return;
+ panel.hidden=true;$('search').setAttribute('aria-expanded','false');
+ $('finderInput').blur();resetControls()
+}
+function renderHits(){
+ if(!finder)return;
+ const q=$('finderInput').value,box=$('hits');
+ const hits=q.trim()?finder.search(finder.entries,q,8):finder.suggestions(finder.entries,8);
+ box.replaceChildren();
+ finderActive=hits.length?0:-1;
+ if(!hits.length){
+  const p=document.createElement('p');p.textContent='該当する行き先がありません · No destination matches';box.append(p);return
+ }
+ hits.forEach((e,i)=>{
+  const b=document.createElement('button');b.setAttribute('role','option');b.id='hit-'+i;
+  b.setAttribute('aria-selected',String(i===finderActive));
+  const small=document.createElement('small'),tag=document.createElement('i');
+  tag.textContent=finder.sections[e.section][1];
+  small.append(tag,e.en);
+  b.append(document.createTextNode(e.label),small);
+  b.onmousedown=ev=>ev.preventDefault();
+  b.onclick=()=>chooseHit(e);
+  b.onpointerenter=()=>setHit(i);
+  box.append(b)
+ });
+ box.firstChild?.scrollIntoView({block:'nearest'})
+}
+function setHit(i){
+ const options=$('hits').querySelectorAll('button');
+ if(!options.length)return;
+ finderActive=(i+options.length)%options.length;
+ options.forEach((b,k)=>b.setAttribute('aria-selected',String(k===finderActive)));
+ options[finderActive].scrollIntoView({block:'nearest'});
+ $('finderInput').setAttribute('aria-activedescendant','hit-'+finderActive)
+}
+function chooseHit(e){
+ closeFinder();
+ const id=finder.target(e.hash);
+ setLink(id);viewFromLink();
+ cue(e.label+(e.en?'　'+e.en:''),3.2)
+}
+function finderControls(){
+ const input=$('finderInput');
+ input.oninput=renderHits;
+ input.onkeydown=e=>{
+  if(e.code==='ArrowDown'){e.preventDefault();setHit(finderActive+1)}
+  else if(e.code==='ArrowUp'){e.preventDefault();setHit(finderActive-1)}
+  else if(e.code==='Enter'){
+   e.preventDefault();
+   const b=$('hits').querySelectorAll('button')[finderActive];
+   if(b)b.click()
+  }
+  else if(e.code==='Escape'){e.preventDefault();closeFinder()}
+  e.stopPropagation()
+ };
+ input.onkeyup=e=>e.stopPropagation();
+}
 function controls(){
- for(const [id,label] of Object.entries({
-  oazoDoor:'東京駅側の正面',oazoHall:'1F　アトリウム',maruzenGate:'丸善　正面入口',maruzenMain:'1F　メイン通路',
-  maruzenBooks:'1F　書棚の間',maruzenEhons:'2F　EHONS',maruzenLounge:'3F　窓辺のラウンジ',maruzenGallery:'4F　ギャラリー',
-  oazoBridge:'3F　空中通路',oazoSquare:'〇〇広場',oazoLink:'B1　地下入口',oazoNorth:'東京駅から地下へ'
- })){
+ for(const [id,label] of Object.entries(oazoLabels)){
   const b=document.createElement('button');b.id='nav-'+id;b.textContent=label;
   b.onclick=()=>{setLink(id);viewFromLink()};$('oazoRoute').append(b)
  }
- for(const [id,label] of Object.entries({
-  keiyoTurn:'京葉線の上り口から店舗前へ',keiyoTransfer:'京葉線からの連絡通路',keiyoGlass:'ステンドグラス横の下り',keiyoWc:'京葉地下八重洲口 トイレ前',keiyoStreetUp:'グランスタ東京 京葉ストリートエリアへの上り',
-  keiyoFront:'京葉地下丸の内口 正面',keiyoLeft:'改札外　3番方面',keiyoRight:'改札外　八重洲口方面',keiyoYaesu:'京葉地下八重洲口',keiyoMezz:'B3　1・2番線の階段脇',keiyoUp:'B3　改札階への上り',keiyoForum:'国際フォーラム前',keiyoArch:'丸の内方面の自由通路',keiyoIsland:'B4　1・2番線',keiyoOut:'改札を出て歩く',parkTurn:'12番 パークビル入口',
-  parkB1:'パークビル B1',parkSuage:'Suage　丸柱の角',parkCoffee:'スターバックス前',parkPillar:'光の帯の円柱',parkBench:'曲線ベンチの前',parkGallery:'斜めの店先',parkUp:'一号館広場への上り',parkUpper:'1F 踊り場',parkLawson:'ローソン前',parkOsio:'o/sio',parkShimizu:'豚専門 清水',parkFish:'魚料理 渋谷 吉成本店',
-  parkDining:'ブリックスクエア 店舗通路',parkAkira:'焼鶏 あきら',parkTen:'焼肉 天 がむしゃら',parkSugimoto:'らぁ麺 すぎ本',
-  yasudaFood:'丸の内 FOOD HALL',yasudaCrisp:'CRISP SALAD WORKS',yasudaMarugame:'相馬庵・丸亀製麺',
-  parkDown:'明治安田への下り',yasudaB2:'B2 左折・仲通り地下連絡口',yasudaDoor:'明治安田生命ビル B2',
-  parkFork:'二重橋ビルへの下り',babasaki:'馬場先通りの分岐',shinTokyo:'新東京ビル B1',nijuLink:'仲通りの階段',nijuSquare:'丸の内二重橋ビル B1',nijuLift:'二重橋ビル EV前',nijuB5:'B5への下り',artRoad:'大名小路の分岐',artReturn:'京葉線への突き当たり',artWest:'右折して新東京ビル方面',parkSplit:'パークビルと新東京ビルの分岐',tokiaLink:'東京ビル 11番方面'
- })){
+ for(const [id,label] of Object.entries(passageLabels)){
   const button=document.createElement('button');button.id=id;button.textContent=label;
   button.onclick=()=>{setLink(id);viewFromLink()};
   $(/^(park|yasuda)/.test(id)?'diningRoute':'parkRoute').append(button)
@@ -779,50 +842,9 @@ function controls(){
   button.onclick=()=>{maruSpot(id);setLink(id)};
   $('rail').append(button)
  }
- const viewLabels={
-  oteM18Platform:'丸ノ内線 1番線から東西線へ',oteM18Brick:'丸ノ内線 階段上の曲がり角',
-  oteM18Ads:'丸ノ内線 改札内の広告柱',oteM18Exit:'大手町二丁目方面改札から出る',
-  oteLanding:'OOTEMORI入口　柱を回り込む踊り場',oteTozaiHall:'吹き抜けから東西線へ',
-  oteAtmTurn:'みずほ銀行前から右の下り口へ',oteSouthDown:'東西線方面の下り階段',
-  oteWestGlass:'東西線 西改札内の通路',oteWestLift:'東西線 ホーム行きエレベーター前',
-  oteWestDown:'東西線 3・4番線への階段',oteWestPlatform:'東西線 3・4番線 西改札側',
-  oteMarunouchi:'丸ノ内線・半蔵門線　大手町二丁目方面改札',
-  oteNicho:'大手町二丁目方面改札　中央の案内柱',
-  oteStarbucks:'大手町二丁目方面改札前　スターバックス',
-  oteCoffeeFront:'スターバックス 大手町ビル店と階段',
-  oteBuilding:'大手町ビル　地下2階通路',
-  oteKokyo:'半蔵門線 皇居方面改札から三田線へ',
-  oteLawson:'皇居方面改札　ナチュラルローソン前',
-  oteC2bSign:'半蔵門線　C2b 案内柱の手前',
-  oteC2b:'C2b 分岐から千代田線・三田線へ',
-  oteHibiyaDori:'千代田線 日比谷通り方面改札前',
-  oteGlass:'千代田線 ガラス沿いの通路',
-  oteChiyoda:'千代田線 大手門方面改札の外から',
-  oteChiyodaInside:'千代田線 大手門方面改札の内側',
-  oteTransfer:'改札内のりかえ　千代田線から東西線へ',
-  oteTozaiTip:'東西線 ホーム西端の階段',
-  oteNorthFlight:'丸ノ内線方面　階段とエスカレーター',oteThreshold:'大手町ビルから丸ノ内線改札へ',
-  oteBoulevard:'東西線から丸ノ内線へ　吹き抜けの手前',
-  oteEntryStairs:'東西線から OOTEMORI への階段',oteMizuho:'みずほ銀行 ATM　東西線側',
-  oteCosta:'COSTA COFFEE',oteBivaco:'bivaco mio mio',oteTameals:'tameals 大手町',
-  oteArt:'連絡通路から東西線方面を見る',oteVision:'森のプラザ　タワービジョン',
-  oteDining:'OOTEMORI B2　店舗通路',oteGarden:'大手町タワー B1　森を望むベンチ',
-  oteBStairs:'OOTEMORI B2　大手町タワーB1へ上がる',
-  oteToNiju:'三田線 大手町駅から二重橋前駅へ',
-  oteD6:'大手町駅 I09　D6 方面の分岐',
-  oteD6Side:'D6　駅の通路から入口を見る',
-  oteD6Passage:'D6　ガーデンタワーへのスロープ',
-  oteD6Landing:'D6　ガーデンタワーの上り口',
-  oteD6Lift:'D6　地上行きエレベーター前',
-  oteD6Return:'D6　三田線へ戻る',
-  oteMitaD1:'大手町駅 I09　行幸通り方面改札',
-  oteMita:'大手町駅 I09　三田線 大手町方面改札',
-  oteMitaExit:'大手町方面改札からドトールを見る',
-  oteShops:'大手町駅　ミスターミニットとドトール'
- };
  for(const [id,[,x,z]] of Object.entries(railViews)){
   const button=document.createElement('button');button.id=id;
-  button.textContent=viewLabels[id]||railName(x,z);
+  button.textContent=oteLabels[id]||railName(x,z);
   button.onclick=()=>{setLink(id);viewFromLink()};$('oteRoute').append(button)
  }
  for(const [id,level] of Object.entries(levels)){
@@ -870,7 +892,10 @@ function controls(){
  };
  addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||paused)return;
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
   if(e.target.tagName==='BUTTON'&&['Space','Enter'].includes(e.code))return;
+  if(e.code==='Slash'&&!e.repeat){e.preventDefault();openFinder();return}
+  if(!$('finder').hidden&&e.code==='Escape'){e.preventDefault();closeFinder();return}
   if(['Escape','KeyP','Tab'].includes(e.code)){e.preventDefault();if(!e.repeat)showMenu();return}
   if(!e.repeat){
    if(e.code==='KeyF'||e.code==='Enter')portal();
@@ -882,6 +907,8 @@ function controls(){
  });
  addEventListener('keyup',e=>key.delete(e.code));
  $('menu').onclick=$('area').onclick=showMenu;
+ $('search').onclick=()=>$('finder').hidden?openFinder():closeFinder();
+ finderControls();
  $('sound').onclick=()=>setSound(muted);
  $('camera').onclick=changeView;
  $('doorAction').onclick=()=>portal();

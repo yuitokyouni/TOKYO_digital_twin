@@ -12,6 +12,7 @@
 
 東京駅周辺の歩行者向け3D街歩き。国土交通省 Project PLATEAU の千代田区2025年度版の建物・道路を利用する。外装、店舗、内装には推定を含む。現在地は仮想空間の座標で、実際のGPSやライブ交通は使用しない。WebGL 2 が使えない環境では Canvas 2D で描画する。
 
+- 右上の虫眼鏡か `/` キーで行き先を検索できる。駅・改札・地下通路・建物・店舗を日本語か英語で探し、Enter か候補のタップで移動する。候補の英語は訳文ではなく、名称に含まれる用語の対訳（client/ui/glossary.js）。
 - 地名かメニューから地図を開く。地図タップで近くの歩道に移り、同じ向きのリンクをコピーできる。ストリートビューは別画面で近くの撮影位置を開く。
 - 方向キーまたは WASD、Q・E か横ドラッグ、スマートフォンではスティックと横スワイプを使う。上下ドラッグか I・K で見上げ・見下ろし、H で水平に戻す。上下方向の反転・固定、視野と速度はメニューで選択。既定は 3.45 m/s、Shift を押す間は 6.4 m/s。C で目線と2種の追従視点を切り替える。F または画面の入口ボタンで4施設の1階に出入りできる。
 - #club は日本工業倶楽部会館、#otemachi は大手町ビル、#forum は東京国際フォーラム、#kaikan は東京會舘、#fire は丸の内消防署、#taxi は行幸通り。#meiji は明治安田ヴィレッジの北口で、#startup と #escalator はその右手、北側のX字エスカレーターは #escalatorside、通路を直進した位置が #passage。#atrium はガラス屋根の東西アトリウム、#express は仲通りから左手にある3F直通。B2の通り抜けは #yasudaDoor から。北口の1階から上階や地下への乗り継ぎは未実装。
@@ -78,6 +79,7 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory dist-vercel
 | client/sim/undergroundAtlas.js、client/ui/parkMap.js | 地下の位置・方位を街区に合わせ、案内図を描画 |
 | client/sim/realTraffic.js | 通過車両、歩行者、交差点 |
 | client/ui/realnav.js | 北を上にした地図とタップ選択 |
+| client/ui/search.js、glossary.js、menuEntries.js | 行き先検索の索引・日英の用語対訳・メニュー項目のラベル |
 | client/render/cpu.js | WebGL 2 非対応時の描画 |
 | scripts/build-vercel.mjs、scripts/vercel-progress.js | Vercel 版の生成とブラウザ内の保存・復元 |
 | client/data/progress.js、worker/index.js | ChatGPT Sites 版の保存・復元と利用者ごとの分離 |

@@ -15,6 +15,7 @@
 <symbol viewBox="0 0 24 24" id="mute"><path d="M3 9h4l6-5v16l-6-5H3Zm14 1 5 5m0-5-5 5"/></symbol>
 <symbol viewBox="0 0 24 24" id="fold"><path d="m2.5 5 6.4-2.2 6.2 2.4 6.4-2.1V19l-6.4 2.2-6.2-2.4L2.5 21ZM9 3v15.8m6-13.6V21"/></symbol>
 <symbol viewBox="0 0 24 24" id="cam"><path d="M3 6h5l2-3h4l2 3h5v14H3Z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol viewBox="0 0 24 24" id="lens"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
 <symbol viewBox="0 0 24 24" id="dots"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
 <symbol viewBox="0 0 24 24" id="close"><path d="m5 5 14 14M19 5 5 19"/></symbol>
 <symbol viewBox="0 0 24 24" id="outside"><path d="M14 4h6v6m0-6L10 14M10 5H4v15h15v-6"/></symbol>
@@ -26,9 +27,15 @@
 <div id="hud">
 <button id="area" title="地図と散歩の起点を開く (Tab)"><svg><use href="#fold"/></svg><span>丸の内一丁目</span></button>
 <div id="tools">
+<button aria-label="行き先を検索" aria-expanded="false" aria-controls="finder" title="行き先を検索 (/)" id="search"><svg><use href="#lens"/></svg></button>
 <button aria-label="環境音" aria-pressed="false" title="環境音 (M)" id="sound"><svg><use id="sndico" href="#mute"/></svg></button>
 <button aria-label="視点を切り替える" title="視点切替 (C)" id="camera"><svg><use href="#cam"/></svg></button>
 <button aria-label="地図と設定" title="地図と設定 (Esc)" id="menu"><svg><use href="#dots"/></svg></button>
+</div>
+<div id="finder" role="search" hidden>
+<input id="finderInput" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="行き先を検索 · Search a destination" aria-label="行き先を検索" aria-controls="hits">
+<div id="hits" role="listbox" aria-label="検索結果"></div>
+<p id="finderHint">駅名・建物名・店名を日本語か英語で。Enter で移動。</p>
 </div>
 <div id="notice" role="status"></div>
 <button id="doorAction" hidden>入る</button>
