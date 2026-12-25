@@ -399,6 +399,7 @@ function enter(place,position=null,elevation=null,continuous=false){
  }
  autoStairs=true;stairTilt=0;openingTilt=0;inspect=false;camYaw=human.yaw;mode=2;
  camPitch=place.id==='maru3' ? .45 : (place.metro||place.level&&place.id!=='maru') ? .02 : vertical?(place.id==='kitte'?-.26:-.12):-.052;
+ if(!position&&Number.isFinite(place.level?.start?.[3]))camPitch=-place.level.start[3];
  if(Number.isFinite(elevation))camPitch=-elevation;
  clearUI();updateCamera(0,true);updateUI()
  // Resizing the CPU canvas clears the previous view. Paint the first indoor view
@@ -613,7 +614,8 @@ let showingPlan=false,planZoom=0;
 function menuMap(plan){
  showingPlan=plan;
  const canvas=$('bigmap'),toggle=$('mapSwitch');
- toggle.hidden=!hasPlan(room);
+ // This isolated landing has a local plan only, with no street registration.
+ toggle.hidden=!hasPlan(room)||room?.id==='oteZC';
  toggle.textContent=plan?'地上の地図を見る':'館内・地下の案内図に戻る';
  $('mapHint').hidden=plan;
  canvas.classList.toggle('plan',plan);
@@ -638,6 +640,7 @@ function showMenu(){
  $('copyurl').hidden=$('feedback').hidden=true;
  const p=localAddress().place||view(),{lat,lon}=geographic(p.x,p.z);
  const floorInfo={
+  oteZC:'半蔵門線側から階段を上がり、通路の先で左へ。千代田線側の踊り場まで歩けます。ホームや改札にはまだ接続していません。',
   oteB1:'森のプラザ東側のエスカレーターでB2の大手町駅へ。階高と通路の寸法は推定です。',
   jrSouth:'南通路の赤い案内を八重洲側へ進み、八重洲南口の手前を右へ。動く歩道を3本通った先でB2に下り、右の階段からB3・B4へ。',
   oazoB1:'東京駅から地下を北へ。案内板手前の左にあるエスカレーターでアトリウムへ。',
@@ -776,6 +779,11 @@ function controls(){
   $('rail').append(button)
  }
  const viewLabels={
+  oteMarunouchi:'丸ノ内線・半蔵門線　大手町二丁目方面改札',
+  oteNicho:'大手町二丁目方面改札　中央の案内柱',
+  oteStarbucks:'大手町二丁目方面改札前　スターバックス',
+  oteCoffeeFront:'スターバックス 大手町ビル店と階段',
+  oteBuilding:'大手町ビル　地下2階通路',
   oteKokyo:'半蔵門線 皇居方面改札から三田線へ',
   oteLawson:'皇居方面改札　ナチュラルローソン前',
   oteC2bSign:'半蔵門線　C2b 案内柱の手前',
@@ -808,7 +816,7 @@ function controls(){
   if(oazoRooms[id]||id==='maru'||id==='brickWay'||id==='kitte')continue;
   const button=document.createElement('button');button.id=id;button.textContent=level.label;
   button.onclick=()=>{enter(entrances[id]);setLink(id)};
-  $('rail').append(button)
+  $(id==='oteZC'?'oteRoute':'rail').append(button)
  }
  for(const [id,name,initial,change] of [['pace','tokyo.pace',pace,n=>pace=n],['fov','tokyo.fov',wide,n=>wide=n]]){
   const select=$(id);select.value=String(initial);
@@ -1119,7 +1127,7 @@ function updateCamera(dt,snap=false){
   if(autoStairs&&easeView&&abs(camPitch)<.12)
    aim=down*(down>0?.45:.25)*clamp(Math.min(along+2.4,f.n*(f.step??.32)+2.4-along)/2.4,0,1)
  }
- if(mode===2&&(room?.id==='tokyoOte'||room?.id==='oteB1')){
+ if(mode===2&&(room?.id==='tokyoOte'||room?.id==='oteB1'||room?.id==='oteZC')){
   const {x,z}=actor;
   const drop=room.level.floor(x-sn*1.5,z+cs*1.5)-room.level.floor(x+sn*1.5,z-cs*1.5);
   if(abs(drop)>.18){

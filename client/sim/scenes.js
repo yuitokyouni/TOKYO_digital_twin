@@ -9,6 +9,7 @@ import {maruRooms} from '../world/marucube.js';
 import {district as brickWay} from '../world/southDistrict.js';
 import {oazoRooms} from '../world/oazo.js';
 import {railRoom,towerRoom} from '../world/railHall.js';
+import {oteZCRoom} from '../world/oteZC.js';
 import {keiyoRooms} from '../world/keiyo.js';
 import {southRoom} from '../world/southPassage.js';
 import {jrSouthRoom} from '../world/jrSouth.js';
@@ -26,7 +27,9 @@ const PI=Math.PI;
 export const levels={
  brickWay,...oazoRooms,...maruRooms,...keiyoRooms,...tokyoRooms,
  tokyoSouth:southRoom,southDome:domeRoom,jrSouth:jrSouthRoom,
- ...kitteRooms,...shinmaruRooms,...stationRooms,tokyoOte:railRoom,oteB1:towerRoom
+ ...kitteRooms,...shinmaruRooms,...stationRooms,tokyoOte:railRoom,oteB1:towerRoom,
+ // Local paid-area model. It does not share the rail group's geometry or links.
+ oteZC:oteZCRoom
 };
 
 // Extra B1 passage links a metro-concourse walker can use (formerly inline in
