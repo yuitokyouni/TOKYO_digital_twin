@@ -54,11 +54,17 @@ export function tokioWorks(scene,block,{p,h}){
  box(0,h*.5-1,0,57,h-2,58,0x273039);
  for(let i=0;i<15;i++){
   const y=i===0?.17:6.6+(i-1)*(h-6.6)/13;
-  box(0,y,0,half*2,.41,half*2,0x515c68)
+  // The recessed loading bay behind the station entrance is taller
+  // than the enclosed section of the first floor.
+  if(i===1){
+   box(3.5,y,0,75,.41,82,0x515c68);
+   box(-37.5,y,13.5,7,.41,55,0x515c68)
+  }else box(0,y,0,half*2,.41,half*2,0x515c68)
  }
  for(let j=-3;j<=3;j++)for(let k=-3;k<=3;k++){
   if(Math.max(Math.abs(j),Math.abs(k))!==3)continue;
-  box(j*13,6,k*13,2.41,12,2.41,0xb6b9b1);
+  // At the north end of the west face the temporary red steel is exposed.
+  if(j!==-3||k>-2)box(j*13,6,k*13,2.41,12,2.41,0xb6b9b1);
   box(j*13,h/2+6,k*13,1.8,h-12,1.8,0xad7d56)
  }
  // Silhouettes of two luffing jibs behind the leading line of columns.
@@ -77,7 +83,7 @@ export function tokioWorks(scene,block,{p,h}){
  for(let n=0;n<4;n++){
   const {box,panel,beam,finish}=facadeTools(scene,block,'東京海上本店 建設中',x,z,n*Math.PI/2);
   const edge=(n%2?x1-x0:z1-z0)/2,width=n%2?z1-z0:x1-x0;
-  const east=n===1;
+  const east=n===1,west=n===3;
   const out=half+.69;
   // Dark netting between the exposed warm vertical members.
   panel(0,(h+21)/2,half+.009,82,h-21,0,white,
@@ -106,13 +112,15 @@ export function tokioWorks(scene,block,{p,h}){
   box(0,11.74,out+.48,83.5,.78,.074,yellow);
   for(const y of [11.23,12.23,12.46,22.96])box(0,y,out+.56,83.56,.07,.095,grey);
   for(let a=-41;a<42;a+=2)box(a,11.91,out+.62,.06,1.16,.085,steel);
+  if(west)hibiyaFrame({box,panel,beam},out,mesh);
   // Longitudinal beams rest on the exposed piers. The diagonal shores
   // connect the front scaffold deck back to the next slab.
   for(const y of [6.46,10.85]){
-   box(0,y,39.4,81.97,.38,.52,0x3b5061);
-   box(0,y-.19,39.4,81.97,.083,.63,steel)
+   const cut=west&&y<7?27:0;
+   box(cut/2,y,39.4,81.97-cut,.38,.52,0x3b5061);
+   box(cut/2,y-.19,39.4,81.97-cut,.083,.63,steel)
   }
-  for(let a=-36;a<=36;a+=6){
+  for(let a=west?-12:-36;a<=36;a+=6){
    box(a,8.82,half-.3,.23,4.57,.23,steel);
    box(a,6.77,39.47,.24,.27,3.14,steel);
    beam([a,6.83,40.48],[a+5.94,10.94,40.48],.094,0xa7b6be);
@@ -152,6 +160,75 @@ export function tokioWorks(scene,block,{p,h}){
   box(.64,1.1,edge+.15,.23,.07,.097,steel);
   panel(2.8,1.76,edge+.075,2.15,1.08,0,white,board());
   finish()
+ }
+}
+
+// Hibiya-dori, looking south from the crossing. November 2026 reference.
+// The first two bays have an open steel header behind the white hoarding.
+// The west scaffold steps down over the next bay. Fits, not surveyed sizes.
+// Local +X is south, with the site fence at local +Z = 43.5.
+function hibiyaFrame({box,panel,beam},out,mesh){
+ const rust=0xb3522b,lip=0xdd7541,deep=0x6a3323;
+ const web=surface('marine-steel-web',128,256,(g,w,h,r,R)=>{
+  const c=g.createLinearGradient(0,0,w,0);
+  ['#5b291a','#9d4b2c','#a35433','#813616','#572518'].forEach((v,i)=>c.addColorStop(i/4,v));
+  r(0,0,w,h,c);
+  for(let i=0;i<95;i++)r(R()*w,R()*h,R()*3,12*R(),'#35150624');
+  for(const y of [47,162]){
+   r(3,y,w-6,29,'#874227');r(3,y+29,w-6,3,'#492119');
+   for(const x of [13,34,89,110])for(let i=0;i<2;i++){
+    r(x,y+6+12*i,6,6,'#472721');r(x,y+5+12*i,5,4,'#bd7b59')
+   }
+  }
+ });
+ for(const x of [-46.5,-39,-32.5,-26,-19.5]){
+  box(x,6,39.4,.85,12,.54,deep);
+  panel(x,7.15,39.68,.82,8.3,0,white,web,1,2);
+  for(const s of [-1,1]){
+   box(x+s*.44,6,39.49,.095,12,1.17,rust);
+   box(x+s*.44,6,40.08,.11,12,.044,lip)
+  }
+  box(x,8.35,37,.34,.63,6.25,deep);
+  for(const y of [8.01,8.74])box(x,y,37,.56,.085,6.31,rust);
+  beam([x,8.77,39.55],[x,10.98,out],.16,grey)
+ }
+ for(const y of [8.41,10.68]){
+  box(-30.56,y,39.8,33.44,.56,.34,deep);
+  for(const s of [-1,1])box(-30.56,y+s*.304,39.8,33.44,.084,.87,rust)
+ }
+ // A narrow work platform turns behind the northern end. The open
+ // underside and dark mesh return are visible from the crossing.
+ box(-44.3,11.12,36.9,5.75,.21,9.5,0x354354);
+ box(-44.3,11.72,36.77,5.75,1.02,9.41,0x414c59);
+ box(-44.3,11.43,41.49,5.8,.43,.07,yellow);
+ box(-44.34,6.98,33.91,6.16,8.04,.13,0x222f39);
+ for(const x of [-46.5,-44,-41.5,-39,-36.5,-34,-31.5,-29,-26.5]){
+  box(x,8.76,37.23,.17,.14,6.62,0x48413e);
+  box(x,8.634,37.23,.28,.094,6.69,0x955339);
+ }
+ for(const y of [8.31,10.62])box(-43.13,y,34.08,8.25,.5,.35,deep);
+ box(-37.57,8.94,37.2,19.4,.2,6.71,0x27323b);
+ // Slender temporary pipes in front of the setback, clear of the stair.
+ for(const y of [4.45,5.92,7.76])box(-38.32,y,40.56,18.41,.065,.08,steel);
+ for(const y of [4.45,5.92]){
+  beam([-47.53,y,40.53],[-29.21,y+1.49,40.53],.052,0xa7a3a0);
+  beam([-29.21,y,40.57],[-47.53,y+1.49,40.57],.052,0x929698)
+ }
+ // Silver scaffold returns project at the joint between successive bays.
+ // The raised yellow toeboard sits above the dark blue deck underside.
+ for(const [x,w,base,depth] of [[-34.6,3.5,9.9,.46],[-24.2,13.6,7.82,1.2],[-10.95,12.9,9.41,.76]]){
+  const z=out+depth,top=22.96,span=top-base,mid=(base+top)/2;
+  box(x,mid,z-depth*.5-.105,w,span,depth+.13,0x91a5b4,mesh,10.45,9.54);
+  panel(x,mid,z,w,span,0,0xd8e1e7,mesh,w/10.45,span/9.54);
+  box(x,base,z-.81,w+.13,.21,1.95,0x376078);
+  box(x,base+.46,z+.09,w,.59,.063,0xe4ad42);
+  for(const y of [base+.156,base+.85,base+1.26])box(x,y,z+.14,w+.1,.055,.08,0xd7dedc);
+  const count=Math.round(w/1.7);
+  for(let j=0;j<=count;j++){
+   const u=x+w*(j/count-.5);
+   box(u,mid,z+.145,.051,span,.061,0xd6dedd);
+   if(j%2===0)beam([u,base-1.55,40.26],[u,base-.116,z],.15,steel)
+  }
  }
 }
 
