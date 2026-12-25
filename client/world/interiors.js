@@ -1,15 +1,19 @@
-// Four playable first-floor interpretations. All vertices and graphics are
+// First-floor interpretations. All vertices and graphics are
 // generated locally. Walls, furniture and lettering share batched geometry.
+import {genkan} from './hoshinoya.js';
+export {hoshinoyaFloor} from './hoshinoya.js';
+import {maruRooms} from './marucube.js';
 import * as T from '../lib/three.js';
 const {cos,sin,PI,abs}=Math,H=PI/2;
 export function interior(scene,block,kind){
- const inn=kind==='hoshinoya',hotel=kind==='palace',post=kind==='kitte';
- const high=inn?6.4:hotel?8.4:post?23.4:14.3;
+ if(Object.hasOwn(maruRooms,kind))return maruRooms[kind].build(scene,block);
+ const hotel=kind==='palace',post=kind==='kitte';
+ const high=hotel?8.4:post?23.4:14.3;
  let rng=2031;
  const random=()=>((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296);
  const ebon=0x221f1d,brown=0x54372b,oak=0xb37a49,brass=0xbd9454,
  gold=0xfbdc91,milk=0xded6c7,bone=0xefece5,rail=0x323838,iron=0x636d70,glass=0x778c91;
- const wood=inn?0x805237:brown,wall=inn?0x432e23:hotel?0xb29d84:post?0xd7cfc0:0xaaa39b;
+ const wood=brown,wall=hotel?0xb29d84:post?0xd7cfc0:0xaaa39b;
  const white=0xffffff,lit='light', batches=new Map(),mx=new T.Matrix4(),v=new T.Vector3(),col=new T.Color();
  const cube=new T.BoxGeometry(),panel=new T.PlaneGeometry(),round=new T.CylinderGeometry(.5,.5,1,16),orb=new T.IcosahedronGeometry(.5,0),cone=new T.CylinderGeometry(.33,.5,1,10);
  const rot=new T.Euler(),quat=new T.Quaternion(),base=new T.Vector3(),size=new T.Vector3();
@@ -61,33 +65,32 @@ export function interior(scene,block,kind){
      g.fillStyle='#ffffff42';g.fillRect(5,2,W-10,2)
    });plane(x,y,z,w,h,a,image)
  };
+ if(kind==='hoshinoya'){
+  genkan({add,box,plane,canvas,cyl,shadow,random,block,orb});
+  finish();
+  return
+ }
  const floor=canvas(1536,1280,(g,w,h)=>{
-   g.fillStyle=inn?'#796038':hotel?'#a58b70':'#8d8881';g.fillRect(0,0,w,h);
-   const u=w/(inn?14:24),v=h/(inn?24:20);
+   g.fillStyle=hotel?'#a58b70':'#8d8881';g.fillRect(0,0,w,h);
+   const u=w/24,v=h/20;
    for(let i=0;i<w-1;i+=u)for(let j=0;j<h-1;j+=v){
      const c=random();
-     g.fillStyle=inn?'hsl('+(38+4*c)+',33%,'+(54+c*10)+'%)':'hsl('+(hotel?34:30)+','+(hotel?28:10)+'%,'+(70+c*7)+'%)';
+     g.fillStyle='hsl('+(hotel?34:30)+','+(hotel?28:10)+'%,'+(70+c*7)+'%)';
      g.fillRect(i+1,j+1,u-1,v-1);
-     if(inn){
-       g.fillStyle='#33241826';for(let k=0;k<u;k+=2)g.fillRect(i+k,j,1,v);
-       g.fillStyle='#352c23';g.fillRect(i,j,u,3);
-     }else{
-       for(let k=0;k<16;k++){g.fillStyle='#6b513405';g.fillRect(i+random()*u,j+random()*v,1+random()*17,.4+random()*2)}
-     }
+     for(let k=0;k<16;k++){g.fillStyle='#6b513405';g.fillRect(i+random()*u,j+random()*v,1+random()*17,.4+random()*2)}
    }
-   if(hotel||inn){
-     g.fillStyle=inn?'#453529':'#644633';
+   if(hotel){
+     g.fillStyle='#644633';
      for(const x of [219,w-225,232,w-238])g.fillRect(x,0,7,h);
      g.fillRect(218,149,w-436,8);
-     if(inn){g.fillStyle='#403932';g.fillRect(0,h-194,w,194);g.fillStyle='#241b12';for(let j=0;j<2;j++)for(let k=0;k<16;k++)g.fillRect(k*96,h-194,2,194)}
    }
    for(let k=0;k<24;k++){
      const x=(k%6+.5)*w/6,y=(.5+Math.floor(k/6))*h/4;
      const light=g.createRadialGradient(x,y,2,x,y,210);
-     light.addColorStop(0,inn?'#fff1bc35':hotel?'#fff4d567':'#fffaff4c');light.addColorStop(1,'#fffaff00');
+     light.addColorStop(0,hotel?'#fff4d567':'#fffaff4c');light.addColorStop(1,'#fffaff00');
      g.fillStyle=light;g.fillRect(x-220,y-220,440,440)
    }
-   if(!inn&&!hotel){
+   if(!hotel){
     g.save();g.transform(1,.19,-.45,1,0,0);
     g.fillStyle='#fffff02a';for(let x=100;x<2100;x+=208)for(let y=-240;y<900;y+=212)g.fillRect(x,y,187,191);g.restore()
    }
@@ -121,7 +124,7 @@ export function interior(scene,block,kind){
    plane(x,y,z,w,h,a,outlook);const n=Math.round(w/1.92);
    for(let k=0;k<=n;k++){
      let t=w*(k/n-.5);
-     box(x+cos(a)*t,y,z-sin(a)*t,.104,h,.19,inn?brown:rail,a)
+     box(x+cos(a)*t,y,z-sin(a)*t,.104,h,.19,rail,a)
    }
    for(let j=-1;j<=1;j++)box(x,y+j*(h/2-.04),z,w,.12,.19,rail,a)
  };
@@ -132,13 +135,13 @@ export function interior(scene,block,kind){
   box(s*13.95,.12,0,.11,.24,24,wood);
   box(0,.12,s*11.95,28,.24,.11,wood)
  }
- box(0,high+.12,0,28.5,.25,24.5,inn?0x68422c:milk);
+ box(0,high+.12,0,28.5,.25,24.5,milk);
  // Doors are set into the south face. The illuminated exit mark is visible from the far end.
  framed(0,1.77,11.78,5.04,3.54,PI);
  for(let s of [-1,1]){
   box(s*.13,1.23,11.6,.065,1.3,.12,brass);
   box(s*2.62,1.84,11.77,.24,3.72,.4,wood);
-  if(!inn)framed(s*8.34,2.11,11.8,10.6,4.05,PI)
+  framed(s*8.34,2.11,11.8,10.6,4.05,PI)
  }
  box(0,3.82,11.7,5.55,.38,.48,wood);
  text(0,3.81,11.449,2.8,.45,'出 口   /   EXIT','#057754','#fff',PI,'sans-serif');
@@ -151,7 +154,7 @@ export function interior(scene,block,kind){
   cyl(x,y+.68*k,z,k*.5,.068*k,brass)
  };
  function flowers(x,y,z,k,n=64,pink=false){
-  vase(x,y,z,k,inn?0x2d433c:0x455458);
+  vase(x,y,z,k,0x455458);
   for(let i=0;i<n;i++){
    let t=i*2.4,r=Math.sqrt(random()),u=x+cos(t)*r*k,v=z+sin(t)*r*k;
    let h=y+k*(1.2+.47*(1-r*r)+.27*random());
@@ -175,10 +178,6 @@ export function interior(scene,block,kind){
   part(0,.39,0,w,.23,.88,c);part(0,.715,-.36,w,.55,.21,c);
   for(let t of [-1,1])part(t*(w/2-.094),.49,0,.18,.39,.92,c);
   if(w>1.5)for(let i=-1;i<=1;i++)part(i*(w-.41)/3,.532,.075,(w-.46)/3,.104,.68,0xe2c8a1)
- }
- function light(x,z,y,d,c=0xffdea3){
-  cyl(x,(high+y)/2,z,.035,high-y,rail);cyl(x,y,z,d,.36,c,lit);
-  for(let s of [-1,1])cyl(x,y+s*.18,z,d+.033,.043,brass)
  }
  function clock(x,y,z,r){
   add(round,x,y,z,r*2.17,.18,r*2.17,brass,0,null,H);
@@ -363,131 +362,6 @@ export function interior(scene,block,kind){
    clock(0,8.91,-8.31,1.39);
    text(0,6.49,-8.48,7.74,1.63,'K I T T E','#eee9dd','#262721',0,'sans-serif')
  }
- function maruHall(){
-   // West-side access to the B1 walk. The lift landing switches rooms.
-   box(-12.96,1.7,-.3,.57,3.4,3.19,0x372e29);block(-12.96,-.3,.57,3.19);
-   for(const k of [-1,1]){
-    box(-12.61,1.29,-.3+k*.589,.12,2.58,1.139,0xb7ada0);
-    box(-12.58,1.63,-.3+k*1.37,.21,3.26,.095,0xffe1aa,0,lit)
-   }
-   text(-12.49,2.961,-.3,2.51,.444,'B1　丸チカ　↓','#353332','#fff7df',H);
-   text(-12.47,1.46,1.105,.202,.29,'▼','#191813','#fff6be',H);
-
-   framed(0,9.21,-11.82,27.5,9.72,0);
-   for(let s of [-1,1]){
-    if(s<0)framed(s*13.77,6.96,0,23.71,13.83,-H*s);
-    else {
-     framed(s*13.77,9.44,0,23.71,9.48,-H*s);
-     for(let j=0;j<3;j++)shop(s,(j-1)*7.62,['丸ビル  MARUNOUCHI','１Ｆ   丸 キューブ','総合案内  INFORMATION'][j],'#e3c58c')
-    }
-    for(let z of [-10,-4,2,8]){
-     box(12*s,7,z,.66,14,.68,0x90816f);
-     box(11.62*s,6.99,z,.1,13.83,.15,0xffecb0,0,lit);block(s*12,z,.85,.76)
-    }
-    for(let z of [-6.5,1.5,9.4])plant(s*10.26,z,1.63);
-    for(let z of [-3,4.9]){
-      const x=s*7.59;
-      sofa(x,z-1.44,3.11,0,0x34625e);sofa(x,z+1.44,3.11,PI,0x34474c);
-      block(x,z,2,.91);shadow(x,z,3.64,1.95);box(x,.43,z,1.68,.75,.42,ebon);
-      box(x,.84,z,2.06,.116,.92,oak);
-      for(let q of [-1,1]){cyl(x+q*.68,.924,z,.32,.033,bone);cyl(x+q*.68,1.01,z,.159,.161,bone);cyl(x+q*.68,1.094,z,.132,.014,0x613423)}
-      flowers(x,.917,z,.29,16);
-      light(x,z,3.81,1.24)
-    }
-   }
-   box(0,4.94,-10.03,28,.59,3.91,0x736554);
-   box(0,5.79,-8.16,28,1.11,.11,glass);box(0,6.41,-8.16,28,.11,.19,rail);
-   for(let i=-8;i<=8;i++)box(i*1.65,5.78,-8.08,.1,1.14,.12,rail);
-   box(0,2.36,-11.67,24,4.63,.66,0x302821);
-   for(let i=-8;i<=8;i++){
-    const x=i*1.29;
-    for(let j=0;j<3;j++){
-     box(x,.95+j*.68,-11.11,1.28,.087,.42,brass);
-     for(let n=-2;n<=2;n++){
-      const h=.21+.29*random();
-      add(cone,x+n*.212,1+j*.68+h/2,-11.09,.143,h,.143,[0x50634c,0x996b3c,0xb89c75,milk][Math.floor(random()*4)])
-     }
-    }
-    box(x,1.67,-10.86,.065,2.75,.104,oak);
-    if(i%2===0){cyl(x,3.79,-9.63,.038,1.89,rail);add(cone,x,2.91,-9.63,.6,.49,.6,brass);cyl(x,2.631,-9.63,.42,.071,gold,lit)}
-   }
-   box(0,.64,-9.31,21,1.28,1.13,0x704e37);block(0,-10.35,21,3.13);
-   for(let i=-49;i<=49;i++)box(i*.208,.64,-8.727,.058,1.27,.056,brass);
-   box(0,1.33,-9.31,21.18,.13,1.27,ebon);shadow(0,-9.19,24.36,2.76);
-   for(let x of [-7,-3,3,7]){box(x,1.713,-9.24,1.23,.63,.59,iron);box(x,1.65,-8.91,1.15,.33,.09,rail)}
-   text(0,3.84,-11.32,11.5,1.28,'THE  FRONT  ROOM','#302821','#ffeac0');
-   text(0,4.91,-8.055,6.6,.53,'丸ビル    MARUNOUCHI  BUILDING','#736554','#fff9e8');
-   for(let i=0;i<4;i++){
-    const r=1.93+i*.76,y=6.52+i*1.08;
-    const g=new T.TorusGeometry(r,.089,5,54);add(g,0,y,-1.8,1,1,1,0xffdc98,0,lit,H+.16*cos(i),.11*i);g.dispose();
-    for(let s of [-1,1])cyl(s*r,(high+y)/2,-1.8,.037,high-y,iron)
-   }
- }
- function ryokan(){
-   // Tatami and bamboo shoe cabinets, paper shades and a gilt screen painted in autumn colours.
-   for(let s of [-1,1]){
-    for(let j=-4;j<=4;j++){
-     const z=j*2.58;
-     box(s*13.12,2.91,z,1.14,5.82,2.55,ebon);
-     if(s<0)for(let k=-1;k<=1;k++)for(let h=0;h<9;h++){
-      const col=[0x905f3b,0x744827,0x7f5431][Math.floor(random()*3)];
-      box(-12.41,.42+h*.52,z+.831*k,.28,.494,.796,col);
-      box(-12.24,.42+h*.52,z+.831*k,.081,.093,.228,ebon);
-      box(-12.19,.414+h*.52,z+.831*k,.03,.041,.13,brass)
-     }
-     else{
-      box(12.52,2.58,z,.12,4.74,2.48,0xffdfa9,0,lit);
-      for(let k=-2;k<=2;k++)box(12.42,2.61,z+k*.46,.073,4.78,.038,brown);
-      for(let k=-4;k<=4;k++)box(12.42,2.61+.51*k,z,.071,.05,2.51,brown)
-     }
-     box(s*12.35,3.2,z+1.29,.51,6.4,.19,wood);
-     box(0,6.24,z,26,.28,.22,brown)
-    }
-    block(s*13.06,0,1.92,24);
-    box(s*11.81,5.44,0,1.13,1.9,24,wood);
-    for(let z of [-8,-3,2,7]){
-     const x=s*9.71;
-     box(x,.86,z,.69,1.58,.69,0xffd58c,0,lit);
-     for(let t of [-1,1])for(let q of [-1,1])box(x+t*.35,.86,z+q*.35,.06,1.67,.06,ebon);
-     for(let y of [.084,1.67])box(x,y,z,.8,.11,.8,ebon);
-     shadow(x,z,2.41,2.41);block(x,z,.81,.81)
-    }
-    for(let z of [-1.81,4.86])sofa(s*7.12,z,3.71,-H*s,0x393631);
-    for(let x of [3.84,8.34])light(s*x,-5.78,3.31,1.71);
-    box(s*9.47,3.19,-11.41,7.11,6.34,1.11,brown);
-    for(let j=-7;j<=7;j++)box(s*9.5+.42*j,3.2,-10.81,.131,6.35,.15,oak);
-    block(s*9.52,-11.4,7.28,1.24);
-    plant(s*10.8,-9.75,1.63)
-   }
-   const screen=canvas(1536,640,(g,w,h)=>{
-    for(let i=0;i<12;i++){
-     const x=i*128,gold=g.createLinearGradient(x,0,x+128,0);
-     gold.addColorStop(i%2,'#d3994d');gold.addColorStop(1-i%2,'#f5d599');
-     g.fillStyle=gold;g.fillRect(x,0,127,h)
-    }
-    function twig(x,y,t,l,n){
-      const u=x+cos(t)*l,v=y+sin(t)*l;
-      g.lineWidth=n*n*.43;g.strokeStyle='#513026';g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke();
-      if(n>1)for(let s of [-1,1])twig(u,v,t+s*random()*.84,l*.816,n-1);
-      else for(let j=0;j<8;j++){
-        g.fillStyle=['#a23321','#c84018','#e0642e','#88371e','#722719'][Math.floor(5*random())];
-        g.beginPath();g.ellipse(u+random()*82-41,v+random()*59-29,4,11,random()*PI,0,PI*2);g.fill()
-      }
-    }
-    twig(-65,647,-.79,246,8);twig(1567,612,-2.27,215,8);
-    for(let j=0;j<168;j++){
-     g.fillStyle='#b53a1bcc';g.fillRect(random()*w,548+random()*121,15,7)
-    }
-    g.textAlign='center';g.fillStyle='#301c15';g.font='bold 82px serif';g.fillText('星のや東京',768,327);
-    g.font='43px serif';g.fillText('H O S H I N O Y A',768,396)
-   });
-   plane(0,3,-11.28,11.81,4.92,0,screen);
-   box(0,.24,-9.37,11.95,.48,4.79,ebon);block(0,-9.51,11.95,5.23);
-   box(0,.5,-9.37,11.95,.066,4.79,oak);
-   flowers(-3.82,.56,-8.34,1.51,106,true);
-   box(2.81,.96,-7.79,4.51,.87,1.28,brown);box(2.81,1.432,-7.79,4.72,.11,1.49,oak);
-   for(let i=-2;i<=2;i++)box(2.81+i*.68,1.523,-7.76,.59,.068,.65,milk)
- }
- if(hotel)hotelHall();else if(inn)ryokan();else if(post)kitteHall();else maruHall();
+ if(hotel)hotelHall();else if(post)kitteHall();
  finish()
 }

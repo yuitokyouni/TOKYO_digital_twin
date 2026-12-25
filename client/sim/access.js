@@ -1,19 +1,32 @@
 // Local metres. x is east (towards Tokyo Station), z south. The original
 // 1 and 3 landings keep their coordinates so saved walks remain usable.
+import {onNaka,nakaRise} from './maruLinks.js';
 export const halfWidth=3.25,turnAt=45.8,exitX=8;
 export const gates=[{z:-246,step:-216,side:1,ja:'東京駅方面改札',en:'Tokyo Station Gate'},
  {z:-43,step:-61,side:-1,ja:'皇居・二重橋方面改札',en:'Imperial Palace Gate'}];
 export const forks=[{n:'5a',z:-225},{n:'5b',z:-235}];
 const pi=Math.PI;
 export const stairsRise=2.88;
-export const b1Floor=(x,z)=>z>-220?0:Math.min(1,Math.max(0,(x-4.6)/5.4))*stairsRise;
+// North and south concourses share the existing B1 local coordinates.
+// The 7 stair rises within the gallery, without a change to outdoor mode.
+export const b1Floor=(x,z)=>onNaka(x,z)?stairsRise+nakaRise(z):z< -265?Math.min(1,Math.max(0,(x-4)/5.76))*stairsRise:z>-220?0:Math.min(1,Math.max(0,(x-4.6)/5.4))*stairsRise;
 export const endId=z=>z<0?'niju3':'niju1';
+import {b5} from './links.js';
 export const undergroundViews={
+ nijuB5Metro:['日比谷通り　B5連絡口',0,b5.metro.z,pi/2],
  nijuHall:['二重橋前駅　改札外',.55,-193,pi],
+ niju7:['7番　行幸地下通路へ',.55,-288,pi/2],
+ gyoko:['行幸地下ギャラリー',29,-288,pi/2],
+ otemachiMita:['大手町駅　行幸通り方面改札',.55,-390,0],
+ hibiyaMita:['日比谷駅　三田線改札前',.55,334,pi],
+ yurakuchoY:['有楽町駅　日比谷方面改札',139,336,pi/2],
  nijuGate:['東京駅方面改札',1.65,-245.125,-pi/2],
  nijuSouthGate:['皇居・二重橋方面改札',1.65,-42.125,-pi/2],
  niju5:['5a・5b　丸ビル方面',-1.55,-225,pi/2],
- mcB1:['三菱商事ビル　B1',14,-230,pi/2],
+ mcB1:['三菱商事ビル前　B1',14,-230,pi/2],
+ mcDoor:['三菱商事ビル　地下入口',20,-228.9,.744],
+ jackpot:['ジャックポット 丸の内',96,-231.66,2.22],
+ maruJR:['丸チカ　東京駅方面',154,-228,0],
  maruB1:['丸ビル　B1',131,-230,pi/2],
  nijuPlatform:['千代田線　B2 ホーム',-16.2,-210,pi-.12]
 };
@@ -26,7 +39,10 @@ export function roomStart(place){
 // B1 plan. The west gate rooms are separate from the east stair pair.
 // Require the footprint to fit, including at re-entrant corners.
 function onB1(x,z){
- if(x>=-halfWidth&&x<=halfWidth&&z>=-265&&z<=50)return true;
+ if(onNaka(x,z))return true;
+ if(x>=-halfWidth&&x<=halfWidth&&z>=-400&&z<=352)return true;
+ if(x>=0&&x<=224&&Math.abs(z+288)<=3.2)return true;
+ if(x>=0&&x<=150&&Math.abs(z-336)<=3.2)return true;
  if(x>=0&&x<=exitX&&Math.abs(z)>=turnAt&&Math.abs(z)<=50)return true;
  if(x<=0){
   for(const g of gates){
@@ -47,7 +63,6 @@ export function roomLimit(metro,x,z,r,platform=false){
  return !onB1(x-r,z-r)||!onB1(x+r,z+r)||!onB1(x-r,z+r)||!onB1(x+r,z+r)
 }
 export function actionAt(room,{x,z}){
- if(room?.id==='maru'&&x< -9.7&&Math.abs(z+.3)<1.4)return 'downMaru';
  if(!room?.metro)return room?'out':null;
  const below=room.platform;
  if(Math.abs(x+13)<1.67)for(const g of gates){
@@ -56,12 +71,9 @@ export function actionAt(room,{x,z}){
  }
  if(below)return null;
  if(x>=0&&Math.abs(Math.abs(z)-47.9)<2.32)return 'out';
- if(x>166.6&&Math.abs(z+230)<1.98)return 'upMaru';
  return null
 }
 export function transfer(action,{z}){
- if(action==='upMaru')return ['maru',{x:-10.62,z:-.3,yaw:pi/2}];
- if(action==='downMaru')return ['niju3',{x:167.7,z:-230,yaw:-pi/2}];
  const g=gates[z< -140?0:1],down=action==='down',s=down?g.side:-g.side;
  return [down?'nijuPlatform':'niju3',{x:-13,z:g.step+s*2.15,yaw:s>0?pi:0}]
 }
@@ -73,12 +85,9 @@ export function crossing(room,from,x,z){
   }
   if(room.platform)return null;
   if(x>exitX-.94&&x>from.x&&Math.abs(Math.abs(z)-47.9)<1.48)return 'out';
-  if(x>169.6&&x>from.x&&Math.abs(z+230)<1.73)return 'upMaru'
  }else if(room){
-  if(room.id==='maru'&&z>10.85&&z>from.z&&Math.abs(x)<2.4)return 'out';
-  if(room.id==='maru'&&x< -12.14&&x<from.x&&Math.abs(z+.3)<1.19)return 'downMaru'
+  if(room.id==='hoshinoya'&&z>10.95&&z>from.z&&Math.abs(x)<1.4)return 'out';
  }else{
-  if(from.x>=-8.72&&x< -8.72&&Math.abs(z-56)<3.5)return 'maru';
   if(from.z>=276&&z<276&&Math.abs(x+207.78)<1.18)return 'niju3';
   if(from.x>=-192.25&&x< -192.25&&Math.abs(z-374.1)<1.19)return 'niju1'
  }

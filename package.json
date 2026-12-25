@@ -5,7 +5,8 @@
   "scripts": {
     "build": "bash scripts/build.sh",
     "validate": "node scripts/validate-artifact.mjs",
-    "test": "node tests/layout.mjs && node tests/plateau.mjs && node tests/view.mjs && node tests/catalogue.mjs && node scripts/audit/scan.mjs --check && node --experimental-sqlite tests/worker.mjs",
+    "test": "node tests/layout.mjs && node tests/plateau.mjs && node tests/survey.mjs && node tests/register.mjs && node tests/landings.mjs && node tests/view.mjs && node tests/underground.mjs && node tests/signs.mjs && node tests/catalogue.mjs && node scripts/audit/scan.mjs --check && node scripts/audit/storefronts.mjs check && node --experimental-sqlite tests/worker.mjs",
+    "storefronts": "node scripts/audit/storefronts.mjs",
     "dev": "node --experimental-sqlite scripts/dev.mjs"
   }
 }

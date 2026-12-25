@@ -90,11 +90,20 @@ await call(400,guest,{revision:2,save:{...walk,elevation:80}});
 await call(400,guest,{revision:2,save:{...walk,room:'club'}});
 const passage={...walk,room:'niju3',walk:{x:1.2,z:-47.5,yaw:Math.PI}};
 await call(400,guest,{revision:2,save:{...passage,walk:{x:5,z:10,yaw:0}}});
-await call(400,guest,{revision:2,save:{...passage,walk:{x:1,z:51,yaw:0}}});
+await call(400,guest,{revision:2,save:{...passage,walk:{x:5,z:51,yaw:0}}});
 assert.deepEqual((await call(200,guest,{revision:2,save:passage})).save,passage);
 assert.deepEqual((await call(200,guest)).save,passage);
 let revision=3;
-for(const [room,x,z,code] of [['niju3',7,-230,400],['niju1',93,-230,200],['niju3',131,-250,400],['niju3',-13,-218,200],['nijuPlatform',3,-216,400],['nijuPlatform',-16,-145,200],['niju1',170,-230,200]]){
+for(const [room,x,z,code] of [['niju3',1,51,200],['niju1',1,-399,200],['niju3',1,-401,400],['niju1',148,336,200],
+ ['niju1',151,336,400],['niju3',220,-288,200],['niju3',212,-300,400],['niju1',4,221,400],
+ [null,193.84,648.25,200],[null,228,642.64,200],[null,228,590,400],[null,300,655,400],
+ ['niju3',141,-244.41,200],['niju1',142.45,-240,200],['niju3',143.04,-240,400],['niju3',141,-245.1,400],
+ ['maru',0,47,200],['maruF2',1,15,200],['maruB2',0,0,200],['maruB2',220,0,400],['niju3',7,-230,400],['niju1',93,-230,200],['niju3',131,-250,400],['niju3',-13,-218,200],['nijuPlatform',3,-216,400],['nijuPlatform',-16,-145,200],['niju1',170,-230,200],
+ ['jrSouth',46,-25,200],['jrSouth',60,-2,400],['southDome',-14,0,200],['tokyoSouth',-11,143,200],['tokyoSouth',-11,164,400],
+ ['maru3',4,6.24,200],['forumB1',0,5.2,200],['keiyoGate',-14,6.2,200],
+ ['brickWay',-89,-42,200],['brickWay',-151.5,17.7,200],['brickWay',-181,26,400],['brickWay',-400,1,400],['yasudaB2',-44,-5,200],['yasudaB2',0,29,400],
+ ['keiyoB3',-9,0,200],['keiyoB4',-76,9.6,200],['tokyoB1',-38,0,200],
+ ['tokyoMetro',3.2,18,200],['tokyoB1',1000,0,400],['keiyoB4',0,300,400]]){
  const save={...walk,room,walk:{x,z,yaw:0}};
  const r=await call(code,guest,{revision,save});
  if(code===200){assert.deepEqual(r.save,save);revision++}

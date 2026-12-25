@@ -5,7 +5,7 @@ import {surface,facadeTools} from './marunouchi.js';
 import {frontage} from './frontage.js';
 const {sin,cos,PI}=Math,H=PI*.5;
 const white=0xffffff,limestone=0xddd7cd,light=0xefe9db,shade=0x9c9589,
-  buff=0xc58d60,copper=0x719790,black=0x252323,gold=0xc99451;
+  buff=0xc58d60,black=0x252323,gold=0xc99451;
 export const clubId='bldg_f3aeec04-0e48-41fa-a01e-ff6613d29879';
 export function rearPodium(b){
  // The main hall occupies the south spur. Its east elevation returns
@@ -223,12 +223,49 @@ export function industrialClub(scene,block){
  mid.field(17.46,true);
  for(let j=-1;j<=1;j++){
   for(let s of [-1,1])mid.upper(j*5.983+s*.952,false,1.177);
-  for(let u of [-1,0,1]){
-   const x=5.871*j+1.07*u;
-   if(j)mid.frame(x,.955,.785,2.83,1);
-   mid.frame(x,5.43,.762,2.192,1);
-   mid.sheet(x,4.972,.135,.284,.299,0x412d1f)
+  glazedBay(j*5.871,j===0)
+ }
+ // One shallow segmental head over each group of three tall lights, set
+ // behind the fluted shafts. The centre retains its recessed double door.
+ // https://www.kogyoclub.or.jp/building/photograph/
+ function glazedBay(x,door){
+  const oak=0x915833,shadow=0x462e20;
+  const head=t=>7.746-.524*(t/1.68)**2;
+  mid.strip(x,6.12,.16,5.69,3.53,.14,0xb6aa9b);
+  if(!door){
+   box(x,2.49,.199,3.37,3.16,.151,oak);
+   mid.strip(x,.85,.218,3.55,.121,.318,shade)
   }
+  box(x,4.488,.32,3.365,.831,.157,oak);
+  for(let i=-1;i<=1;i++){
+   const u=x+i*1.069;
+   if(!door){
+    mid.sheet(u,2.501,.289,.926,2.961,shadow);
+    mid.sheet(u,2.501,.296,.796,2.867,white,glass,.323,1,.339)
+   }
+   mid.sheet(u,4.512,.402,.305,.359,0x61361c);
+   mid.sheet(u,4.512,.41,.208,.245,0x2c1b13);
+   mid.sheet(u,4.336,.412,.307,.023,0xbb8052)
+  }
+  // Tessellate both the timber and the panes against the same curve so
+  // even the outside sashes meet the springing rather than a square lintel.
+  for(let k=0;k<18;k++){
+   const u=(k-9)*.187,v=u+.187;
+   quad([x+u,4.886,.29],[x+v,4.886,.29],[x+v,head(v),.29],[x+u,head(u),.29],oak);
+   beam([x+u,head(u),.299],[x+v,head(v),.299],.094,shadow)
+  }
+  for(const i of [-1,0,1]){
+   for(let k=0;k<5;k++){
+    const u=i*1.069+(k-2.5)*.177,v=u+.177;
+    quad([x+u,4.945,.299],[x+v,4.945,.299],[x+v,head(v)-.086,.299],[x+u,head(u)-.086,.299],
+      white,glass,.064,1,(door&&!i?.673:.339)+.064*k)
+   }
+   for(let s of [-1,1]){
+    const u=i*1.069+s*.437;
+    beam([x+u,4.916,.317],[x+u,head(u)-.072,.317],.051,shadow)
+   }
+  }
+  for(let y of [4.105,4.886])box(x,y,.407,3.394,.087,.091,0x704629)
  }
  for(const s of [-1,1])mid.clay(2.95*s,16.61,.201,.875,14.85,.276);
  portico();
@@ -291,8 +328,14 @@ export function industrialClub(scene,block){
    for(let k=-2;k<=2;k++)box(j+.154*k,8.412,3.685,.034,.825,.029,0x968b7e);
    stone(j,9.671,3.065,.783,1.167,.77);
    stone(j,10.253,3.065,.88,.129,.845,light);
-   lathe(j,3.065,[[10.28,.282],[10.415,.266,copper],[10.576,.167,0x84a19a],[11.32,.154,0x506f65],[11.444,.241,copper],[11.582,.126,0x799487],[11.72,.029,copper]],8);
-   for(let k=0;k<6;k++)beam([j+.18*sin(k*PI/3),10.41,3.065+.18*cos(k*PI/3)],[j+.18*sin(k*PI/3),11.403,3.065+.18*cos(k*PI/3)],.056,0xb6c7bc)
+   lathe(j,3.065,[[10.28,.299],[10.406,.31,shade],[10.53,.204,limestone],
+    [10.86,.176,light],[11.157,.274,limestone],[11.283,.301,light],
+    [11.36,.271,shade],[11.437,.304,limestone],[11.518,.183,light],
+    [11.61,.133,shade],[11.711,.019,limestone]],12);
+   for(let k=0;k<8;k++){
+    const u=sin(k*PI/4),v=cos(k*PI/4);
+    beam([j+.204*u,10.52,3.065+.204*v],[j+.268*u,11.258,3.065+.268*v],.052,light)
+   }
   }
   for(const [y,h,w,d,c] of [[8.894,.12,18.07,3.886,shade],[9.079,.255,18.355,4.04,light],[9.234,.046,18.412,4.104,shade]]){
    stone(0,y,d/2,w,h,d,c)

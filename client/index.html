@@ -39,33 +39,48 @@
 <header><div class="brand"><i></i>Digital Twin Tokyo</div><button id="closemenu" aria-label="閉じる"><svg><use href="#close"/></svg></button></header>
 <div id="body">
 <div id="mapcol"><canvas width="1500" height="1900" id="bigmap" aria-label="地名か地図上の地点を選んで移動"></canvas>
-<p>地名か地図をタップすると、その周辺の歩道に移動します。</p></div>
+<div id="floorSelect" role="group" aria-label="丸ビルの表示階を切り替え" hidden></div>
+<p id="mapHint">地名か地図をタップすると、その周辺の歩道に移動します。</p>
+<button id="mapZoom" hidden>周辺を拡大</button>
+<button id="mapSwitch" hidden>地上の地図を見る</button></div>
 <div id="places">
 <h1 id="place">丸の内一丁目</h1>
 <p id="position"></p>
-<div class="actions" id="compare"><a id="street" target="_blank" rel="noopener noreferrer">ストリートビューで開く <svg><use href="#outside"/></svg></a><button id="copy">視点をコピー</button></div>
+<div class="actions" id="compare"><a id="street" target="_blank" rel="noopener noreferrer"><span id="streetLabel">ストリートビューで開く</span> <svg><use href="#outside"/></svg></a><button id="copy">視点をコピー</button></div>
+<p id="streetInfo" hidden><span id="streetRef"></span>　<a id="streetMap" target="_blank" rel="noopener noreferrer">現在地の地図 ↗</a></p>
 <input id="copyurl" aria-label="この視点へのリンク" readonly hidden>
 <p id="feedback" role="status" hidden></p>
 <div class="actions directory"><a href="/buildings.html" target="_blank" rel="noopener">大丸有の建物一覧 ↗</a></div>
+<section class="walk-options" aria-label="散歩の設定">
+<label>移動速度<select id="pace"><option value="2.24">ゆっくり</option><option value="3.45">標準</option><option value="5.6">速い</option></select></label>
+<label>一人称の視野<select id="fov"><option value="0">従来</option><option value="1">広め</option><option value="2">さらに広く</option></select></label>
+<label>上下方向の操作<select id="pitchmode" aria-label="上下方向の操作">
+<option value="0">固定（横回転のみ）</option>
+<option value="-1">上スワイプで下を向く</option>
+<option value="1">上スワイプで上を向く</option>
+</select></label>
+</section>
+<h2>京葉線から明治安田生命ビルへ</h2>
+<div class="grid" id="parkRoute"></div>
+<p>改札を出て最初の分岐を右へ。左手の12番から上がると、スターバックスとローソンを順に右手に見ながら進めます。</p>
+<h2>東京駅・丸ビル・国際フォーラム</h2>
+<div class="grid" id="rail"></div>
+<p>丸ビルの吹き抜けは2Fで横に乗り継ぎます。奥にもエスカレーターがあり、ビームス ハウス横の階段はB1経由でB2の踊り場まで続きます。丸の内南口の改札ではボタンか F を押してください。</p>
 <h2>二重橋前駅と地下通路</h2><div class="grid" id="underground"></div>
+<p>二重橋前から北へ進むと大手町、南へ進むと日比谷・有楽町へ。東京駅へ向かう通路は7番と5a・5bで分かれます。</p>
 <h2>散歩の起点</h2><div class="grid" id="spots"></div>
 <h2>建物の1階</h2>
 <div class="grid" id="interiors"><button id="kitte">KITTE 丸の内</button><button id="maru">丸ビル</button><button id="palace">パレスホテル東京</button><button id="hoshinoya">星のや東京</button></div>
 <h2>現在地を記録</h2>
 <div class="grid"><button id="savestate">この場所を保存</button><button id="continue" disabled>続きから歩く</button></div>
 <p><span aria-live="polite" id="syncstatus"></span> <a id="signin" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>ログイン</a><button id="localcopy" hidden>端末の記録</button></p>
-<label>上下方向の操作<select id="pitchmode" aria-label="上下方向の操作">
-<option value="0">固定（横回転のみ）</option>
-<option value="-1">上スワイプで下を向く</option>
-<option value="1">上スワイプで上を向く</option>
-</select></label>
 <details><summary>歩き方と地図について</summary>
-<p>スマートフォンは左下のスティックで移動、横スワイプで周囲を見渡せます。パソコンは WASD または矢印で移動、Q・E または横ドラッグで向きを変えます。Shift を押すと早歩きになります。</p>
-<p>カメラボタンまたは C で目線・後方・遠景を切り替えます。後方と遠景では進む方向にカメラが追従します。建物の入口では画面のボタンか F で1階に入れます。丸ビルは東京駅側正面の扉まで歩いても入れます。</p>
-<p>二重橋前駅の1番・3番出口は階段で地下通路に切り替わります。黄色い案内に沿って歩き、端で曲がると別の出口から地上へ戻れます。通路は散歩用に一部を再現したものです。</p>
+<p>スマートフォンは左下のスティックで移動、画面のスワイプで上下左右を見渡せます。パソコンは WASD または矢印で移動、Q・E またはドラッグで向きを変えます。I で見上げ、K で見下ろし、H で目線を水平に戻せます。Shift を押すとさらに速く移動します。</p>
+<p>カメラボタンまたは C で目線・後方・遠景を切り替えます。後方と遠景では進む方向にカメラが追従します。建物の入口では画面のボタンか F で1階に入れます。丸ビルは東京駅側・仲通り・丸の内2ndから入れます。</p>
+<p>二重橋前駅の1番・3番出口は階段で地下通路に切り替わります。地上に戻るには黄色い出口案内で曲がってください。大手町・日比谷・有楽町は改札前までの概略再現です。</p>
 <p>保存は1か所です。ゲストはこのブラウザ、ログイン中は同じアカウントから再開できます。</p>
 <p>出典　<a href="https://www.mlit.go.jp/plateau/" rel="noopener noreferrer" target="_blank">国土交通省 Project PLATEAU</a> 3D都市モデル 千代田区（2025年度）の建築物と道路を加工。外観・内装は一部を推定して再現しています。車両や人の動きはシミュレーションです。</p>
-<p>ストリートビューは推定座標に近い撮影位置で別画面に開きます。撮影時期や視点は異なる場合があります。</p></details>
+<p>丸ビル東京駅側と大手町の森では屋外の撮影地点を指定しています。画像が表示されない場合は「現在地の地図」を開いてください。その他の場所では撮影位置を自動選択するため、時期や階が異なる場合があります。</p><p>地下通路と駅の一部は、<a href="https://www.mlit.go.jp/plateau/use-case/uc23-05/" target="_blank" rel="noopener">国交省の地下街モデル</a>を参照し、<a href="https://www.jreast.co.jp/estation/stations/1039.html" target="_blank" rel="noopener">JR東日本</a>・<a href="https://www.tokyometro.jp/station/tokyo/yardmap/index_print.html" target="_blank" rel="noopener">東京メトロ</a>・<a href="https://www.t-i-forum.co.jp/img/visitors/facilities/square/131-12-access-02.pdf" target="_blank" rel="noopener">東京国際フォーラム</a>の案内をもとに簡略化しています。距離、仕上げ、入口の位置は推定を含みます。現地の経路案内には使えません。</p></details>
 <button id="resume">散歩に戻る</button>
 </div></div></dialog>
 <script type="module" src="boot.js"></script>

@@ -1,4 +1,7 @@
+import {yurakuchoStreets} from './yurakucho.js';
 import * as T from '../lib/three.js';
+import {grove} from './otemachiForest.js';
+export {forestFloor} from './otemachiForest.js';
 import {streetObjects} from './streetObjects.js';
 import {streets,buildings,links,inside,onRoad,onPaving,doors} from './realLayout.js';
 const {PI,abs,hypot,sin,cos,atan2,floor,min,max}=Math, H=PI/2;
@@ -272,31 +275,23 @@ export function realStreets(scene,kit){
   const x=26+i*8;stripe(x,-28,7.99,.22,0,0x737879,.058);
   for(let s of [-1,1])if(!onRoad(x,-28+s*9))bollard(x,-28+s*9)
  }
- for(let s of [-1,1]){
-  rect(-73+s*10.84,-454,17.4,84,grassMat,.119);
-  for(let i=0;i<11;i++){
-   const x=-73+s*(6+rand()*10),z=-491+i*7.44;
-   if(abs(z+453)>3.4&&!inside(x,z))tree(x,z,.17,1.14)
-  }
-  for(let i=0;i<4;i++)bench(-73+s*3.6,-428-i*16,-s*H);
-  for(let i=0;i<84;i++){
-   const z=-494+i*.95;
-   if(abs(z+453)<3.1||abs((z+428+160)%16-8)>6)continue;
-   const x=-73+s*(3.2+rand()*3);
-   bush(x,z,.85+rand(),.53+rand()*.57,rand()*PI,i%3,true);
-   shade(x,z,1.7,1.7,.138)
-  }
- }
+ grove(scene,kit,bench);
+ // Mature trees frame the recessed arcade while the central approach
+ // from both sides of the street stays clear.
+ tree(-40.91,-190.28,.145,1.13);
+ tree(-17.39,-189.95,.145,1.18);
  const forest=signMat(640,156,(c,w,h)=>{
   c.fillStyle='#3e463f';c.fillRect(0,0,w,h);c.fillStyle='#f1e9cc';c.textAlign='center';
   c.font='58px serif';c.fillText('大 手 町 の 森',320,69);c.font='32px Georgia';c.fillText('OTEMACHI FOREST',320,126)
  });
- box(-80,1.01,-412,7.26,1.72,.5,0x525754);sign(-80,1.01,-411.73,6.97,1.61,0,forest);block(-80,-412,7,.5);
+ box(-80,.061,-412,7.36,.182,.58,0x44423f);
+ box(-80,1.01,-412,7.26,1.72,.5,0x525754);sign(-80,1.01,-411.73,6.97,1.61,0,forest);block(-80,-412,7.36,.58);
  way(-136,-18.5,-H,0);way(-241,76,0,1);way(-205,-120,PI,0);way(-119,-408,-H,3);way(-5,72,0,1);
  // Tokyo International Forum plaza. Keep the main axis and crosswalks clear.
  for(const [x,z] of [[107,431],[108,443],[107,455],[106,467],[104,477],[115,431],[116,443],[115,455],[93,501],[88,513],[85,524],[82,535],[76,556],[73,570],[70,582],[66,601],[66,614]]){
   if(!inside(x,z,.4)){tree(x,z,.13,1.19);if(z%2&&!inside(x,z+2.6,.4))bench(x,z+2.6,H)}
  }
+ yurakuchoStreets(kit,stripe);
  if(baked)for(const {p,h,far} of buildings){
   if(far||h<28)continue;
   const X=p.map(t=>t[0]),Z=p.map(t=>t[1]),a=min(...X),b=max(...X),c=min(...Z),d=max(...Z);

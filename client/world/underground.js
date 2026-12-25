@@ -2,6 +2,7 @@
 import * as T from '../lib/three.js';
 import {facadeTools,plain} from './marunouchi.js';
 import {halfWidth as A,gates,forks,turnAt,exitX} from '../sim/access.js';
+import {extendPassages} from './districtPassages.js';
 import {buildingLink} from './maruPassage.js';
 const {PI,abs}=Math,H=PI/2,white=0xffffff,ink=0x293139,steel=0x849099;
 const L=50,glow=0xfffef3,ash=0xb9bec0;
@@ -129,11 +130,22 @@ export function concourse(scene,block){
   horizontal(s*(A-.125),.012,z,.25,d,0x373333,paving,.055,d/5)
  }
  flank(-1,-265,-253);flank(-1,-239,-50);flank(-1,-36,50);
- flank(1,-265,-237.05);flank(1,-232.95,-227.05);flank(1,-222.95,-50);
+ flank(1,-265,-237.05);flank(1,-232.95,-227.05);flank(1,-222.95,-54.55);flank(1,-50.65,-50);
+ // Connection by exit 3. The stairs up to the street stay separate.
+ horizontal(6.2,0,-52.6,6,3.9,white,paving,1.4,1);
+ horizontal(6.2,3.12,-52.6,6,3.9,white,light,1,1,true);
+ for(const side of [-1,1]){
+  box(6.22,1.54,-52.6+side*1.95,6.02,3.12,.08,0xbdae97);
+  box(6.22,.88,-52.6+side*1.83,6.02,.065,.07,steel,light);
+  box(6.22,2.985,-52.6+side*1.21,6.02,.065,.18,glow,light);
+  box(3.29,1.49,-52.6+side*1.866,.25,2.98,.16,ink)
+ }
+ panel(9.14,1.56,-52.6,3.91,3.12,-H,white,glazing);
  flank(1,-turnAt,turnAt);
- panel(0,1.56,-265,2*A,3.12,0,white,wall,1.3,1);
+
  // Wayfinding, drawn for the model. The signs lead only to modelled routes.
  const cache=new Map();
+ hang(3.28,-52.6,-H,direction('明治安田生命ビル','Meiji Yasuda Seimei Bldg.'),3.83);
  function direction(ja,en,n='',arrow='↑',green=false){
   const key=ja+en+n+arrow+green;
   if(!cache.has(key))cache.set(key,inked(1200,192,(g,r,t)=>{
@@ -156,7 +168,7 @@ export function concourse(scene,block){
   for(const a of [0,PI]){
    const north=a===0;
    const deep=z<-50;
-   const m=north?(z===-255?direction('東京駅方面改札','Tokyo Sta. Gate','B2','↙',true):direction('三菱商事ビル・丸ビル','Mitsubishi Corp. Bldg. / Marubiru','5a・b',z===-211?'↗':'↑')):
+   const m=north?(z===-255?direction('大手町駅・行幸地下通路','Otemachi / Gyoko Gallery','7','↑'):direction('三菱商事ビル・丸ビル','Mitsubishi Corp. Bldg. / Marubiru','5a・b',z===-211?'↗':'↑')):
      deep?direction('明治安田生命ビル','Meiji Yasuda Seimei Bldg.','3'):direction('馬場先通り','Babasaki-dori Ave.','1');
    if(a===0)hang(0,z,0,m);
    else panel(0,2.62,z-.081,3.55,.568,PI,white,m)
@@ -267,7 +279,7 @@ export function concourse(scene,block){
   const straight=sign(dest,'↑'),turn=sign(dest,s<0?'→':'←');
   // End return with the short stair flight on the east side.
   const z=s*47.9;
-  if(s>0)panel((exitX-A)/2,1.56,L,A+exitX,3.12,against,white,wall,2.4,1);
+  if(s>0)panel((exitX+A)/2,1.56,L,exitX-A,3.12,against,white,wall,1,1);
   else panel((exitX+A)/2,1.56,-L,exitX-A,3.12,0,white,wall,1,1);
   panel((A+exitX)/2,1.56,s*turnAt,exitX-A,3.12,against+PI,white,wall,1,1);
   horizontal((exitX+A)/2,0,z,exitX-A,L-turnAt,white,paving,1,1);
@@ -288,10 +300,8 @@ export function concourse(scene,block){
   horizontal(4.71,.025,z,4.63,.32,white,dots,14,1);
   horizontal(2.48,.027,z,.635,.635,white,dots,2,2);
   horizontal(6.99,.026,z,.59,2.96,white,dots,2,9);
-  if(s>0){
-   box(.67,1.61,49.914,3.29,.664,.084,ink);
-   panel(.67,1.611,49.868,3.21,.61,PI,white,turn);
-  }else hang(2.8,-47.9,-H,turn,3.06);
+  hang(2.8,z,-H,straight,3.06);
+  hang(0,z-s*4.8,against,turn,3.06);
   for(let j=0;j<2;j++){
    const pos=s*(17.63+j*21.87),side=j?-s:s;if(s===-1&&j===1)continue;
    box(side*(A-.055),1.57,pos,.117,1.048,4.03,0x5c6468);
@@ -319,6 +329,7 @@ export function concourse(scene,block){
    panel(s*3.125,1.56,zz,3.25,s>0?.762:.95,-s*H,white,m)
   }
  }
+ extendPassages({box,panel,beam,quad,block,horizontal,inked,paving,light,dots,tactile,wall,oak});
  finish()
 }
 // Only geometry, per-visit panels and their maps belong to this room.

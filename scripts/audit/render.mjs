@@ -34,7 +34,7 @@ const load=p=>import(pathToFileURL(join(src,'client',p+'.js')));
 const T=await load('lib/three'),{CPU}=await load('render/cpu'),{realCity}=await load('world/realCity'),{landmarks}=await load('world/landmark'),{avenue}=await load('world/avenue'),{realStreets}=await load('world/realStreets'),{villageMotion}=await load('world/villageEntry'),{makeCar}=await load('world/models');
 const scene=new T.Scene(),root=new T.Group(),blocks=[];
 const add=(x,z,w,d)=>blocks.push({x,z,w:w/2,d:d/2});
-const W=1280,H=720,can=createCanvas(W,H),ren=new CPU(can),cam=new T.PerspectiveCamera(57,W/H,.11,660);
+const W=1280,H=720,can=createCanvas(W,H),ren=new CPU(can,270000),cam=new T.PerspectiveCamera(57,W/H,.11,660);
 mkdirSync(out,{recursive:true});ren.setPixelRatio(1);ren.setSize(W,H);
 let street,motion;
 if(check||only.some(id=>!vehicle(id))){

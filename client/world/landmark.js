@@ -1,3 +1,4 @@
+import {stationViaduct} from './stationViaduct.js';
 // Brick station, ramparts and moat. Y is up. Geometry is batched by surface,
 // keeping the many stone courses, windows and roof seams in a few draw calls.
 import * as T from '../lib/three.js';
@@ -143,7 +144,7 @@ export function landmarks(world, register, real=false) {
     s.box(x,b-.076,z+.155,W+.69,.2,.5,granite);
     s.panel(x,b-.244,z+.026,W+.62,.145,darkRed);
   }
-  function masonryBand(x,W,z){
+  function masonryBand(x,W,z,obstacle=block){
     const depth=19;
     wall.box(x,9.87,z-depth/2,W,19.5,depth,red);
     s.box(x,1.1,z-depth/2,W+.28,1.98,depth+.35,taupe);
@@ -166,7 +167,7 @@ export function landmarks(world, register, real=false) {
         s.box(x+side*(W/2+.21),y,zz,.05,3.42,.14,zinc);
       }
     }
-    block(x,z-depth/2,W,depth);
+    obstacle(x,z-depth/2,W,depth);
   }
   function wing(x,width,count,z){
     masonryBand(x,width,z);
@@ -187,6 +188,151 @@ export function landmarks(world, register, real=false) {
         s.panel(v,12.56,z+.305,.32,9.94,granite);
       }
     }
+  }
+  // South wing and low circular end. Elevation and roof references:
+  // https://www.kajima.co.jp/tech/tokyo_station/album/
+  // https://kyouka3kodemari55.blog.fc2.com/blog-entry-2.html
+  // Only this wing turns with the street. The dome, entrance and the rest
+  // of the station keep their world coordinates. The rotunda is circular,
+  // so lengthen the row of bays between the two instead of shearing it.
+  function southWing(){
+    const oldSeed=seed;
+    const cx=126.04, cz=-228, rx=132.85-cx, R=rx*scale;
+    const batches=[s,w,wall],startAt=batches.map(m=>m.pos.length);
+    // Approximate centreline in metres from the back of the south dome to
+    // the rotunda. The west face stays clear of the tactile strip and curb.
+    const X=161,Z=144,run=X-132,rise=Z-106.25,L=Math.hypot(run,rise);
+    const dx=run/L,dz=rise/L;
+    const a=real?cx-L/scale:105.35,b=123.75,x=(a+b)/2,z=front+(real?-.68:.5);
+    const bays=real?11:5;
+    // Intersect each rotated footprint with horizontal strips. One large
+    // axis-aligned bounding box would also block the diagonal pavement.
+    function footprint(u,v,width,depth){
+      if(!real)return block(u,v,width,depth);
+      const low=(u-width/2-cx)*scale,high=low+width*scale;
+      const left=cz-v-depth/2,right=left+depth;
+      const south=high*dz-left*dx;
+      for(let n=low*dz-right*dx;n<south;n+=.25){
+        const end=Math.min(n+.25,south);
+        const l=Math.max((low-end*dz)/dx,(left+n*dx)/dz);
+        const r=Math.min((high-n*dz)/dx,(right+end*dx)/dz);
+        if(r>l)register(X+(l+r)/2,Z+(n+end)/2,r-l,end-n);
+      }
+    }
+    masonryBand(x,b-a,z,footprint);
+    hip(x,19.52,cz,b-a+1.03,20.2,4.13,b-a-5);
+    // Finely divided sashes with stone lintels and a shaded reveal.
+    // Express the tangent and depth in metres to avoid stretching on the curve.
+    function bay(X,Z,angle,y,h,width,detail){
+      const p=(u,v,d)=>[X+(u*cos(angle)+d*sin(angle))/scale,v,Z-u*sin(angle)+d*cos(angle)];
+      const panel=(u,v,d,l,H,c,mesh=s)=>mesh.quad(p(u-l/2,v-H/2,d),p(u+l/2,v-H/2,d),p(u+l/2,v+H/2,d),p(u-l/2,v+H/2,d),c);
+      panel(0,y,.026,width+.56,h+.48,darkRed);
+      panel(0,y,.05,width+.36,h+.28,granite);
+      panel(0,y,.08,width+.08,h+.07,black);
+      panel(0,y,.1,width,h,0x314456,w);
+      panel(0,y+h*.24,.11,width,h*.46,0x557084,w);
+      panel(0,y,.119,.085,h,granite);
+      for(let j=-1;j<=1;j++)panel(0,y+h*j/4,.128,width,.065,granite);
+      panel(0,y-h/2-.16,.15,width+.63,.17,light);
+      if(detail){
+        panel(0,y+h/2+.15,.16,width+.76,.17,light);
+        s.tri(p(-width*.61,y+h/2+.22,.154),p(width*.61,y+h/2+.22,.154),p(0,y+h/2+.6,.154),granite);
+      }else panel(0,y+h/2+.18,.151,.36,.41,light);
+    }
+    for(let j=0;j<bays;j++){
+      const u=real?a+(j+.5)*(118.8-a)/bays:a+1.83+j*2.90;
+      for(const [y,h] of [[4.23,3.19],[9.81,3.47],[15.21,3.21]])bay(u,z,0,y,h,1.66,y>5);
+      s.box(u+1.45,12.56,z+.27,.32,10.56,.45,granite);
+      s.box(u,20.78,z-2.54,1.74,1.65,2.92,zinc);
+      s.panel(u,20.62,z-1.067,1.09,1.05,black);
+      hip(u,21.53,z-2.54,2.11,3.11,.61,.6);
+    }
+    // Corner tower with a bell-shaped ridge, paired oculi and a finial.
+    const tower=121.38,face=z+1.38;
+    wall.box(tower,10.1,face-2.91,5.24,20,5.82,0x9f452e);
+    footprint(tower,face-2.91,5.24,5.82);
+    for(const [y,h] of [[.81,1.44],[2,.26],[3,.16],[4.15,.16],[5.31,.16],[6.76,.3],[7.3,.22],[12.44,.23],[15.87,.24],[16.74,.2],[17.71,.19],[18.32,.21],[19.32,.47],[19.91,.48]]){
+      s.box(tower,y,face-2.91,5.41,h,5.98,y<1?taupe:granite);
+    }
+    for(const d of [-1,1]){
+      for(const [y,h] of [[4.18,3.3],[9.81,3.26],[14.36,2.2],[17.61,1.48]]){
+        bay(tower+d*1.13,face+.09,0,y,h,1.38,y===14.36);
+        bay(tower+2.7,face-2.91+d*1.31,tau/4,y,h,1.38,y===14.36);
+      }
+    }
+    const tc=face-2.91;
+    s.box(tower,20.25,tc,5.99,.31,6.65,slate);
+    const edge=(i,h,r)=>[tower+(i<2?-r:r),h,tc+((i+1)%4<2?-r:r)];
+    for(let i=0;i<4;i++){
+      for(const [h,H,r,l] of [[20.4,21.8,3,1.63],[21.8,23.06,1.63,.97],[23.06,24.7,.97,.57]]){
+        s.quad(edge(i,h,r),edge((i+1)%4,h,r),edge((i+1)%4,H,l),edge(i,H,l),zinc);
+        s.beam(edge(i,h,r),edge(i,H,l),.078,trim,4);
+      }
+    }
+    roundel(tower,21.62,tc+2.53,.6);
+    s.beam([tower,24.64,tc],[tower,25.46,tc],.69,slate,10,.17);
+    s.beam([tower,25.42,tc],[tower,26.79,tc],.078,trim,6,.025);
+    // Two ranks of high windows under the flared eaves. Geometry follows
+    // the same circular plan as the narrow collision strips.
+    const pt=(t,y,r)=>[cx+r*sin(t)/scale,y,cz+r*cos(t)];
+    const strip=(i,N,h,H,r,l,c,m=s)=>{
+      const A=tau*i/N,B=tau*(i+1)/N;
+      m.quad(pt(A,h,r),pt(B,h,r),pt(B,H,l),pt(A,H,l),c);
+    };
+    wall.box((b+cx)/2,7.3,cz,cx-b,14.4,R*2,red);
+    footprint((b+cx)/2,cz,cx-b,2*R);
+    if(real){
+      // The inner semicircle lies within the straight wing. Slice the
+      // circle directly in world coordinates, independent of its rotation.
+      for(let j=-32;j<32;j++){
+        const r=R*Math.sqrt(1-(Math.min(Math.abs(j),Math.abs(j+1))/32)**2);
+        register(X,Z+R*(j+.5)/32,2*r,R/32);
+      }
+    }else for(let j=0;j<18;j++)block(cx+rx*(j+.5)/18,cz,rx/18,2*R*Math.sqrt(1-(j/18)**2));
+    for(let j=0;j<30;j++)strip(j,60,.11,14.53,R,R,0xae5137,wall);
+    for(const [y,h] of [[.76,1.33],[1.55,.24],[2.36,.21],[3.47,.17],[4.6,.17],[5.73,.17],[6.76,.34],[7.46,.24],[12.98,.21],[14.19,.32]]){
+      const c=y<1?taupe:granite;
+      s.box((b+cx)/2,y,cz,cx-b,h,2*R+.137,c);
+      for(let j=0;j<30;j++)strip(j,60,y-h/2,y+h/2,R+.07,R+.07,c);
+    }
+    for(let j=0;j<=8;j++){
+      const t=j*tau/16,[X,,Z]=pt(t,0,R+.083);
+      bay(X,Z,t,4.11,3.73,1.51,false);
+      bay(X,Z,t,10.04,3.83,1.61,true);
+      if(j===8)continue;
+      const A=t+tau/32;
+      for(const [y,h,r,c] of [[1.45,13.62,.44,0x94402d],[1.92,12.97,.36,0xb45639],[11.82,13.43,.28,granite],[12.93,13.19,.52,light]]){
+        const P=(u,v)=>pt(A+u/R,v,R+(c===granite?.32:h>13.4?.24:.29));
+        s.quad(P(-r,y),P(r,y),P(r,h),P(-r,h),c);
+      }
+    }
+    // Swept apron and ribbed copper cupola.
+    const profile=[[14.34,R+.74,slate],[14.61,R+.79,slate],[14.97,R+.18,zinc],[15.7,R-.75,zinc],[16.8,4.84,zinc],[17.06,4.56,slate],[17.29,4.58,0x55332c],[17.96,4.7,0x533530],[18.64,4.58,0x694741],[19.42,4.06,0x775249],[20.17,3.12,0x79574f],[20.86,1.73,0x705048],[21.37,.48,0x654944],[22.22,.14,slate]];
+    for(let i=0;i<48;i++)for(let k=1;k<profile.length;k++){
+      const [y,r]=profile[k-1],[h,l,c]=profile[k];
+      strip(i,48,y,h,r,l,c);
+      if(!(i%2))s.beam(pt(tau*i/48,y,r),pt(tau*i/48,h,l),.053,k<6?trim:0x392929,3);
+    }
+    s.beam([cx,22.14,cz],[cx,23.02,cz],.13,slate,8,.04);
+    for(let j=0;j<bays;j++)for(const [y,h] of [[4.23,3.19],[9.81,3.47],[15.21,3.21]])
+      bay(a+(j+.5)*(b-a)/bays,z-19,tau/2,y,h,1.62,y>5);
+    if(real)batches.forEach((m,i)=>{
+      for(let j=startAt[i];j<m.pos.length;j+=3){
+        const along=(m.pos[j]-cx)*scale,across=cz-m.pos[j+2];
+        m.pos[j]=(Z+along*dz-across*dx-tz)/scale;
+        m.pos[j+2]=tx-219-(X+along*dx+across*dz);
+      }
+    });
+    // These windows belong to the unrotated part along the railway.
+    for(const [start,end,Z,n] of [[15.25,80.75,front-19,14],[80.5,105.5,-233.11,5]]){
+      for(let j=0;j<n;j++)for(const [y,h] of [[4.23,3.19],[9.81,3.47],[15.21,3.21]]){
+        if(start===80.5&&y<7)continue;
+        bay(start+(j+.5)*(end-start)/n,Z,tau/2,y,h,1.62,y>5);
+      }
+    }
+    // Preserve the random sequence of the rest of the city.
+    seed=oldSeed;
+    for(let i=0;i<18;i++)rand();
   }
   function entrance(x,z,width){
     const kw=width/3;
@@ -212,7 +358,18 @@ export function landmarks(world, register, real=false) {
     s.box(x,6.23,z+1.21,width+2.12,.44,2.61,slate);
     s.box(x,6.56,z+1.21,width+2.42,.34,2.74,trim);
     s.box(x,6.76,z+1.21,width+2.51,.105,2.79,granite);
-    block(x,z+1,width+1,2.21);
+    if(x===93){
+      for(let i=0;i<4;i++)block(x-half+kw*i,z+1.66,1.01,1.12);
+      block(x,z+.19,width,.38);
+      const sign=texture(960,144,(g,W,H)=>{
+        g.fillStyle='#242c2f';g.fillRect(0,0,W,H);
+        g.fillStyle='#fffef1';g.textAlign='center';g.font='bold 70px "Noto Sans CJK JP",sans-serif';
+        g.fillText('丸の内南口',W/2,72);
+        g.font='37px sans-serif';g.fillText('Marunouchi South Exit',W/2,121);
+      });
+      const panel=new T.Mesh(new T.PlaneGeometry(5.3,.93),new T.MeshBasicMaterial({map:sign}));
+      panel.position.set(x,5.52,z+2.39);scene.add(panel);
+    }else block(x,z+1,width+1,2.21);
   }
   function dome(x){
     const z=-214.11, center=z-11.2;
@@ -314,9 +471,10 @@ export function landmarks(world, register, real=false) {
   }
   wall.box(0,8.96,front-8,33,17.8,15,red);
   for(const sign of [-1,1]){
-    wing(48*sign,65.5,14,front);wing(sign*119.1,27.5,6,front+.5);
+    wing(48*sign,65.5,14,front);if(sign===1)southWing();else wing(sign*119.1,27.5,6,front+.5);
     dome(sign*93);
     for(const p of [32.3,64.9,122.24]){
+      if(sign===1&&p===122.24){for(let i=0;i<3;i++)rand();continue}
       const x=p*sign,z=front+1.08;
       wall.box(x,9.74,z-1.58,5.48,19.23,3.16,red);
       block(x,z-1.58,5.48,3.16);
@@ -327,7 +485,8 @@ export function landmarks(world, register, real=false) {
     }
   }
   middle();
-  for(let j=0;j<4;j++){
+  if(real)stationViaduct(world,register);
+  else for(let j=0;j<4;j++){
     const z=-246-j*8.77;
     s.box(0,12.62,z,323,1.57,7.81,0x8b9999);
     hip(0,13.4,z,324,8.01,1.71,321,0x667680);

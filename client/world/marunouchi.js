@@ -13,7 +13,7 @@ function surface(name,w,h,draw,lit=false){
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const rect=(x,y,l,b,col)=>{g.fillStyle=col;g.fillRect(x,y,l,b)};
  draw(g,w,h,rect,rand);
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+ const map=new T.CanvasTexture(c);map.name=name;map.colorSpace=T.SRGBColorSpace;
  map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
  const mat=new (lit?T.MeshLambertMaterial:T.MeshBasicMaterial)({map,vertexColors:true});
  materials.set(name,mat);return mat;
@@ -77,7 +77,7 @@ function plaque(kind){
  return surface('plate-'+kind,768,160,(g,w,h,r)=>{
   const [jp,en,bg,ink]=titles[kind];r(0,0,w,h,bg);g.textAlign='center';g.textBaseline='middle';
   g.fillStyle=ink;g.font=(kind==='kitte'?'bold 108px Arial':'600 77px "Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif');g.fillText(jp,w/2,59,w-56);
-  g.font='30px Georgia,serif';g.fillText(en,w/2,132,w-56);
+  g.font=kind==='maru'?'bold 37px Georgia,serif':'30px Georgia,serif';g.fillText(en,w/2,kind==='maru'?127:132,w-56);
   if(kind==='post'){r(28,24,127,76,bg);g.fillStyle='#ce3119';g.font='italic bold 76px Arial';g.fillText('JP',91,64)}
   else if(kind!=='forum'){r(0,2,w,2,'#b49b68');r(0,155,w,2,'#b49b68')}
  })
@@ -107,11 +107,11 @@ function museumWindow(){
 }
 // Station-side public entrance, looking west. The office entrance facing
 // Gyoko-dori and its historic bronze doors are a different part of the building.
-// https://office.mec.co.jp/storage/buildings/011401/gallery/011401_gallery_12_org_a.jpg
 // https://happyfull.net/seikatsubouei/maru-buil-access.pdf p.1, steps 3–4
-// https://www.tannpouki.jp/wp-content/uploads/2022/04/image-139.jpg
-function stationEntrance({box,beam,quad,panel,solid,arch}){
- const white=0xffffff,pale=0xe8dac7,edge=0xbaa994,bronze=0x423935;
+// https://store.united-arrows.co.jp/ua_columns/news/conte/13163
+// https://www.marunouchi.com/tenants/20051/ and /tenants/1043/
+function stationEntrance({box,beam,panel,solid,opal}){
+ const white=0xffffff,pale=0xe6e1d9,edge=0x847e76,bronze=0x393633;
  // The public passage continues behind the doors. Recessed lighting and
  // the narrower ceiling bays recede into the arcade, above a free aisle.
  const passage=surface('maru-station-passage',1024,512,(g,w,h,r,R)=>{
@@ -175,86 +175,168 @@ function stationEntrance({box,beam,quad,panel,solid,arch}){
   for(let i=0;i<40;i++)r(i*26,465,2,46,'#3f3a3529');
   for(const x of [325,704]){r(x-15,312,31,110,'#403b35');r(x-12,317,25,64,'#bdb3a6');r(x-12,317,25,9,'#57463d')}
  });
- const reflection=surface('maru-station-reflection',512,512,(g,w,h,r)=>{
+ const reflection=surface('maru-station-reflection',512,512,(g,w,h,r,R)=>{
   const t=g.createLinearGradient(0,0,0,h);
   ['#17272d','#45616c','#72919c','#484641','#899192'].forEach((c,i)=>t.addColorStop([0,.42,.6,.78,1][i],c));r(0,0,w,h,t);
   for(let i=0;i<22;i++){
    const x=i*24;
    r(x,238,20,152,'#393b3d92');r(x+5,264,12,112,'#767a7d87');r(x,320,20,5,'#e2e2dc73')
   }
+  // Reflected street foliage and slivers of the sky between the trees.
+  for(let i=0;i<28;i++){
+   const x=R()*w,y=78+R()*209;
+   for(let j=0;j<284;j++){
+    const a=2*PI*R(),d=R()**.5;
+    g.fillStyle=['#273834','#526547','#67735d','#3a5044'][j%4];
+    g.beginPath();g.ellipse(x+67*d*cos(a),y+58*d*sin(a),3+R()*3,1+R()*2,a,0,2*PI);g.fill()
+   }
+  }
   for(const x of [6,195,446])r(x,0,4,h,'#e7f0ee77')
  });
  reflection.transparent=true;reflection.opacity=.292;reflection.depthWrite=false;
- const pitch=4.82,base=3.09,rx=2.03,ry=2.16;
- // Local coordinates inherit the building's nonuniform scale. Keep the
- // stone piers behind the existing pedestrian collision boundary.
- panel(0,2.866,24.172,14.42,5.667,0,white,passage);
- box(0,.075,24.89,14.67,.065,1.475,edge);
- box(0,5.611,24.921,15.16,.246,1.358,pale);
- box(0,5.697,24.99,15.32,.115,1.32,edge);
- for(const i of [-1.5,-.5,.5,1.5]){
-  const x=pitch*i;
-  box(x,1.565,24.893,.758,3.096,1.493,pale);
-  box(x,.231,24.918,.813,.36,1.503,edge);
-  box(x,.442,24.921,.791,.072,1.47,pale);
-  for(let j=1;j<7;j++)panel(x,.41+j*.392,25.651,.756,.012,0,edge);
-  box(x,3.057,24.89,.803,.104,1.519,edge);
-  box(x,4.331,24.92,.777,2.502,1.414,pale);
-  for(let j=1;j<=5;j++){
-   const h=.407*j,run=rx*(1-Math.sqrt(1-(h/ry)**2));
-   const outer=Math.abs(i)>1;
-   panel(x-(outer?Math.sign(i)*run*.5:0),3.12+h,25.649,.773+run*(outer?1:2),.011,0,edge)
+ // Narrow joints and square sections on both the stone exterior and
+ // the darker reveals. All dimensions are local to the scaled podium.
+ const granite=surface('maru-entrance-granite',384,384,(g,w,h,r,R)=>{
+  r(0,0,w,h,'#e8e7e2');
+  for(let j=0;j<21500;j++)r(w*R(),h*R(),R()*2.12,1+R(),R()<.5?'#554c3e24':'#fffefa6c');
+  for(let j=0;j<6;j++){
+   r(0,64*j,w,1.6,'#877d72');r(0,64*j+2,w,1,'#fffefa');
+   r(0,64*j,w,63,j%2?'#78522c06':'#77717b0a')
   }
- }
- for(const k of [-1,0,1]){
-  const x=k*pitch,N=20;
-  // A continuous stone spandrel over deep curved reveals.
-  const rim=i=>[x-rx*cos(PI*i/N),base+ry*sin(PI*i/N),25.633];
-  for(let j=0;j<N;j++){
-   const a=rim(j),b=rim(j+1);
-   quad(a,b,[b[0],5.57,b[2]],[a[0],5.57,a[2]],pale)
+ },true);
+ // Looking across the aisle, the rails sit behind the glass. The displays
+ // are drawn at pedestrian scale, independent of the floor-to-floor height.
+ const shopfront=surface('maru-station-boutiques',1536,576,(g,w,h,r,R)=>{
+  const fabric=['#373638','#816443','#ede6d1','#655249','#f0ebdd','#332c2c','#bbb5a1','#555d55'];
+  for(let side=0;side<2;side++){
+   const left=768*side;
+   const t=g.createLinearGradient(0,0,0,h);
+   (side?['#535655','#a49b81','#694433','#ffdea0','#c2976e','#fff8e7']:
+    ['#403e3d','#777165','#4a4038','#e3cdad','#bfa589','#f7ede1']).forEach((s,i)=>t.addColorStop(i/5,s));
+   r(left,0,768,h,t);
+   for(let k=0;k<14;k++)r(left+56*k,0,1,h,'#28231d4a');
+   for(let k=0;k<4;k++){
+    const x=left+5+k*192;
+    r(x,300,166,228,k%2?'#624b3e9f':'#51413066');
+    r(x+4,307,158,218,k%2?'#daba89':'#c8af95');
+    for(let u=0;u<3;u++)r(x+4,318+57*u,158,3,'#755133');
+    for(let u=0;u<11;u++)r(x+R()*125,362,32,11,'#574339')
+   }
+   r(left,204,768,75,side?'#674432':'#2c2624');
+   r(left,284,768,6,'#fff3ce');r(left,290,768,4,'#ffce86');
+   for(let j=0;j<14;j++)r(left+28+j*55,269,11,4,'#ffefbf');
+   r(left,532,768,44,'#e5d7be');
+   for(let rail=0;rail<2;rail++){
+    const x=left+18+rail*465,y=333+R()*39;
+    r(x,y,256,4,'#856847');r(x,y,256,1,'#ffedc4');
+    for(const u of [5,248])r(x+u,y,3,215-R()*19,'#6f583d');
+    for(let k=0;k<9;k++){
+     const u=x+22+26*k,F=78+R()*74;
+     r(u,y,1.7,17,'#73502e');
+     g.fillStyle=fabric[Math.floor(R()*fabric.length)];g.beginPath();
+     for(let [a,b] of [[-17,24],[-6,15],[5,15],[16,22],[19,92],[13,99],[10,57],[11,F],[-12,F],[-10,53],[-14,98],[-20,94]])g.lineTo(u+a,y+b);
+     g.fill();r(u-5,y+23,3,F-23,'#fff3d13b');r(u+9,y+26,3,F-26,'#140e1c46')
+    }
+   }
+   r(left+294,287,186,262,'#4f443332');r(left+297,290,180,5,'#fcdfaa');
+   r(left+320,357,39,127,'#eadac5');r(left+410,356,37,132,'#755641');
+   r(left+300,482,180,48,'#94755a');r(left+300,482,180,3,'#ddc599')
   }
-  arch(x,base,24.804,0,rx,ry,.076,.854,edge,N);
-  arch(x,base,24.803,0,rx+.079,ry+.079,.127,.864,pale,N);
-  arch(x,base,24.752,0,rx-.077,ry-.072,.086,.092,bronze,N);
-  for(let j=1;j<N;j+=2){
-   const a=PI*j/N;
-   beam([x-rx*cos(a),base+ry*sin(a),25.672],[x-(rx+.215)*cos(a),base+(ry+.215)*sin(a),25.672],.011,edge)
-  }
-  panel(x,2.789,24.717,4.085,5.487,0,white,reflection);
-  // Dark, narrow window framing continues above the glazed door set.
-  for(let j=-4;j<=4;j++){
-   const u=j*.494,Y=base+ry*Math.sqrt(1-(u/rx)**2);
-   const y=j%2===0||k!==0?.09:2.04;
-   beam([x+u,y,24.817],[x+u,Y,24.817],j%2===0?.067:.036,bronze)
-  }
-  for(const y of [.163,2.089,3.092,4.193]){
-   const d=y<=base?rx:rx*Math.sqrt(1-((y-base)/ry)**2);
-   beam([x-d,y,24.828],[x+d,y,24.828],.068,bronze)
-  }
- }
- // The commercial entrance has a shallow bronze transom, not the large
- // two-line plaque used on the other sides.
- for(const u of [-1.948,-.977,0,.977,1.948]){
-  beam([u,.127,24.915],[u,2.053,24.915],.055,0x726254)
- }
- for(const y of [.166,2.048])beam([-1.989,y,24.91],[1.989,y,24.91],.083,bronze);
- for(const u of [-.977,.977])for(const s of [-1,1]){
-  const x=u+.078*s;
-  beam([x,.568,25.055],[x,1.314,25.055],.039,0xc6ad84);
-  for(const y of [.612,1.27])beam([x,y,24.929],[x,y,25.064],.029,0x998061)
- }
- for(const y of [.943,.977]){
-  for(let j=-31;j<=31;j++)panel(j*.061,y,24.979,.037,.013,0,0xf1eedf)
- }
- box(0,2.29,25.113,4.047,.32,.934,0x362e27);
- box(0,2.46,25.121,4.079,.056,1.006,0x786551);
- const mark=surface('maru-station-mark',512,96,(g,w,h,r)=>{
-  g.textAlign='center';g.textBaseline='middle';
-  g.font='600 69px "Noto Serif CJK JP",serif';g.fillStyle='#ece4cf';g.fillText('丸 ビ ル',256,46,435)
  });
- mark.alphaTest=.33;
- panel(0,2.29,25.59,1.297,.274,0,white,mark);
+ const silver=0xb0ada4,dark=0x413d38,metal=0x79736a;
+ const half=2.34,shop=(49.58-3.54)/7,head=5.49;
+ const pier=(x,w,front)=>{
+  const depth=front-23.86;
+  box(x,2.82,front-depth*.5,w,5.58,depth,pale,granite,2.72,2.72);
+  box(x,.159,front-depth*.5,w+.038,.275,depth+.036,0x7e7a74);
+  if(abs(x)<4){
+   const s=Math.sign(x);
+   box(s*(half+.013),2.806,25.02,.06,5.43,1.195,0x6d6a67,granite,2.72,2.72);
+   panel(s*(half+.057),2.814,front+.004,.031,5.31,0,0x918a7e)
+  }
+ };
+ for(const s of [-1,1]){
+  pier(s*(half+.484),.968,25.631);
+  for(let j=0;j<3;j++)pier(s*(j+1.5)*shop,.714,24.64)
+ }
+ box(0,.077,25.033,2*half,.065,1.26,0x857f75);
+ box(0,5.593,24.936,6.59,.285,1.412,pale,granite,2.72,2.72);
+ // An open view down the public passage through the glazed entry.
+ // Keep the pavement and the door plane in front of the retail plinth.
+ panel(0,2.79,24.43,4.693,5.408,0,white,passage,.543,1,.228);
+ // The interior bridge is visible behind the upper glazing.
+ box(0,3.385,24.519,4.746,.32,.135,0x746957);
+ box(0,3.562,24.527,4.746,.044,.14,silver);
+ box(0,4.156,24.542,4.746,.041,.066,silver);
+ for(let i=-4;i<=4;i++)box(i*.534,3.849,24.533,.018,.588,.044,silver);
+ box(0,3.214,24.532,4.728,.02,.13,white,opal);
+ panel(0,2.79,24.793,4.677,5.411,0,white,reflection);
+ for(let i=-3;i<=3;i++){
+  const x=half*i/3;
+  box(x,(head+2.04)/2,24.827,.019,head-2.04,.087,dark);
+  for(const y of [2.13,3.235,4.344,5.358]){
+   for(const dx of [-.042,.042])if(abs(x+dx)<half){
+    box(x+dx,y,24.855,.082,.021,.047,metal);
+    box(x+dx*1.71,y,24.887,.033,.044,.024,silver)
+   }
+  }
+ }
+ for(const y of [3.259,4.362])box(0,y,24.813,4.675,.014,.026,dark);
+ // Brushed steel lintel and sliding leaves with two rows of marker dots.
+ box(0,2.037,24.882,4.677,.13,.208,silver);
+ box(0,1.976,24.875,4.68,.022,.231,dark);
+ for(const s of [-1,1]){
+  for(let i=1;i<=3;i++)box(s*half*i/3,1.04,24.859,.023,1.874,.068,metal);
+  box(s*.011,1.04,24.918,.016,1.874,.043,silver);
+  box(s*1.17,.139,24.907,2.337,.047,.073,metal);
+  box(s*.782,1.041,24.902,.098,.094,.024,0xb3aa82)
+ }
+ for(const y of [.872,.919])for(let j=-36;j<=36;j++)panel(j*.063,y,24.955,.03,.014,0,0xeae8da);
+ // A shallow horizontal canopy. Its edge stays above the approach and
+ // leaves the full width of the existing pedestrian trigger accessible.
+ box(0,2.812,25.58,4.694,.267,1.146,bronze);
+ box(0,2.939,25.58,4.743,.056,1.219,edge);
+ box(0,2.702,25.605,4.713,.051,1.151,0x262728);
+ for(let i=-5;i<=5;i++)box(i*.425,2.67,25.623,.014,.026,1.04,metal);
+ for(let i=-2;i<=2;i++)box(i*.845,2.659,25.687,.157,.031,.087,white,opal);
+ const mark=surface('maru-station-mark',512,96,(g,w,h,r)=>{
+  r(0,0,w,h,'#393633');
+  g.textAlign='center';g.textBaseline='middle';
+  g.font='600 69px "Noto Serif CJK JP",serif';g.fillStyle='#fff4e1';g.fillText('丸 ビ ル',256,46,435)
+ });
+ panel(0,2.816,26.164,1.22,.213,0,white,mark);
+ for(const s of [-1,1]){
+  // Pale planters sit in the corners, outside the 7 m crossing width.
+  const x=s*2.112;
+  box(x,.277,25.222,.406,.326,.49,0xe5decd);
+  box(x,.435,25.222,.444,.049,.517,0xf5f0dc);
+  for(let j=0;j<9;j++){
+   const h=.18+.293*(.5+.5*cos(j*2.77)),a=2.4*j;
+   beam([x,.44,25.22],[x+.17*cos(a),.44+h,25.22+.18*sin(a)],.116,[0x38502c,0x606f31,0x819348][j%3])
+  }
+  // Shop 05 (north) and 04 (south) flank the public aisle on the 1F plan.
+  const label=surface(s>0?'maru-conte':'maru-muse',512,128,(g,w,h,r)=>{
+   r(0,0,w,h,s>0?'#483330':'#1e1d1b');g.textAlign='center';g.textBaseline='middle';
+   g.font=s>0?'75px sans-serif':'bold 58px serif';g.fillStyle='#fff4d3';
+   g.fillText(s>0?'conte':'MUSE',256,s>0?65:45);
+   if(s<0){g.font='24px serif';g.fillText('de Deuxième Classe',256,95)}
+  });
+  panel(s*shop,2.848,24.344,shop+.034,5.37,0,white,shopfront,.499,1,s>0?.5:.001);
+  panel(s*shop,2.848,24.439,shop+.034,5.37,0,white,reflection);
+  box(s*shop,.162,24.437,shop,.152,.24,metal);
+  box(s*shop,2.766,24.463,shop,.067,.128,bronze);
+  box(s*shop,2.492,24.469,1.896,.486,.093,bronze);
+  panel(s*shop,2.492,24.522,1.858,.462,0,white,label);
+  for(let i of [-1,1]){
+   box(s*shop+i*.926,1.218,24.501,.044,2.024,.077,metal);
+   box(s*shop+i*.063,1.022,24.565,.031,.527,.064,silver)
+  }
+  for(let i=-3;i<=3;i++){
+   const u=s*(shop+.928*i);
+   box(u,2.882,24.459,.013,5.31,.024,metal);
+   for(const y of [.31,2.36,3.615,4.91])box(u,y,24.486,.075,.033,.027,silver)
+  }
+ }
  solid(0,25.04,9.82,1.28)
 }
 function facadeTools(scene,block,kind,x,z,rotation){
@@ -337,6 +419,92 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
   if(classic)arch(0,top+.06,24.64,0,5.07,1.33,.24,.56,trim,16);
   solid(0,25.04,9.82,1.28)
  }
+ // Shin-Marunouchi: east faces Tokyo Station, south faces Gyoko-dori.
+ // Exterior framework and the east–west passage, not a new walk-through.
+ // https://www.mjd.co.jp/projects/29049/
+ // https://www.kikukawa.com/product/shinmarunouchi-building/
+ // The street nameplates are scaled wayfinding aids, not surveyed signs.
+ function shinFront(n,depth){
+  const bronze=0x433e3a,joint=0x211f1f,lip=0x9b9285;
+  const band=(u,y,d,w,h,t,c)=>pier(n,u,y,depth+d,w,h,t,c);
+  const plate=surface('shin-bay-title',1024,162,(g,w,h,r)=>{
+   r(0,0,w,h,'#242524');r(0,0,w,3,'#81796b');r(0,h-4,w,4,'#6b6156');
+   g.textBaseline='middle';g.fillStyle='#f4ebd9';g.font='bold 83px "Noto Sans CJK JP",sans-serif';
+   g.fillText('新丸ビル',46,84,341);r(424,37,2,88,'#968a74');
+   g.font='bold 43px sans-serif';g.fillText('SHIN-MARUNOUCHI',468,58,521);
+   g.font='37px sans-serif';g.fillText('B U I L D I N G',469,110,513)
+  });
+  if(n%2){
+   // No nameboards across piers. The display bay is 4.48 wide and the
+   // horizontal spandrel starts at y=5.485; the rail stays below it.
+   const u=-2.24;
+   band(u,4.92,.016,3.72,.68,.62,bronze);
+   band(u,4.56,.055,3.74,.05,.73,lip);
+   face(n,u,4.92,depth+.344,3.53,.588,white,plate);
+   return
+  }
+  // Viewed from the station or Naka-dori, the repeated arches and pendant
+  // lights are seen through the glazing. The doors remain closed.
+  const passage=surface('shin-passage',1152,704,(g,w,h,r)=>{
+   const shade=g.createLinearGradient(0,0,0,h);
+   ['#8e8874','#ebd9b4','#332b25','#16191b','#c6a887'].forEach((col,j)=>shade.addColorStop(j/4,col));
+   r(0,0,w,h,shade);
+   for(let j=0;j<6;j++){
+    const k=.69**j;
+    g.save();g.translate(w/2,483);g.scale(k,k);
+    r(-567,-477,1134,694,'#26231f');r(-428,-454,856,642,'#807869');
+    r(-390,-432,780,594,'#ead8b6');r(-337,-413,674,541,'#867960');
+    r(-332,-407,664,522,'#fff1cf');
+    for(const s of [-1,1]){
+     r(s*483-34,-483,68,698,'#181715');r(s*483-12,-478,3,688,'#8a7563');
+     r(s*406-24,-138,48,293,'#463223');r(s*400-13,-124,26,211,'#ceaa7d');
+     g.fillStyle='#c7b399';g.beginPath();g.moveTo(s*496,215);g.lineTo(s*288,119);g.lineTo(0,119);g.lineTo(0,215);g.fill()
+    }
+    g.beginPath();g.ellipse(0,-67,437,353,0,PI,2*PI);g.strokeStyle='#161716';g.lineWidth=18;g.stroke();
+    for(const a of [-356,-238,238,356]){
+     const y=abs(a)===356?-217:-315;
+     r(a-2,-474,4,258,'#26221f');r(a-16,y,32,80,'#241f1c');r(a-13,y+6,26,68,'#ffebbc');r(a-7,y+6,10,68,'#fffdf4')
+    }
+    r(-292,-306,584,413,'#3b3531');g.restore()
+   }
+   r(529,443,94,64,'#c6d4cb');
+   for(let j=0;j<5;j++)r(529+j*23,443,4,64,'#746962');
+   const veil=g.createLinearGradient(0,0,w,h);
+   ['#6a9aa25a','#c7d4d01a','#66858537','#cccac521'].forEach((col,j)=>veil.addColorStop(j/3,col));
+   r(0,0,w,h,veil);
+   r(0,453,w,251,'#34545b30');r(0,573,w,7,'#efece6b6');r(0,585,w,3,'#efece677');
+   for(let i=0;i<8;i++)r(86+122*i,458,9,246,'#d8eeff29')
+  });
+  const back=n===0?.145:.534;
+  band(0,2.764,back-.52,8.36,5.56,1.016,joint);
+  face(n,0,2.78,depth+back,8.30,5.58,white,passage);
+  for(const s of [-1,1]){
+   band(s*4.24,2.76,back+.123,.22,5.69,.68,bronze);
+   band(s*4.21,2.76,back+.483,.033,5.69,.051,lip);
+   band(s*3.77,2.76,back+.087,.093,5.69,.17,joint)
+  }
+  // A pair of double doors under a glazed transom.
+  for(let j=-4;j<=4;j++){
+   band(.884*j,1.035,back+.074,.058,2.07,.123,joint);
+   if(j%2===0)band(.884*j,4.05,back+.056,.046,2.95,.086,bronze);
+   if(abs(j)===2)for(const s of [-1,1])band(.884*j+s*.083,.955,back+.169,.026,.75,.055,lip)
+  }
+  for(const y of [.078,1.98,2.624,5.345])band(0,y,back+.073,8.37,.088,.133,joint);
+  band(0,2.318,back+.061,8.39,.591,.128,joint);
+  face(n,0,2.318,depth+back+.145,3.68,.553,white,plate);
+  for(const s of [-1,1])band(2.93*s,2.318,back+.141,1.69,.025,.027,lip);
+  // Suspended canopy sits above all lettering, with a clear soffit.
+  band(0,3.46,back+.891,8.32,.095,1.91,0x91a4a0);
+  band(0,3.465,back+1.864,8.46,.156,.118,bronze);
+  for(let i=-4;i<=4;i++){
+   band(i,3.393,back+.893,.067,.094,1.921,bronze);
+   if(i%2===0){
+    const p=(y,d)=>[i*cos(n*H)+(depth+back+d)*sin(n*H),y,(depth+back+d)*cos(n*H)-i*sin(n*H)];
+    beam(p(3.5,1.77),p(5.46,.12),.031,lip)
+   }
+  }
+  solid((depth+back+.13)*sin(n*H),(depth+back+.13)*cos(n*H),8.62,.38)
+ }
  if(kind==='museum'){
   // L-shaped three-storey brick frontage and a steep hipped slate roof.
   const red=0x964632,stone=0xe1cdb0,slate=0x344149;
@@ -392,23 +560,26 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
   portal(4.94,stone,0x462e21);
   museumGarden({quad,solid},surface,ground);
  }else{
-  const stone=kit?0xe9e7dd:shin?0x6c5d50:0xc8a586;
+  const stone=kit?0xe9e7dd:shin?0x554e4a:0xc8a586;
   const trim=kit?0xbfc1bc:shin?0x302e29:0x967758;
-  const low=kit?23.82:shin?30.62:28.92;
-  const top=kit?113:shin?127:114;
+  const low=kit?23.82:shin?20.84:28.92;
+  const top=kit?113:shin?128.4:114;
   const mat=glass(shin?'bronze':'sky');
   solid(0,-.56,50.66,50.46);
-  display(0,-.56,49.58,49.26,5.8,kit?1:shin?2:0);
+  const merchandising=kind==='maru'?(side,point,k)=>side===0&&abs(point[0])<10?2:(k*3+side)%5:kit?1:shin?2:0;
+  display(0,-.56,49.58,49.26,5.8,merchandising);
   slab(0,.33,-.56,50.12,.43,49.7,.56,trim);
-  const floors=kit?4:6,step=(low-5.76)/floors;
+  const floors=kit||shin?4:6,step=(low-5.76)/floors;
   slab(0,(5.76+low)*.5,-.56,50,low-5.76,49.62,.69,kit?white:stone,masonry(false),6.25);
   for(let n=0;n<4;n++){
    const centre=n%2?25:n===0?24.25:25.37;
    for(let i=-5;i<=5;i++){
     const u=i*4.48;
-    if(abs(i)>0||n!==0){
+    // The Maru Building has a separate set of ground-level piers on this face.
+    if(n!==0||(abs(i)>0&&kind!=='maru')){
      const X=u*cos(n*H)+(centre-.096)*sin(n*H),Z=(centre-.096)*cos(n*H)-u*sin(n*H);
      if(n===0&&abs(i)===1)continue;
+     if(shin&&n===2&&i===0)continue;
      if(kit||n!==0){
       pier(n,u,2.97,centre-.096,kit?.58:.77,5.82,.76,stone);
       pier(n,u,.57,centre-.096,kit?.71:.92,.88,.9,trim);
@@ -432,13 +603,32 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
      pier(n,0,y-step*.43,centre+.11,49,.31,.35,trim)
     }
    }
-   if(!kit&&n===0)for(let k=-5;k<5;k++){
-    if(k===-1||k===0||(kind==='maru'&&(k===-2||k===1)))continue;
+   if(shin&&n===0)for(let k=-5;k<5;k++){
+    if(k===-1||k===0)continue;
     const U=(k+.5)*4.48;
-    if(shin){for(let t of [-1,1])beam([U+t*1.83,3.24,centre+.12],[U+t*1.11,4.5,centre+1.04],.094,gold)}
-    else arch(U,3.46,centre-.22,0,2,1.53,.36,.68,stone,11);
+    for(let t of [-1,1])beam([U+t*1.83,3.24,centre+.12],[U+t*1.11,4.5,centre+1.04],.094,gold)
    }
-   if(n%2){
+   if(shin){
+    // 31 m at the existing 1.49 vertical scale (roof incl. plant ~197.5 m).
+    // https://www.jssi.or.jp/bussiness/shuppan_detail/kaishiback/57-seishinshokai-shinmarubuild.pdf
+    // https://office.mec.co.jp/search/detail/011402/
+    for(let i=-5;i<=5;i++){
+     const u=i*4.48;
+     for(const sign of [-1,1])pier(n,u+sign*.239,(low+5.7)/2,centre+.489,.046,low-5.68,.097,0x89837b);
+     if(n%2||abs(i)>1)for(const sign of [-1,1])pier(n,u+sign*.336,3.26,centre+.306,.045,4.42,.078,0x91877d)
+    }
+    for(const y of [5.69,low-.15]){
+     for(const dy of [-.203,.203])pier(n,0,y+dy,centre+.581,49.24,.064,.099,0x8b847c);
+     for(let j=-21;j<=21;j++)pier(n,j*1.12,y,centre+.551,.045,.391,.134,trim)
+    }
+    shinFront(n,centre)
+   }else if(n%2&&kind==='maru'){
+    // Fit a single nameplate between the piers, below the horizontal
+    // stone course. Keep the south-west approach to Marucube clear.
+    const u=n===1?-2.24:2.24;
+    pier(n,u,4.92,centre+.016,3.68,.78,.62,trim);
+    face(n,u,4.92,centre+.344,3.52,.69,white,plaque(kind))
+   }else if(n%2){
     pier(n,0,5.43,centre+.12,9.82,1.91,.69,trim);
     face(n,0,5.43,centre+.483,9.45,1.88,white,plaque(kind))
    }
@@ -468,8 +658,8 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
     }
    }
   }
-  if(kind==='maru')stationEntrance({box,beam,quad,panel,solid,arch});
-  else portal(5.47,kit?0xb4bab9:gold,trim);
+  if(kind==='maru')stationEntrance({box,beam,panel,solid,opal});
+  else if(!shin)portal(5.47,kit?0xb4bab9:gold,trim);
   const W=kit?42:shin?37.55:39.4,D=kit?36:shin?40:34,dz=kit?-5.7:-2.8;
   const pitch=(top-low)/round((top-low)/3.81);
   box(0,(low+top)/2,dz,W,top-low,D,white,mat,W/2.88,pitch*4);
@@ -487,4 +677,4 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
  }
  finish()
 }
-export {surface, plain, masonry, glass, facadeTools};
+export {surface, plain, masonry, glass, facadeTools, stationClock, plaque};

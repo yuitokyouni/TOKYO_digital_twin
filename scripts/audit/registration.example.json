@@ -1,0 +1,34 @@
+{
+  "building": "example-only",
+  "source": "架空の平面図と合成した基準点。数値入力の例",
+  "year": 2026,
+  "verification": "synthetic",
+  "heightDatum": "1F の仕上げ床を 0 m とする相対高",
+  "floors": [
+    {
+      "id": "1F",
+      "relativeHeightM": 0,
+      "controls": [
+        {"id":"A", "u":0, "v":0, "x":-80, "z":100},
+        {"id":"B", "u":30, "v":0, "east":-6317.818081556, "north":-35358.727908331},
+        {"id":"C", "u":0, "v":35, "lat":35.680597270359, "lon":139.764125550742}
+      ],
+      "holdouts": [
+        {"id":"D", "u":30, "v":35, "x":-10, "z":40, "source":"独立点の数値例"}
+      ]
+    },
+    {
+      "id": "B1",
+      "relativeHeightM": -4.2,
+      "heightVerification": "estimated",
+      "controls": [
+        {"id":"A", "u":10, "v":20, "x":-80, "z":100},
+        {"id":"B", "u":70, "v":20, "x":-80, "z":40},
+        {"id":"C", "u":10, "v":90, "x":-10, "z":100}
+      ],
+      "holdouts": [
+        {"id":"D", "u":70, "v":90, "x":-10.3, "z":40.4}
+      ]
+    }
+  ]
+}

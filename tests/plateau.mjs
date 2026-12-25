@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {buildings as source} from '../client/data/tokyo.js';
+import {formerMarine,marineSite} from '../client/world/realLayout.js';
 import {Scene} from '../client/lib/three.js';
 import {makePerson,gait} from '../client/world/models.js';
 import {traffic} from '../client/sim/realTraffic.js';
@@ -7,7 +9,7 @@ import {nodes,links,inside,onRoad,spawn,scenic,doors,goals,parking,buildings,str
 const seen=new Set([nodes[0]]);
 for(const p of seen)for(const [q,d] of p.next){assert(d>0);seen.add(q)}
 assert.equal(seen.size,nodes.length);
-const sourceIds=new Set(buildings.map(b=>b.id));
+const sourceIds=new Set(source.map(b=>b.id));
 assert(sourceIds.size>550);
 assert(streets.length>1000 && new Set(streets.map(s=>s.kind)).size===4);
 const testLine=(a,b,check)=>{
@@ -34,6 +36,16 @@ for(const d of Object.values(scenic)){
  assert(road(d.x,d.z));
  if(d.foot)assert(clear(d.foot.x,d.foot.z));
 }
+// Walk across the former 32.5 m fin and up to the triangular screen.
+// The two wings and the glazed base must still stop the walker.
+testLine({x:70,z:-551.7},{x:76,z:-555.8},clear);
+for(const [x,z] of [[81,-552],[85,-558],[100,-565],[77,-535]])
+ assert(inside(x,z,.28),'Missing facade '+[x,z]);
+assert(buildings.includes(marineSite));
+for(const id of formerMarine)assert(sourceIds.has(id)&&!buildings.some(b=>b.id===id));
+testLine({x:-108.4,z:-174},{x:-108.4,z:-70},clear);
+testLine({x:-199.5,z:-174},{x:-199.5,z:-70},clear);
+testLine({x:-197,z:-125},{x:-111.1,z:-125},(x,z)=>inside(x,z,.28));
 testLine(parking,goals.at(-1),clear);
 testLine({x:-157.7,z:126},{x:-157.7,z:240},clear);
 testLine({x:-161.8,z:241},{x:-161.8,z:384},clear);
@@ -65,7 +77,7 @@ console.log('PLATEAU passed',sourceIds.size,'IDs,',streets.length,'surfaces,',Ma
 import {skylines} from '../client/data/skylines.js';
 import {streetBase,skyline} from '../client/world/skyline.js';
 import {MeshLambertMaterial} from '../client/lib/three.js';
-const podiums=buildings.filter(b=>!b.custom).map(streetBase).filter(b=>b.cutAt);
+const podiums=source.filter(b=>!b.custom).map(streetBase).filter(b=>b.cutAt);
 const features=new Map(podiums.map(b=>[b.id,b]));
 assert.equal(features.size,Object.keys(skylines).length);
 assert.equal(features.size,26);
