@@ -1,4 +1,6 @@
 dist/
+dist-vercel/
+.vercel/
 site.tar.gz
 node_modules/
 .env

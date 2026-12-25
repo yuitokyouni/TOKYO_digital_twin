@@ -2,6 +2,8 @@
 
 **開発の基準は GitHub の `main` です。** [ベータ版](https://otemachi-drive-tokyo.yhase0826.chatgpt.site/) の地図を開くと、画面上部に `β` と7桁の識別子が表示されます。手元の `npm run build` が出力する識別子と比較すると、クライアントの版が分かります。GitHub への統合と配信は別工程です。
 
+[Vercel 向けの静的版をローカルで検証する](docs/vercel.md) · 保存は同じブラウザ内の1か所です。既存のベータ版と保存データを共有しません。
+
 ![大手町駅の森のプラザ、東京駅の京葉線連絡通路、日比谷駅の改札と乗換階段](docs/station-preview.jpg)
 
 **ベータ版の検証**　分岐・階・向き・距離・帰路を先に確認します。[3駅とPLATEAUの比較結果](scripts/audit/station-alignment.md) は `npm run stations:check` で再計算できます。実際の駅での経路案内には使えません。
