@@ -9,6 +9,8 @@ const {sin,cos,PI,abs,min,max}=Math,H=PI/2;
 const ramp=(u,a,b)=>min(1,max(0,(u-a)/(b-a)));
 export function railFloor(x,z){
  if(lowerFlight(x,z))return bankY(x);
+ if(x<=d6.door&&z>=d6.north&&z<=d6Cuts[1])
+  return -4.028-d6.drop*ramp(x,d6.top,d6.bottom);
  // West end of Z08 blends the 98 mm datum change over 25 m.
  if(z< -550&&x<=-50)return -3.93-.098*ramp(x,-65,-90);
  if(z<=-410&&x< -103)return -4.028;
@@ -38,28 +40,40 @@ const [west,east,north,south]=[-27,-4,-483,-425],island=[-21,east,-461,-431];
 export const forestFloors=[[west,east,north,island[2]],[west,island[0],island[2],island[3]],[west,east,island[3],south]];
 export const forestOpenings=forestFloors.filter(r=>r[1]===east).map(r=>r.slice(2));
 const ring=([a,b,c,d])=>[[a,c],[b,c],[b,d],[a,d]];
-// D6 branches west from the public I09 passage, north of the Marunouchi
-// gate. Approximate position and width, not a measured tenant floor plan.
-// Stop at the foot of the ascent to the tower's B1.
-export const d6={z:-283,half:2.55,end:-228.6};
+// PLATEAU 2023 room 725 is clipped at x=-218.45 in rail.py. Restore the
+// west spur there. D6 attribution and the layout beyond x=-229.28 are inferred.
+// Distances are measured from the tactile fork, not from the tower threshold.
+const fork=-214.484,z6=-272.92;
+export const d6={
+ fork,z:z6,half:2.2,door:-218.45,top:fork-15,bottom:fork-22,drop:.35,
+ junction:fork-27,end:fork-28.1,north:z6-4.25,lift:fork-29,west:fork-30.4,stairEdge:z6-.52
+};
+export const d6Rails=[d6.north+.1,(d6.north+d6.stairEdge)/2,d6.stairEdge-.1];
 export const d6Cuts=[d6.z-d6.half,d6.z+d6.half];
-export const d6Wall=(x,z,u,v)=>x< -217&&Math.abs(x-u)<.2&&Math.min(z,v)<d6Cuts[0]&&Math.max(z,v)>d6Cuts[1];
+export const d6Wall=(x,z,u,v)=>x===d6.door&&u===x&&min(z,v)<d6Cuts[0]&&max(z,v)>d6Cuts[1];
+// Same outline for collisions and plan. The short return beside the
+// escalator recess keeps the turn to the ground lift clear.
+const d6Outline=[
+ [d6.door,d6Cuts[0]],[d6.bottom,d6Cuts[0]],[d6.bottom,d6.north],
+ [d6.end,d6.north],[d6.end,z6+.32],[d6.west,z6+.32],
+ [d6.west,d6Cuts[1]],[d6.door,d6Cuts[1]]
+];
 export const railLoops=baseLoops.map(loop=>loop.flatMap(([x,z],i)=>{
  const [u,v]=loop[(i+1)%loop.length];
  if(d6Wall(x,z,u,v)){
-  const [a,b]=z<v?d6Cuts:[...d6Cuts].reverse(),at=t=>x+(u-x)*(t-z)/(v-z);
-  return [[x,z],[at(a),a],[d6.end,a],[d6.end,b],[at(b),b]]
+  return [[x,z],...(z<v?d6Outline:[...d6Outline].reverse())]
  }
  if(x!==east||u!==east||Math.min(z,v)>north||Math.max(z,v)<south)return [[x,z]];
  const extension=[[east,north],[west,north],[west,south],[east,south]];
  return [[x,z],...(z<v?extension:extension.reverse())]
 }));
-railLoops.push(ring([-219.42,-219.17,d6.z+1.28,d6.z+d6.half]));
 railLoops.push(ring(island),...lowerIslands.map(ring));
 const trunkAt=z=>[1.5*(-z-412)/88,z];
 export const forestWalk=[trunkAt(-428),[-24,-428],[-24,-464],[-24,-478],trunkAt(-478)];
 export const forestCross=[[-24,-464],trunkAt(-464)];
-export const d6Walk=[[-214.7143,d6.z],[d6.end+.85,d6.z]];
+export const d6Walk=[[fork,z6],[d6.top,z6],[d6.bottom,z6],[d6.junction,z6],
+ [d6.junction,z6+1],[d6.lift,z6+1],[d6.lift,z6+1.76]];
+export const d6Stairs=[[d6.junction,z6],[d6.junction,z6-1.49],[d6.end+.61,z6-1.49]];
 export const railPaths=[
  [[105,-138.2],[118,-138.2],[128,-133],[131,-136]],
  [[118,-138.2],[123,-147],[132,-165],[136,-174],[141.7,-187],[143.4,-199],[158.5,-231],[163,-244],[171.9,-272],[178.8,-296],[187.4,-331],[190,-343],[193.6,-347],[196.7,-365],[196.7,-374]],
@@ -67,7 +81,7 @@ export const railPaths=[
  [[0,-389.1],[0,-404],[0,-412],[1.5,-500],[.15,-527],[-.65,-544],[-.65,-551],[2.5,-552],[2.5,-564],[-2.45,-568],[-2.45,-573],[-16,-573],[-52.3,-572.2],[-52.3,-580]],
  [[-213,-361],[-213,-387]],
  [[-213,-361],[-214.7,-339],[-215.45,-318],[-214.4,-269],[-213.9,-253],[-214.7,-232],[-214.7,-187],[-210,-178],[-209,-159],[mita.x,mita.z]],
- kokyoWalk,hanzomonWalk,paidWalk,westEntry,forestWalk,forestCross,d6Walk
+ kokyoWalk,hanzomonWalk,paidWalk,westEntry,forestWalk,forestCross,d6Walk,d6Stairs
 ];
 const inside=(x,z)=>{
  let hit=false;
@@ -83,6 +97,8 @@ const inside=(x,z)=>{
 };
 export function railContains(x,z,r=0){
  if(!inside(x,z))return false;
+ // The curved ends of both moving handrails project past the first tread.
+ if(x<d6.end+.505+r&&x>d6.end-r&&d6Rails.some((k,i)=>i<2&&abs(z-k)<.085+r))return false;
  if(z+r>=mita.z-.12&&x< -190&&Math.abs(x-mita.x)+r>mita.half)return false;
  for(const [a,b,yaw,w,id] of railGates){
   const dx=x-a,dz=z-b,d=dx*sin(yaw)+dz*cos(yaw);
@@ -98,7 +114,12 @@ export function railContains(x,z,r=0){
 }
 export function railName(x,z){
  if(lowerFlight(x,z)||x>-9&&x< -4&&Math.abs(z+469)<1.82)return 'OOTEMORI B2　大手町タワー B1 へのエスカレーター（推定）';
- if(x< -218&&Math.abs(z-d6.z)<=d6.half)return '大手町駅 D6　日本生命丸の内ガーデンタワー連絡口（推定）';
+ if(x>d6.door&&x< -212&&abs(z-d6.z)<d6.half)return '大手町駅 I09　D6 方面の分岐（推定）';
+ if(x<=d6.door&&z>=d6.north&&z<=d6Cuts[1]){
+  if(x<d6.junction+1.45&&z>d6.z+.065)return '大手町駅 D6　地上行きエレベーター前（推定）';
+  if(x<d6.bottom)return '大手町駅 D6　ガーデンタワー B1 上り口（推定）';
+  return '大手町駅 D6　日本生命丸の内ガーデンタワー連絡通路（推定）'
+ }
  if(x> -215.7&&x< -206&&z> -359.1&&z<= -356.46)return '大手町駅 I09　ミスターミニット前';
  if(x> -216.3&&x< -205&&z> -356.46&&z< -346)return '大手町駅 I09　ドトール 都営大手町店前';
  if(x> -71.05&&x< -62.95&&z>=-382.2-.05*(x+67)&&z<=-377.4)return '大手町駅 T09　東西線 西改札内';
@@ -147,7 +168,9 @@ export const railViews={
  oteHibiyaDori:view(-229.9,-493.1,2.67),oteGlass:view(-228.7,-420,.02),
  oteChiyoda:view(-212.78,-379.76,0),oteChiyodaInside:view(-212.66,-401.04,PI+.012),
  oteWestEntry:view(-67.55,-378.85,-.04),oteTransfer:view(-209.33,-395.7,H,-.195),oteTozaiTip:view(-123.72,-387,H,-.145),
- oteD6:view(-213.55,d6.z+.4,-H+.065,.012),oteD6Landing:view(-223.2,d6.z,-H,.02),
+ oteD6:view(-213.55,d6.z+.4,-H+.065,.012),oteD6Side:view(-214.08,z6+3.65,-.87,.035),
+ oteD6Passage:view(-220.25,z6+.55,-H+.085,-.04),oteD6Landing:view(d6.bottom+1,z6+.21,-H+.27,-.075),
+ oteD6Lift:view(d6.junction+1.23,z6+.1,-H-.64,-.08),oteD6Return:view(d6.bottom-1,z6,H,.03),
  oteToNiju:view(mita.x,mita.z-19,PI),oteMita:view(-211.7,-356.55,-H),
  oteDoutor:view(-214.19,-353.82,H,-.047),oteMinit:view(-211.32,-358.91,2.151,-.098),
  oteShops:view(-214.68,-356.94,1.915,-.06),oteMitaExit:view(-216.35,-356.5,1.90),
