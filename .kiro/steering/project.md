@@ -1,10 +1,10 @@
 # Digital Twin Tokyo
 
-開発の起点は GitHub の最新の `main`。作業の前と統合の直前に差分を確認する。古い配信版や過去の作業コピーを `main` に上書きしない。Sites への反映は別工程。ベータ版の配信時には Sites のソースと配信版の双方を再確認し、並行作業の差分を保持する。閲覧範囲の拡大と Vercel 移行は保留中。
+開発の起点は GitHub の最新の `main`。ベータ版の確認先は [Vercel](https://tokyo-digital-twin.vercel.app/)。作業の前と統合の直前に差分を確認する。配信は手動で、統合済みの版を検査し、配信後に地図の β 識別子と照合する。閲覧制限を維持する。ChatGPT Sites 版は独立して運用し、古い作業コピーで `main` を上書きしない。
 
 ベータ版では、分岐の順序、改札の内外、階、向き、距離、逆方向の歩行を外観の調整より優先する。[3駅の照合](../../scripts/audit/station-alignment.md) と `npm run stations:check` で現状を確認する。模型内部で同じ座標を共有する接続点と、現地の位置の裏付けを区別する。
 
-夏の大手町・丸の内を徒歩で巡る。運転・得点・競争は入れない。最初に README.md と scripts/audit/README.md、scripts/audit/issues.json を読む。Node.js 24 で npm run dev を使う。
+夏の大手町・丸の内を徒歩で巡る。運転・得点・競争は入れない。最初に README.md と scripts/audit/README.md、scripts/audit/issues.json を読む。Node.js 24 で `npm run build` と `npm run validate` を実行し、[静的版の確認手順](../../docs/vercel.md) に従う。`npm run dev` は Worker 向け。
 
 - 変更は地点ごとに別ブランチに分ける。候補の公式写真や図面、PLATEAU の建物 ID、同じ方向の描画を照合する。Google の写真を収集・転載しない。資料画像・秘密情報・実際の保存データをコミットしない。
 - 生成済みの地理データの上に client/world の個別モデルを設ける。外観を直したら入口と当たり判定も確認。明治安田ヴィレッジの北口からは低い通路の先で吹き抜けが開く。

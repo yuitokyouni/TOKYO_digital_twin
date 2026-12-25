@@ -1,8 +1,8 @@
 # Digital Twin Tokyo ｜ 大手町・丸の内を歩く
 
-**開発の基準は GitHub の `main` です。** [ベータ版](https://otemachi-drive-tokyo.yhase0826.chatgpt.site/) の地図を開くと、画面上部に `β` と7桁の識別子が表示されます。手元の `npm run build` が出力する識別子と比較すると、クライアントの版が分かります。GitHub への統合と配信は別工程です。
+**[ベータ版を開く（Vercel・閲覧制限あり）](https://tokyo-digital-twin.vercel.app/)**　[大手町駅](https://tokyo-digital-twin.vercel.app/#oteTowerSplit) · [京葉線連絡通路](https://tokyo-digital-twin.vercel.app/#keiyoWalkNorth) · [日比谷駅](https://tokyo-digital-twin.vercel.app/#hibiyaFork) · [建物一覧](https://tokyo-digital-twin.vercel.app/buildings.html)
 
-[Vercel 向けの静的版をローカルで検証する](docs/vercel.md) · 保存は同じブラウザ内の1か所です。既存のベータ版と保存データを共有しません。
+開発は GitHub の `main` を起点にし、動作確認と配信には Vercel 版を使います。マージ後の配信は手動です。地図上部の `β` と7桁の識別子を `npm run build` の出力と照合できます。現在地は同じブラウザに1か所保存できます。[ビルド・検証・保存場所の移行](docs/vercel.md)
 
 ![大手町駅の森のプラザ、東京駅の京葉線連絡通路、日比谷駅の改札と乗換階段](docs/station-preview.jpg)
 
@@ -22,13 +22,13 @@
 - #mcHibiya と #mc231a は三菱商事ビルの西と東、#nykHibiya は郵船ビル、#parkSouthEast は丸の内パークビル、#tokiaWide は東京ビル西側。#finAvenue は大手町仲通りの金融街、#parkDoor は大手町パークビル、#oneForest は三井物産ビルと Otemachi One の西庭。
 - [大丸有の建物一覧](client/buildings.html) は起動後の /buildings.html で開く。初期表示は個別外観が未完の物件。名称や住所で絞り込み、対応する地物と資料を確認できる。建物一覧と収録した PLATEAU 全地物の2種類の CSV を出力できる。
 
-## 開発版の駅を歩く
+## ベータ版の駅を歩く
 
-ローカルで `npm run dev` を起動し、表示されたURLの末尾に下記の `#` から始まる文字列を付けます。改札の通過には画面のボタンか F キーを使います。
+上のベータ版 URL の末尾に下記の `#` から始まる文字列を付けます。改札の通過には画面のボタンか F キーを使います。
 
 | 場所 | 最初の視点 | 進み方と再現範囲 |
 | --- | --- | --- |
-| [大手町駅](scripts/audit/otemachi-station.md) | `#oteTowerSplit`、`#oteForest` | 東西線の分岐から OOTEMORI 地下2階へ。森のプラザと店舗通路を経由し、丸ノ内線・半蔵門線側へ。B1へは上がれません。 |
+| [大手町駅](scripts/audit/otemachi-station.md) | `#oteTowerSplit`、`#oteForest` | 東西線の分岐から OOTEMORI 地下2階へ。森のプラザと店舗通路を経由し、丸ノ内線・半蔵門線側へ。森のプラザのBエスカレーターでB1へ上がれます。1階への接続は未実装です。 |
 | [東京駅の改札内](scripts/audit/keiyo-transfer.md) | `#stationNorth`、`#stationCentral`、`#southDome` | 南通路を東へ進み、八重洲南口手前で右折。動く歩道3区間の先で下り、B2からB3を通って京葉線の両ホームへ。 |
 | [日比谷駅](scripts/audit/hibiya-station.md) | `#in/niju3/0/336/3.14159/0`、`#hibiyaFork`、`#hibiyaC09` | 三田線・有楽町線の改札前から日比谷線・千代田線の改札方面へ。出口B1・B2、A6・A7・A8・A10方面は地下の途中までです。 |
 
@@ -57,7 +57,15 @@
 
 ## 開発と検証
 
-Node.js 24 を使う。npm run dev は開発用で、本番の保存データとは分離されている。npm test で地図・経路・人物・歩行カメラ・保存APIの検査、npm run build と npm run validate で配信物の生成と検査を行う。外観の比較と修正の手順は [scripts/audit](scripts/audit/README.md)、地下の曲がり角と階移動の照合は [地下動線の手順書](scripts/audit/underground.md)、地理データの加工と出典は [scripts/plateau](scripts/plateau/README.md) を参照。
+Node.js 24 を使います。リポジトリ直下で次のコマンドを実行し、[ローカルのベータ版](http://127.0.0.1:4173/) を開きます。ビルドと検証をまとめて実行する場合は `npm run build:vercel` を使えます。
+
+```sh
+npm run build
+npm run validate
+python3 -m http.server 4173 --bind 127.0.0.1 --directory dist-vercel
+```
+
+`npm test` は地図・経路・人物・歩行カメラ・保存APIを検査します。`npm run dev` は Worker を使う開発用サーバーです。Vercel 版の保存と再開は上の静的サーバーで確認します。外観の比較と修正の手順は [scripts/audit](scripts/audit/README.md)、地下の曲がり角と階移動の照合は [地下動線の手順書](scripts/audit/underground.md)、地理データの加工と出典は [scripts/plateau](scripts/plateau/README.md) を参照。
 
 | 場所 | 担当 |
 | --- | --- |
@@ -71,9 +79,10 @@ Node.js 24 を使う。npm run dev は開発用で、本番の保存データと
 | client/sim/realTraffic.js | 通過車両、歩行者、交差点 |
 | client/ui/realnav.js | 北を上にした地図とタップ選択 |
 | client/render/cpu.js | WebGL 2 非対応時の描画 |
-| client/data/progress.js、worker/index.js | 位置の保存、復元、利用者ごとの分離 |
+| scripts/build-vercel.mjs、scripts/vercel-progress.js | Vercel 版の生成とブラウザ内の保存・復元 |
+| client/data/progress.js、worker/index.js | ChatGPT Sites 版の保存・復元と利用者ごとの分離 |
 
-街区のローカル座標は東が +X、南が +Z、北から時計回りに14度傾いている。配信は Worker、記録は D1 の DB バインディングを使う。/api/plateau の GET と PUT で1人1枠の位置・向き・室内を保存し、競合時は HTTP 409 を返す。旧データは読み込み互換を維持し、運転中の記録は近くの歩道へ復元する。端末用の識別キーをURLやログに含めない。SQLの追加は drizzle 以下で既存の番号に続ける。
+街区のローカル座標は東が +X、南が +Z、北から時計回りに14度傾いている。Vercel 版は静的ファイルのみを配信し、保存にはブラウザの localStorage を使う。ChatGPT Sites 版では配信に Worker、記録に D1 の DB バインディングを使う。/api/plateau の GET と PUT で1人1枠の位置・向き・室内を保存し、競合時は HTTP 409 を返す。旧データは読み込み互換を維持し、運転中の記録は近くの歩道へ復元する。端末用の識別キーをURLやログに含めない。SQLの追加は drizzle 以下で既存の番号に続ける。
 
 Three.js のライセンスは client/lib/THREE-LICENSE.txt に収録。
 
@@ -90,7 +99,9 @@ Three.js のライセンスは client/lib/THREE-LICENSE.txt に収録。
 
 ## GitHub での開発
 
-地点ごとのブランチは最新の `main` から分けて、検査した変更をプルリクエストで統合します。[現行サイト](https://otemachi-drive-tokyo.yhase0826.chatgpt.site/) の配信は別工程です。このリポジトリの .openai/hosting.json はテンプレートです。本番のプロジェクトIDや認証情報、保存記録を追加しないでください。GitHub への push で本番は更新されません。配信前に GitHub と Sites の双方で更新の有無を確認し、新しい差分がある場合は統合・検査をやり直します。β の識別子はクライアント内容の SHA-256 の先頭7桁です。Git コミット番号、サーバーのみの修正、閲覧権限は識別できません。
+最新の `main` から地点ごとのブランチを分け、検査した変更をプルリクエストで統合します。配信前に `main` の差分と Vercel の配信状況を確認し、並行作業の変更を取り込んで検査します。配信するのは `dist-vercel/` の中身です。β の識別子はクライアント内容の SHA-256 の先頭7桁で、Git のコミット番号とは別です。
+
+[従来の ChatGPT Sites 版](https://otemachi-drive-tokyo.yhase0826.chatgpt.site/) は独立して運用します。必要な場合は `npm run build:sites` と `npm run validate:sites` を実行します。`.openai/hosting.json` はテンプレートです。プロジェクトIDや認証情報、保存記録をリポジトリに追加しないでください。
 
 Node.js 24 で npm run dev を実行し、表示されたローカル URL を開きます。通常の起動とビルドには追加の npm パッケージは不要です。静止画比較をするときのみ npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100 を使用します。
 
