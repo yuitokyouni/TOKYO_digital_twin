@@ -70,6 +70,8 @@ export const routeViews={
  keiyoOut:['keiyoGate',-12.96,-.72,-H-.015,.168],
  keiyoArch:['brickWay',30.35,-.56,-H,.051],keiyoFront:['keiyoGate',-17.45,0,H,.1],
  parkRise:['brickWay',-20.2,-28,-H,.06],parkTurn:['tokyoSouth',-.3,110.8,-.68,.015],parkB1:['brickWay',-43,-28,-H,.02],
+ parkMouth:['tokyoSouth',1.4,96,PI,0],parkRamp:['tokyoSouth',0,80,0,0],parkRampDown:['tokyoSouth',0,45,PI,-.12],
+ keiyoWestStair:['keiyoB4',-74,-9.6,-H,.2],keiyoWestHead:['keiyoB3',5,-9.6,-H,.2],
  parkCoffee:['brickWay',-49.23,-27.26,-1.17,.037],
  parkBench:['brickWay',-56.01,-27.87,-2.27,.02],
  parkPillar:['brickWay',-53.46,-26.85,-1.749,.045],
@@ -343,9 +345,20 @@ function build(scene,block){
  wall(-87,-15.5,3,-H,top,striped);wall(-93,-14.14,.28,H,top,striped);
  board(-89.03,-15,0,top,'明治安田生命ビル・二重橋前駅','Meiji Yasuda Seimei Bldg.  /  Nijubashimae','↑',false,3.59);
  board(-89.58,-15.14,PI,top,'丸の内二重橋ビル（新東京ビル経由）','Nijubashi Building  via  Shin-Tokyo Bldg.','↑',false,4.48);
- // Red brick portal on the Art Road, west-facing ascent.
+ // Red brick portal on the Art Road, west-facing ascent. The first 3.5 m
+ // inside the mouth are backlit warm stone under a lit soffit: the glow
+ // seen from the Daimyo-koji passage in the December 2026 photograph.
  span(-22.5,-28,9,6);
- for(const s of [-1,1])wall(-22.5,-28+3*s,9,s>0?PI:0,0,brick);
+ const onyx=paint(512,512,(g,r,t,l)=>{
+  r(0,0,512,512,l(0,0,512,0,'#ffe7b0','#fff5d6','#ffd98c','#fff1c4','#ffdd9a'));
+  for(let i=0;i<900;i++)r(R()*512,0,R()*3+.5,512,R()>.5?'#ffffff30':'#c9972f22');
+  for(let k=1;k<4;k++)r(k*128,0,2,512,'#9a7a4a66')
+ });
+ for(const s of [-1,1]){
+  wall(-24.25,-28+3*s,5.5,s>0?PI:0,0,brick);
+  wall(-19.75,-28+3*s,3.5,s>0?PI:0,0,onyx)
+ }
+ plane(-19.75,tall-.012,-28,3.5,6,0xfff3d6,lit);
  board(-24.4,-28,H,0,'丸の内パークビル　B1','Marunouchi Park Building');
  board(-20,-28,-H,0,'丸の内地下南口　　京葉線 →','Marunouchi South    /    Keiyo Line','←',true);
  flight(-27,-28,true,false);

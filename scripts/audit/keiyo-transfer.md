@@ -39,6 +39,7 @@ B2開口部は薬局前を含む7か所を両側から計14本の視線で確認
 
 - ホーム側から上がったら、正面は[Disney Fantasy Shop by Belle Maison](https://www.gransta.jp/mall/other_mall/disneyfantasyshop/)、左隣は[Keiyo Drug](https://www.gransta.jp/mall/other_mall/keiyodrug/)、右隣は券売機。利用者提供の写真に合わせて、青いシャッターが閉まった場面を描いた。左折して「出口・のりかえ　連絡通路」へ進む。[上りの連続写真](https://1rankup.jp/tokyoeki/ke-s.html)のとおり、ステンドグラスの横を上がり、動く歩道3区間の先で[もう一度上がる](https://1rankup.jp/img/t-ke-s-13.jpg)と1Fの京葉ストリートエリアに着く。[旧看板が写る写真](https://1rankup.jp/img/t-ke-s-14.jpg)は上り口の位置の参考にした。新幹線発車標は行先の表示例で時刻表には連動しない。
 - 逆向きは[最後の下り](https://1rankup.jp/img/t-c-ke-15.jpg)で左に階段、中央にエスカレーター3基、右壁に[福沢一郎原画《天地創造》](https://creare-art.com/artworks/aw100001/)。5 m × 9 m の枠に、模型用に描いた抽象柄を配置した。[下り口](https://1rankup.jp/img/t-c-ke-16.jpg)から進むと、左手に薬局、青い店、券売機、改札が並ぶ。右手にホーム方面の下りと[トイレ](https://toilet-pedia.com/jt01/)がある。男女入口と多機能扉の前までを再現。店舗・個室の内部や機器操作は含めない。
+- 丸の内口側の昇降機は[地下動線の手順書](underground.md#京葉線ホームから出口12まで2026年12月25日の歩行報告)の歩行報告に合わせ、3・4番線西端の階段脇を下り、B3からB2への2本組を左上り・右下りとした。八重洲口側の向きは未確認。
 - 改札の3通路は構内図と[2018年の機器記録](https://allnfc.app/jp/gatelist/2d808b1f/816e59be_4a5855eb.html)に合わせた。現行の台数、運用方向は未確認。模型では全通路を双方向に使える。開口幅、最後の上り口から店舗までの距離、移した隣の階段位置、柱や掲示の配置は推定。
 
 確認用の視点はホーム側から順に `#keiyoTurn`、`#keiyoFantasy`、`#keiyoSmallGate`、`#keiyoTransfer`、`#keiyoStreetUp`。逆方向の下りは `#keiyoGlass`、トイレは `#keiyoWc`、改札外からは `#keiyoYaesu`。位置と方向は `client/world/brickWay.js` 参照。 `node tests/keiyo.mjs` で店舗とガラスへの視線、改札の開口、動く歩道から1Fまでの上りの回数を確認する。 `node tests/keiyoMap.mjs` は3段階の表示と案内経路の歩行判定を検査する。

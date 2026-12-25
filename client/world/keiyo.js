@@ -14,7 +14,7 @@ import {facadeTools} from './marunouchi.js';
 
 const {abs,max,min,PI,sin,cos}=Math, H=PI/2, sides=[-1,1], F=1.6;
 const snow=0xffffff,coal=0x21282d,alum=0xa9b4bc,cream=0xfffef1;
-import {decks,islands,yaesu,northEnd,concourse,transferDoor,transferWidth,depth} from './keiyoLayout.js';
+import {decks,islands,yaesu,northEnd,concourse,transferDoor,transferWidth,depth,run} from './keiyoLayout.js';
 import {southEnd} from './keiyoTransfer.js';
 import {yaesuCorner} from './keiyoYaesu.js';
 import {keiyoRestroom} from './keiyoRestroom.js';
@@ -1065,6 +1065,14 @@ function landing(scene,block){
   t('のりば  /  Tracks',350,341,30,390,'#fff')
  });
  const sleeves=[band('1・2','↙'),band('1・2','↘'),band('3・4','↙'),band('3・4','↘')];
+ // Rear face of the blades, read while coming up from either island.
+ const mezzanine=texture(1200,200,(r,t,g)=>{
+  r(0,0,1200,200,g(0,0,0,200,'#2a3139','#1b2026','#171b20'));
+  r(0,0,1200,10,'#c61f3e');r(0,10,1200,6,'#ef7a2a');
+  t('B3',132,112,112,170,'#fff8e4');
+  t('京葉線　中間階',560,80,62,520,'#fffdf2');t('Keiyo Line  Mezzanine',560,146,34,520,'#dfe6ea');
+  t('改札口へ　Gates ↑',1010,112,42,320,'#ffe28a')
+ });
  function markedColumn(x,z,s){
   const radius=.432;
   pillar(x,z,0,h3,radius,snow,tile);
@@ -1107,8 +1115,11 @@ function landing(scene,block){
   tactile(s*5.36,0,-81,.32,201,false);
   const forward=blade(s>0,false),backward=blade(s>0,true);
   for(const w of decks[3].wells.filter(w=>!w.up&&w.z===x)){
-   const u=(w.left+w.right)/2,z=-w.start+w.sign*1.7;
-   sign(u,2.94,z,4.63,w.sign>0?forward:backward,null,w.sign>0?0:PI,.59);
+   // Hang the platform blade 2.5 m back from the stair head and just under
+   // the ceiling. At 1.7 m and 2.5 m its unmarked back met people climbing
+   // the last steps at about head height.
+   const u=(w.left+w.right)/2,z=-w.start+w.sign*2.5;
+   sign(u,3.3,z,4.63,w.sign>0?forward:backward,mezzanine,w.sign>0?0:PI,.15);
    const col=s>0?w.left-.68:w.right+.68;
    markedColumn(col,-w.start-.32*w.sign,s);
    tactile(s*7.48,0,z+1.5*w.sign,4.26,.32,false);
@@ -1237,7 +1248,10 @@ function platforms(scene,block){
  });
  // Two terminal islands separated by the central pair of tracks.
  slab(0,-1.22,0,38,244,unlit,1,1,0x12191e);
- slab(0,4.36,0,38,244,unlit,1,1,0x1b1d21,true);
+ // Dark backdrop above the ceiling panels, cut over the stairs like the
+ // panels themselves: the eye rose through it on the top third of each
+ // flight and saw a black void in place of the mezzanine.
+ deckSlab(k,4,-122,122,-19,19,4.36,true,unlit,0x1b1d21);
  for(const s of sides){
   panel(0,1.53,s*118,39,5.73,s<0?0:PI,snow,endCap,5);
   for(let p=0;p<2;p++){
@@ -1264,10 +1278,19 @@ function platforms(scene,block){
    litBox(19.06*s,2.67,z,.202,.108,3.22,cream)
   }
  }
+ // Transverse ceiling beams. Leave them out over every stair: where the
+ // treads rise to meet the B3 floor, the beam at x=-84 hung 0.9 m above
+ // the tread and read as a dark sign at head height to anyone climbing.
  for(let i=-9;i<=9;i++){
   const z=12*i;
   litBox(0,1.56,z,.64,5.57,.7,0x504f4b);
-  litBox(0,4.096,z,38,.427,.29,0x37383b)
+  const gaps=decks[4].wells.filter(w=>w.up&&abs(-z-w.mid)<run/2+.35).map(w=>[w.left-.35,w.right+.35]).sort((a,b)=>a[0]-b[0]);
+  let from=-19;
+  for(const [a,b] of gaps){
+   if(a>from)litBox((from+a)/2,4.096,z,a-from,.427,.29,0x37383b);
+   from=max(from,b)
+  }
+  if(from<19)litBox((from+19)/2,4.096,z,19-from,.427,.29,0x37383b)
  }
  const guide=texture(512,240,(r,t)=>{
   r(0,0,512,240,'#161d26');r(0,0,512,12,'#c62a4c');

@@ -10,10 +10,12 @@ export const stationOffsets={
  brickWay:[0,0],keiyoB3:[jr.x+shift,-depth],keiyoB4:[jr.x+shift+platformOrigin,-2*depth]
 };
 export const flights=[];
-function bank(lower,x,z,dir,belts){
+// travel +1 keeps the belt layout drawn from the diagrams. -1 turns every
+// belt of the bank round: a lone belt then descends, a pair swaps sides.
+function bank(lower,x,z,dir,belts,travel=1){
  const upper=lower===4?3:2,dx=lower===4?platformOrigin:shift;
  const lanes=[{center:z,width:2.36,belt:0}];
- for(const side of belts)lanes.push({center:z+side*1.98,width:1.6,belt:lower===4?1:side*dir});
+ for(const side of belts)lanes.push({center:z+side*1.98,width:1.6,belt:(lower===4?1:side*dir)*travel});
  const edges=lanes.flatMap(l=>[l.center-l.width/2,l.center+l.width/2]);
  const left=Math.min(...edges),right=Math.max(...edges);
  const side=(start,sign)=>({start,sign,mid:start+sign*run/2,end:start+sign*run});
@@ -23,9 +25,13 @@ function bank(lower,x,z,dir,belts){
 // Keep the pair of eastern flights west of the shopfront turn.
 // The uninterrupted middle floor distributes people from either island to
 // both gates. Avoid two overlapping shafts, or a west-end-only interchange.
-for(const [x,dir] of [[-10.8,-1],[33,1],[76,1],[110,-1],[117,1]])bank(3,x,0,dir,[-1,1]);
-for(const z of islands)for(const [x,dir,belt] of [[-78,-1,1],[-47,1,-1],[9,1,1],[50,-1,-1],[92,-1,0]])
- bank(4,x,z,dir,belt?[Math.sign(z)*belt]:[]);
+// Walked and reported from the 3・4 platform (December 2026): on the pair
+// up to the Marunouchi gate the ascending belt is on the left, i.e. south,
+// and the belt beside the westernmost 3・4 stair carries people down to
+// the platform. The other banks keep the direction assumed earlier.
+for(const [x,dir,travel] of [[-10.8,-1,-1],[33,1],[76,1],[110,-1],[117,1]])bank(3,x,0,dir,[-1,1],travel);
+for(const z of islands)for(const [x,dir,belt,travel] of [[-78,-1,1,z<0?-1:1],[-47,1,-1],[9,1,1],[50,-1,-1],[92,-1,0]])
+ bank(4,x,z,dir,belt?[Math.sign(z)*belt]:[],travel);
 export const decks={};
 for(const n of [2,3,4]){
  const wells=flights.filter(b=>n===b.lower||n===b.upper).map(b=>{
