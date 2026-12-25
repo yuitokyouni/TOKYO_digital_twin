@@ -99,6 +99,22 @@ for(const [i,xs] of [[0,[-1.84,0,1.84]],[1,[-3.68,-1.84,0]]]){
 const approach=new T.Scene();
 jrSouthRoom.build(approach,()=>{});
 approach.updateMatrixWorld(true);
+// Check the actual silver cover, not just the closed collision mask.
+// The centre and both upper corners of the long poster must be visible
+// from the fixed aisle. The adjacent gap below it stays free of ad panels.
+function galleryRay(x,h,z,dx,dy,max){
+ const ray=new T.Raycaster(new T.Vector3(southEnd.x+x,h-depth,z),new T.Vector3(dx,dy,0),.001,max);
+ return ray.intersectObjects(approach.children,true)[0]
+}
+for(const [a,z] of [[49,76.08],[112,137.88],[175,199.68]]){
+ const cover=galleryRay(-4.72,1.13,a+6,0,-1,.18);
+ assert.ok(cover&&Math.abs(cover.distance-.093)<.002,'missing west infill at '+a);
+ for(const [height,dz] of [[2.04,0],[2.63,-1.8],[2.63,1.8],[1.45,0]]){
+  const hit=galleryRay(2.46,height,z+dz,-1,0,7.3);
+  assert.equal(hit?.object.material.name,'keiyo-west-poster','obstructed case at '+z)
+ }
+ assert.notEqual(galleryRay(2.46,1.31,z,-1,0,7.3)?.object.material.name,'keiyo-west-poster');
+}
 // The granite stair used to be drawn across the three escalators as well.
 // Cast across the exposed front of each step, away from triangle edges.
 // Both renderings of the flight must have exactly one face at that depth.

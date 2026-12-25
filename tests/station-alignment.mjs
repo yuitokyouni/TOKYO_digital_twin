@@ -9,10 +9,17 @@ assert.equal(heightDatumVerified,false);
 assert.equal(applied,false);
 assert.equal(t.equipmentPosition,'unverified');
 assert.ok(t.internalSeamM<.001);
-assert.equal(t.crossingWalkway,3,'Recheck projected wall against revised passage');
+assert.ok(Math.abs(t.walkwayX-t.connection[0]+1.84)<.001);
+assert.equal(t.projectedWall697Z,null);
+assert.equal(t.crossingWalkway,0);
+assert.equal(t.eastLane.walkwayX,t.connection[0]);
+assert.ok(Math.abs(t.eastLane.projectedWall697Z-325.6726)<.001);
+assert.equal(t.eastLane.crossingWalkway,3,'Recheck projected wall against east belt');
 assert.ok(Math.abs(t.distanceToProjectedWall522M-.1076)<.001);
 assert.deepEqual(coverage.map(c=>c.forestBoundingBoxCandidates),[[],[]]);
 assert.deepEqual(coverage.map(c=>c.walkwayRingIntersections.map(a=>a.map(x=>x.room))),
+ [[[],[],[375]],[[],[],[]]]);
+assert.deepEqual(coverage.map(c=>c.eastLaneRingIntersections.map(a=>a.map(x=>x.room))),
  [[[],[],[375,697]],[[],[],[]]]);
 assert.equal(o.retailFootprint,'estimated');
 assert.ok(Math.abs(o.sourceRiseM-3.11)<.001&&Math.abs(o.modelRiseM-o.sourceRiseM)<.01);

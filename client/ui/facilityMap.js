@@ -1,5 +1,5 @@
 import {facilityGrid,mapPosition} from '../sim/undergroundAtlas.js';
-import {southEnd,walkways,walkLength,descents} from '../world/keiyoTransfer.js';
+import {southEnd,walkways,walkLength,walkwayOffset,descents} from '../world/keiyoTransfer.js';
 import {bearing} from '../world/realLayout.js';
 // Ground-floor diagrams derived from the same local collision mask as the
 // simulation. Building registration is approximate, not a survey of interiors.
@@ -49,15 +49,15 @@ export function facilityMap(c,room,{x,z},yaw){
   names.push([n,p.label||p.to]);
  }
  if(id==='jrSouth'){
-  const X=southEnd.x;
-  function mark(z,label,c=muted){
-   const [a,b]=project(X,z);
+  const X=southEnd.x+walkwayOffset;
+  function mark(z,label,c=muted,x=southEnd.x){
+   const [a,b]=project(x,z);
    line(c,[a-16,b],[a-41,b],2);text(label,a-49,b,19,c,'right')
   }
   text('南通路　→　八重洲南口手前で右折',...project(82,-38),17,muted);
   for(const [i,z] of walkways.entries()){
    line('#7dded1',project(X,z),project(X,z+walkLength),7);
-   mark(z+walkLength/2,'動く歩道 '+(i+1))
+   mark(z+walkLength/2,'動く歩道 '+(i+1),muted,X)
   }
   mark(0,'グランスタ東京 京葉ストリートエリア');
   mark(descents[0]+5,'連絡通路へ下る',gold);

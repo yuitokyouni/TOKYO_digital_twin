@@ -107,10 +107,38 @@ function keiyoWalk(assert){
   results.push({name,frames,changes,crossings,labels:[...labels]});
  }
  // At rest: two forward lanes, one reverse lane and an ordinary side aisle.
- for(const z of [60,120,190])for(const [dx,speed] of [[-1.84,-.86],[0,.86],[1.84,.86],[3.44,0]]){
+ for(const z of [60,120,190])for(const [dx,speed] of [[-3.68,-.86],[-1.84,.86],[0,.86],[1.84,0],[3.44,0]]){
   enter(entrances[south],{x:end.x+dx,z,yaw:0});
+  assert.ok(Math.abs(human.x-end.x-dx)<1e-6&&human.z===z);
+  assert.equal(locationName().includes('動く歩道'),!!speed);
   for(let i=0;i<hz;i++)walk(1/hz);
   assert.ok(Math.abs(human.z-z-speed)<1e-6,'unexpected belt speed '+[z,dx,human.z-z]);
+ }
+ // The west gap is closed. A legacy save at the new rail end stays
+ // beside the same moving walk rather than jumping to Marunouchi.
+ for(const a of [49,112,175]){
+  const z=a-.62;
+  restore({version:2,room:south,walk:{x:end.x-4.4,z,yaw:0},elevation:0});
+  assert.equal(human.z,z);
+  assert.ok(Math.abs(human.x-end.x+3.68)<1e-6&&!isBlocked(human.x,z,.278));
+  for(let i=0;i<=530;i++){
+   for(const dx of [-4.77,-4.68,-4.6])assert.ok(isBlocked(end.x+dx,a+i/10,0),'gap west of rail');
+   for(const dx of [1.32,2.4,3.94])assert.ok(!isBlocked(end.x+dx,a+i/10,.278),'blocked east aisle')
+  }
+ }
+ // Keep W held through the three sections on both sides of the tactile strip.
+ for(const [dx,dir] of [[1.48,1],[3.44,-1]]){
+  const x=end.x+dx,z=dir>0?43:234;
+  enter(entrances[south],{x,z,yaw:dir>0?southward:north});
+  key.clear();key.add('KeyW');
+  for(let i=0;dir*(human.z-z)<191;i++){
+   const last=human.z;
+   walk(1/hz);updateCamera(1/hz);
+   assert.ok(i<4000&&dir*(human.z-last)>0&&Math.abs(human.x-x)<1e-6,'east aisle stopped at '+human.z);
+   assert.equal(room.id,south);
+   assert.equal(locationName(),'京葉線連絡通路　B1')
+  }
+  key.clear()
  }
  return {hz,results};
 }

@@ -6,7 +6,7 @@ import {grid,paths} from '../../client/sim/undergroundAtlas.js';
 import {sections} from '../../client/sim/hibiyaFrame.js';
 import {hib,hibSpurs,hibFloor,flights} from '../../client/sim/hibiya.js';
 import {forestFloors,railFloor} from '../../client/sim/rail.js';
-import {walkways,walkLength,connection} from '../../client/world/keiyoTransfer.js';
+import {walkways,walkLength,walkwayOffset,southEnd,connection} from '../../client/world/keiyoTransfer.js';
 import {transferDoor} from '../../client/world/keiyoLayout.js';
 
 const diff=(a,b)=>[a[0]-b[0],a[1]-b[1]];
@@ -198,29 +198,42 @@ export function stationAlignment(){
   if(w.length!==1)throw Error('Missing reference wall for room '+index);
   return projectedWall(w[0]);
  };
- const crossing=wallAt(697).cross(join[0]);
- const belts=walkways.map(z=>[z,z+walkLength].map(t=>grid('jrSouth',connection.x,t)[1]));
- const coverage=sources.map(({year,rows})=>{
-  const area=[],hits=belts.map(()=>[]);
-  for(const room of rows){
-   const b=bounds(room.rings.flat());
-   if(!b)continue;
-   if(forestFloors.some(([l,h,n,s])=>l<b[0][1]&&h>b[0][0]&&n<b[1][1]&&s>b[1][0]))area.push(room.index);
-   for(const ring of room.rings)for(const [lo,hi] of intervals(ring,join[0])){
+ // The B2 door stayed fixed. Its former B1 axis now follows the east belt.
+ const wall697=wallAt(697);
+ function beltAxis(x){
+  const walkwayX=grid('jrSouth',x,walkways[0])[0];
+  const belts=walkways.map(z=>[z,z+walkLength].map(t=>grid('jrSouth',x,t)[1]));
+  const crossing=wall697.cross(walkwayX);
+  const report={walkwayX,projectedWall697Z:crossing,
+   crossingWalkway:belts.findIndex(([a,b])=>crossing!=null&&a<=crossing&&crossing<=b)+1};
+  function intersections(rows){
+   const hits=belts.map(()=>[]);
+   for(const room of rows)for(const ring of room.rings)for(const [lo,hi] of intervals(ring,walkwayX)){
     belts.forEach(([a,b],i)=>{
      const start=Math.max(a,lo),end=Math.min(b,hi);
      if(end>start)hits[i].push({room:room.index,z:[start,end]})
     })
    }
+   return hits
   }
-  return {year,forestBoundingBoxCandidates:area,walkwayRingIntersections:hits}
+  return {report,intersections}
+ }
+ const centre=beltAxis(southEnd.x+walkwayOffset),east=beltAxis(southEnd.x);
+ const coverage=sources.map(({year,rows})=>{
+  const area=[];
+  for(const room of rows){
+   const b=bounds(room.rings.flat());
+   if(!b)continue;
+   if(forestFloors.some(([l,h,n,s])=>l<b[0][1]&&h>b[0][0]&&n<b[1][1]&&s>b[1][0]))area.push(room.index);
+  }
+  return {year,forestBoundingBoxCandidates:area,walkwayRingIntersections:centre.intersections(rows),
+   eastLaneRingIntersections:east.intersections(rows)}
  });
  return {heightDatumVerified:false,applied:false,
   hibiya:{stairs:[b1,b2],onePointTranslationResidualM:residual,axis:corridorCheck(r[258]),south:southernCheck(r,run)},
   otemachi:{rooms:[328,636],sourceRiseM:sourceRise,modelRiseM:modelRise,retailFootprint:'estimated'},
   tokyo:{connection:join,internalSeamM:norm(diff(join,other)),equipmentPosition:'unverified',
-   distanceToProjectedWall522M:wallAt(522).distance(join),projectedWall697Z:crossing,
-   crossingWalkway:belts.findIndex(([a,b])=>crossing!=null&&a<=crossing&&crossing<=b)+1},
+   distanceToProjectedWall522M:wallAt(522).distance(join),...centre.report,eastLane:east.report},
   coverage};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
