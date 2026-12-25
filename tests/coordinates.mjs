@@ -87,6 +87,21 @@ assert.ok(caseB>=9,'10 m move of tokyoB1↔maruB1 not detected: max seam '+caseB
 // Restored.
 assert.equal(inventory().errorFamilies.modelClosureM.maxSceneSeamM,baselineMax,'perturbation not restored');
 
+// 6. Multi-door exits are audited per door (stable per-door id), so moving ONE
+// door of a two-door exit is caught on its own record — not hidden behind its
+// sibling. 東京駅南口 (southDome↔stationDoor) is the flagged case.
+const doorOffset=(inv,door)=>inv.connections.records
+ .find(x=>x.boundary==='southDome→stationDoor'&&x.door===door)?.offsetM;
+assert.ok(doorOffset(r,0)!=null&&doorOffset(r,1)!=null,'southDome doors not audited separately');
+const southDome=levels.southDome.links.filter(l=>l.to==='stationDoor');
+assert.equal(southDome.length,2,'expected two southDome doors');
+const d0=southDome[0],ox=d0.x;
+d0.x+=10;
+try{
+ const moved=doorOffset(inventory(),0);
+ assert.ok(Math.abs(moved-doorOffset(r,0))>=5,'10 m move of one southDome door not detected: '+moved);
+}finally{d0.x=ox}
+
 console.log('Coordinate inventory passed:',r.frameCounts.total,'frames',
  '(surveyed',r.frameCounts.surveyedDerived+', estimated',r.frameCounts.estimated+', unverified',r.frameCounts.unverified+');',
  'connections total',c.total,'audited',c.audited,'unverified',c.unverified,

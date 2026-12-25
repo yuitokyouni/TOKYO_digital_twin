@@ -99,12 +99,18 @@ const surveyedDerived=f=>f.evidence==='plateau-ground'||f.evidence==='plateau-fl
 const maruSceneSet=new Set([...maruFrame.frames.keys()]);
 function collectSides(){
  const sides=[];
+ // Stable per-door index: the ordinal of this link among the same scene's
+ // links to the same destination (declaration order, not coordinates). It
+ // gives every door of a multi-door exit its own id, so moving one door is
+ // audited on its own and cannot hide behind a sibling.
+ const seenPair=new Map();
+ const index=(scene,to)=>{const k=scene+'>'+to;const n=seenPair.get(k)||0;seenPair.set(k,n+1);return n};
  for(const [scene,room] of Object.entries(levels)){
   if(scene==='tokyoSouth')continue;   // bookmark alias of the brickWay frame; brickWay owns these links
   for(const l of room.links||[]){
    if((l.keiyo||l.oazo)&&scene==='brickWay')continue;         // alias of keiyo*/oazo* scenes
    sides.push({scene,to:l.to,x:l.x,z:l.z,yaw:l.yaw,arrive:l.arrive,label:l.label,
-    key:l.key,kind:l.kind,manual:l.manual});
+    key:l.key,kind:l.kind,manual:l.manual,door:index(scene,l.to)});
   }
  }
  // Extra B1 passage links from the shared registry, EXCEPT the Maru B1 joints,
@@ -199,11 +205,15 @@ function auditConnections(){
   if(exit){
    if(!side.grid){push('unv@'+side.scene+'~'+side.to+'@'+side.x+','+side.z,
     {...base,status:'unverified',reason:'投影不可の場面'});continue}
-   const id='exit@'+(side.key||side.to);
+   // Per-door id (key, else target + door ordinal), so each door of a
+   // multi-door exit is audited separately — moving one is always caught.
+   const id='exit@'+(side.key||side.to+'#'+side.door);
+   // Heading compared with aligned travel direction: the door's outward gaze
+   // vs the street exit's outward gaze (the return faces back, so add PI).
    push(id,{...base,status:'audited',reverseVia:metroById.has(side.to)?'metro':'street',
-    class:'ground-exit',aScene:side.scene,bScene:'street',
+    class:'ground-exit',aScene:side.scene,bScene:'street',door:side.door,
     offsetM:+hypot(side.grid[0]-exit.grid[0],side.grid[1]-exit.grid[1]).toFixed(5),
-    headingDeg:headingDiffDeg(gridYaw(side.scene,side.x,side.z,side.yaw),exit.yaw)});
+    headingDeg:headingDiffDeg(gridYaw(side.scene,side.x,side.z,side.yaw),exit.yaw+PI)});
    continue;
   }
   const rev=reverseLink(side);
