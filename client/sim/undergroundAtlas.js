@@ -23,7 +23,8 @@ const {x:forumX,z:forumZ}=streetLinks.find(v=>v.key==='forumSteps');
 const c10=passageLinks.find(v=>v.to==='yasudaB2');
 const xWest=-218,zWest=325;
 export const mapped=id=>['oteB1','tokyoOte','brickWay','keiyoGate','keiyoB3','keiyoB4','tokyoSouth','yasudaB2','niju1','niju3','forumB1','tokyoB1','kitteB1','shinmaruB1','stationNorthB1'].includes(id);
-export const facilityMapped=id=>Object.hasOwn(floorFor,id)||['kitte','shinmaru','stationNorth','stationCentral','stationConcourse','southDome','jrSouth'].includes(id);
+// The village rooms already use street-grid metres: their map transform is the identity.
+export const facilityMapped=id=>Object.hasOwn(floorFor,id)||['kitte','shinmaru','stationNorth','stationCentral','stationConcourse','southDome','jrSouth','village1','villageB1','village3'].includes(id);
 export function facilityGrid(id,x,z){
  if(Object.hasOwn(floorFor,id)){
   // Finish the small eastward bend before the south doorway. Both sides
