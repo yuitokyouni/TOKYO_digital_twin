@@ -1,7 +1,7 @@
 import {drawAtm} from './oteAtm.js';
 // Photo-guided, unmeasured section of the B2 transfer. Station landings
 // and the two plaza escalator lanes remain in the station coordinate frame.
-import {atmBay} from '../sim/rail.js';
+import {drawSouthBank} from './oteSouthBank.js';
 const H=Math.PI/2,P=Math.PI,W=0xffffff;
 export function wordmark(ink,name){
  const m=ink(1024,144,(g,r,t,grad)=>{
@@ -77,6 +77,7 @@ export function drawAtrium({tools,ink,flat,steel,h,rise,stone,pillars,plaza}){
  });
  const high=11.86;
  drawAtm({tools,ink,flat,steel,h});
+ drawSouthBank({tools,ink,flat,steel,h,stone,ceiling,tile,sign:wordmark(ink,'ote-stair-entry')});
  // The soffit is low at the ATM and the far station exit, open over the
  // high shop windows. The dark outer margins meet the plaza bands.
  floor(-4,6,-483,-410,tile,1,12);
@@ -85,7 +86,26 @@ export function drawAtrium({tools,ink,flat,steel,h,rise,stone,pillars,plaza}){
   face(x,1.64,-492,18,3.28,a,stone,0xd2c4b5,6,1);
  face(4.79,1.64,-500.973,2.42,3.28,0,stone,0xcbb9ac);
  face(-2.215,1.64,-500.973,3.57,3.28,0,stone,0xcbb9ac);
- face(-3.974,1.64,-445.12,7.7,3.28,H,stone,0xb29f8e,2.3,1);
+ // Dark stone return between the florist and the optician. A row of
+ // recessed lights grazes the lower panels below the double-height pier.
+ const wash=ink(640,320,(g,r,t,grad)=>{
+  r(0,0,640,320,grad(0,0,0,320,['#35291e','#716351','#61594e','#514c45','#29241f']));
+  for(let i=0;i<3;i++){
+   const x=106+i*214;
+   const spot=g.createRadialGradient(x,61,3,x,108,139);
+   spot.addColorStop(0,'#ffdf9dbb');spot.addColorStop(.43,'#ffe8b754');spot.addColorStop(1,'#fff5dc00');
+   r(x-139,-20,278,281,spot)
+  }
+  for(let j=0;j<680;j++)r(j*21.227%640,j*12.017%320,66,1,j%2?'#ece7bc0e':'#231b1218');
+  for(let i=0;i<8;i++)r(i*80,0,1.05,320,'#312d29');
+  for(let j=0;j<5;j++)r(0,j*64,640,1.05,'#312d29')
+ });
+ face(-3.974,1.64,-445.12,7.7,3.28,H,wash);
+ slab(-3.94,.096,-445.12,.114,.18,7.77,0x211f1b);
+ slab(-3.71,3.22,-445.12,.58,.12,7.77,0x211d19);
+ for(const z of [-447.69,-445.12,-442.55])slab(-3.57,3.152,z,.118,.017,.13,0xffeabe);
+ for(const z of [-449.02,-441.21])slab(-3.91,5.94,z,.20,11.86,.21,W,graphite,1,4);
+ solid(-3.95,-445.12,.18,7.98);
  // Lit directory on the return at the foot of the station passage.
  const screen=ink(384,224,(g,r,t,grad)=>{
   r(0,0,384,224,'#191a1a');
@@ -97,32 +117,17 @@ export function drawAtrium({tools,ink,flat,steel,h,rise,stone,pillars,plaza}){
   t('大手町',192,73,41,200);t('MIZUHO',309,197,18,93)
  });
  face(-2.22,1.68,-500.944,3.02,1.75,0,screen);
- const atmTile=ink(256,256,(g,r,t,grad)=>{
-  r(0,0,256,256,grad(0,0,256,85,['#1e1f21','#454343','#28292b','#3d3f43']));
-  for(let i=0;i<256;i+=64){r(0,i,256,1,'#968d80');r(i,0,1,256,'#a0998f')}
- });
- floor(6,atmBay.end,atmBay.north,atmBay.south,atmTile,1.375,1.875,0);
- floor(3.5,6,atmBay.north,atmBay.south,atmTile,.78125,1.875,.013);
  for(const [x,u,z,v,y] of [[-4,6,-501,-483,3.28],[-4,6,-435,-410,3.28],
-   [6,atmBay.end,-416,-410,3.28],[-4,6,-483,-435,high],[-27,-4,-483,-461,high]]){
+   [-4,6,-483,-435,high],[-27,-4,-483,-461,high]]){
   quad([x,h+y,z],[u,h+y,z],[u,h+y,v],[x,h+y,v],W,ceiling,(u-x)/4.5,(v-z)/4.5)
  }
  for(const z of [-411,-414,-417,-420,-423,-426,-429,-432,-434.9,-485,-488,-491,-494,-497,-500]){
-  const end=z> -416?atmBay.end:6;
+  const end=6;
   slab((end-4)/2,3.24,z,end+4,.078,.158,0x211f1e);
   for(let x=-3.2;x<end;x+=1.7)slab(x,3.192,z,.086,.016,.075,0xfffee1)
  }
- face(8.2,1.64,-410,4.4,3.28,P,stone,0xa59885,1.5,1);
- face(atmBay.end,1.64,-413,6,3.28,-H,stone,0xa59885,2,1);
- face(8.2,1.64,-416,4.4,3.28,0,stone,0xb6ac99,1.5,1);
- face(-3.98,1.64,-417.5,15,3.28,H,stone,0xab9e90,5,1);
- for(const side of [-1,1]){
-  const x=side*3.466;
-  quad([x,h-3.12,-403],[x,h,-408.5],[x,h+3.28,-408.5],[x,h+.17,-403],0xcab9a5,stone,2,1);
-  face(x,1.64,-409.25,1.5,3.28,-H*side,stone,0xd9c8b5,.5,1)
- }
- slab(0,2.85,-408.83,6.94,.77,.24,0x756150);
- face(0,2.85,-408.69,4.36,.63,0,wordmark(ink,'ote-stair-entry'));
+ face(-3.978,1.64,-420.5,9,3.28,H,stone,0xb4a393,3,1);
+ face(5.978,1.64,-413,6,3.28,-H,stone,0xb4a393,2,1);
  // End wall above the low ceiling. Two irregular fields of colour mark the
  // return to Tozai. These are original colour blocks, not the artwork.
  const art=ink(320,512,(g,r,t,grad)=>{
@@ -202,20 +207,26 @@ export function drawAtrium({tools,ink,flat,steel,h,rise,stone,pillars,plaza}){
   }
   t('↑',966,64,70,80)
  });
- const wordBack=ink(756,96,(g,r,t)=>{
-  r(0,0,756,96,'#1e1b19');t('↑　東西線・千代田線・都営三田線',378,47,39,692)
+ const wordBack=plazaTurn=>ink(756,96,(g,r,t)=>{
+  r(0,0,756,96,'#1e1b19');t('↑',48,47,56,60);
+  for(const [x,c,id,jp,en] of [[114,'#009fd9','T','東西線','Tozai Line'],
+   [297,'#009f75','C','千代田線','Chiyoda Line'],[488,'#167caf','I','都営三田線','Toei Mita Line']]){
+   g.beginPath();g.arc(x,48,25,0,2*P);g.fillStyle=c;g.fill();
+   t(id,x,48,29,35);t(jp,x+94,32,24,129);t(en,x+94,66,16,122)
+  }
+  if(plazaTurn)t('B1 →',692,48,32,94)
  });
  route.map.name='ote-mz-route';
  for(const z of [-433.4]){
   slab(1,2.9,z,4.78,.66,.16,0x211e1c);
   face(1,2.90,z+.084,4.75,.605,0,route);
-  face(1,2.90,z-.084,4.75,.605,P,wordBack)
+  face(1,2.90,z-.084,4.75,.605,P,wordBack(false))
  }
  const metro=ink(768,97,(g,r,t)=>{
   r(0,0,768,97,'#1f2022');t('↑   丸ノ内線・半蔵門線',384,48,46,667)
  });
  slab(1,2.9,-484.6,4.42,.63,.16,0x211e1c);
  face(1,2.9,-484.51,4.38,.575,0,metro);
- face(1,2.9,-484.69,4.38,.575,P,wordBack);
+ face(1,2.9,-484.69,4.38,.575,P,wordBack(true));
  finish()
 }

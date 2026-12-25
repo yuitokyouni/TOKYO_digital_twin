@@ -1,7 +1,8 @@
+import {atmBay} from '../sim/oteSouthBank.js';
 // Six units across the south wall of the ATM recess. Dimensions estimated
 // from the reference. All desks sit behind the tips of the privacy screens.
 export function drawAtm({tools,ink,flat,steel,h}){
- const {box,panel,solid,quad,finish}=tools('みずほ銀行　大手町タワー ATM',6.95,-410,Math.PI);
+ const {box,panel,solid,quad,finish}=tools('みずほ銀行　大手町タワー ATM',atmBay.x,atmBay.south,Math.PI);
  const block=(x,y,z,w,height,depth,c,m=flat)=>box(x,h+y,z,w,height,depth,c,m);
  const face=(x,y,z,w,height,m)=>panel(x,h+y,z,w,height,0,0xffffff,m);
  const sign=ink(1280,224,(g,r,t,grad)=>{
