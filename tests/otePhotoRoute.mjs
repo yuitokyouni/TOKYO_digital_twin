@@ -7,11 +7,11 @@ import {runProbe} from '../scripts/audit/continuity.mjs';
 function photoRoute(assert){
  const gate=-7.46,shops=-4.35,gallery=.44;
  const route=[
-  ['T09 West (inside)',-67.55,-378.85,gate],
-  ['ticket lane',-67.72,-382.236,gate],['exit',-67.87,-385,gate],
-  ['right from West Gate',-66,-390,gate],['tower fork',0,-389.1,gate],
-  ['stair foot',0,-402,gate],['right at landing',0,-412,shops],
-  ['left towards plaza',3.6,-412,shops],['COSTA sign',3.6,-419.2,shops],
+  ['T09 West (inside)',-23.88,-378.85,gate],
+  ['ticket lane',-23.88,-382.255,gate],['exit',-23.88,-385,gate],
+  ['right from West Gate',-23.88,-389.38,gate],['tower fork',-8.5,-389.2,gate],
+  ['stair foot',-7.4,-402,gate],['right at landing',-7.4,-413.2,shops],
+  ['left towards plaza',3.6,-413.2,shops],['COSTA sign',3.6,-419.2,shops],
   ['turn into plaza',3.6,-468,shops],['escalator B',-5.2,-468,shops],
   ['B1 landing',-23,-468,gallery],['right along glass',-32,-468,gallery],
   ['north passage',-32,-480,gallery],['clinic side',-46,-480,gallery]

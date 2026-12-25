@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {rooms} from '../scripts/plateau/equipment.mjs';
 import {d6,d6Walk,d6Stairs,railPaths,railViews,railContains,railFloor,railGates,oteShops,railName,paidWalk,kokyoWalk,hanzomonWalk,westEntry,forestWalk,forestCross} from '../client/sim/rail.js';
 import {railVertices,railFaces} from '../client/data/rail.js';
+import {rebuiltFace} from '../client/sim/oteSouthBank.js';
+import {oldGateFace,trimSpur} from '../client/sim/oteGateJoin.js';
 import {grid} from '../client/sim/undergroundAtlas.js';
 let n=0,errors=[];
 for(const [id,[room,x,z]] of Object.entries(railViews)){
@@ -20,9 +22,9 @@ for(const p of railPaths)for(let i=1;i<p.length;i++){
 }
 assert.equal(errors.length,0,JSON.stringify(errors));
 // Sweep the entire fare line, including the returns beyond both end posts.
-// Only the three newly connected banks have a walkable wide lane.
+// Only the four connected banks have a walkable wide lane.
 for(const [x,z,yaw,w,id,jp] of railGates){
- const lane=id==='C11' ? -.95 : (jp==='皇居方面改札'||jp==='西改札') ? .72 : null;
+ const lane=id==='M18'?1.6125:id==='C11' ? -.95 : (jp==='皇居方面改札'||jp==='西改札') ? .72 : null;
  for(let i=-Math.ceil(w*10)-8;i<=Math.ceil(w*10)+8;i++){
   const a=i*.05,open=railContains(x+a*Math.cos(yaw),z-a*Math.sin(yaw),.278);
   if(open)assert(lane!==null&&Math.abs(a-lane)<.4,jp+' bypass '+a);
@@ -39,7 +41,9 @@ assert.equal(railFloor(20,-388),-10.33);
 // The drawn surface must agree with the collision height on the slope
 // through each triangle. Unwalkable pockets are for visual depth only.
 for(let i=0;i<railFaces.length;i+=3){
- const tri=railFaces.slice(i,i+3).map(j=>railVertices[j]);
+ const tri=railFaces.slice(i,i+3).map(j=>trimSpur(railVertices[j]));
+ // These base triangles no longer render. See the dedicated tread/landing ray tests.
+ if(rebuiltFace(tri)||oldGateFace(tri))continue;
  const mean=f=>tri.reduce((sum,v)=>sum+f(...v),0)/3;
  const x=mean(a=>a),z=mean((a,b)=>b);
  if(railContains(x,z))assert(Math.abs(mean(railFloor)-railFloor(x,z))<.012,'floor '+[x,z])
@@ -195,7 +199,7 @@ for(const z of [-478,-464,-428]){
 }
 for(const [pose,name,x,z,h,w,a] of [
  ['oteTower','ote-forest-sign',-3.891,-475,-4.35+2.66,5.05,Math.PI/2],
- ['oteTowerSplit','ote-tower-split',0,-394.014,-7.46+2.68,3.95,Math.PI]
+ ['oteTowerSplit','ote-tower-split',-8.5,-394.014,-7.46+2.68,3.95,Math.PI]
 ]){
  const [,u,v,yaw]=railViews[pose],eye=new T.Vector3(u,railFloor(u,v)+walkEye,v);
  for(const r of [-.47,-.25,0,.25,.47])for(const dy of [-.17,.17]){
@@ -301,8 +305,8 @@ for(const view of ['oteMarunouchi','oteStarbucks']){
 // Walkable photo landmarks. The B2 machines and the B1 bench use different
 // collision layers. View direction and first-hit checks catch wall occlusion.
 for(const [pose,name,x,y,z] of [
- ['oteMizuho','ote-mizuho',6.95,2.624,-410.395],
- ['oteEntryStairs','ote-stair-entry',0,2.85,-408.69],
+ ['oteMizuho','ote-mizuho',1.55,2.624,-410.395],
+ ['oteEntryStairs','ote-stair-entry',-8.5,2.86,-408.69],
  ['oteArt','ote-south-art',1.55,7.35,-435.24],
  ['oteVision','ote-tower-vision',-4.402,6.01,-475],
  ['oteBoulevard','ote-mz-route',1,2.9,-433.316]
@@ -315,19 +319,15 @@ for(const [pose,name,x,y,z] of [
  const first=new T.Raycaster(eye,dir,.02,40).intersectObject(scene,true)[0];
  assert.equal(first?.object.material.map?.name,name,pose+' is obstructed')
 }
-assert(blocked(6.95,-410.53)&&!blocked(6.95,-411.22)&&blocked(10.7,-413));
+assert(blocked(1.55,-410.53)&&!blocked(1.55,-411.22)&&blocked(6.4,-413));
 assert(upperContains(-33,-462,.278)&&!upperContains(-34,-462,.278));
 for(const [x,z,lo,hi] of [[1,-417,3.1,3.3],[1,-446,11.4,12],[1,-488,3.1,3.3]]){
  const ray=new T.Raycaster(new T.Vector3(x,-4.35,z),new T.Vector3(0,1,0),1,13);
  const height=ray.intersectObject(scene,true)[0]?.distance;
  assert(height>lo&&height<hi,'mall ceiling at '+z+' = '+height)
 }
-for(let i=0;i<32;i++){
- const z=-518-(i+.5)*9/32,edge=3.58+2.29*(z+501)/47.2,x=edge+1.09;
- assert(blocked(edge,z)&&!blocked(x,z)&&blocked(edge+2.35,z),'parallel handrail '+z);
- const y=railFloor(x,z);
- const ray=new T.Raycaster(new T.Vector3(x,y+1.5,z),new T.Vector3(0,-1,0),0,1.65);
- const hit=ray.intersectObject(scene,true)[0];
- assert(Math.abs(hit?.point.y-y)<.03,'escalator tread '+z)
-}
-console.log('OOTEMORI: 5 landmarks, 3 ceiling sections and 32 north escalator treads verified')
+// The far blue fascia must be visible below the art from the transfer aisle.
+const [,X,Z]=railViews.oteArt,at=new T.Vector3(X,railFloor(X,Z)+walkEye,Z);
+const dir=new T.Vector3(1.55,-4.35+2.55,-410.395).sub(at).normalize();
+assert.equal(new T.Raycaster(at,dir,.01,48).intersectObject(scene,true)[0]?.object.material.map?.name,'ote-mizuho');
+console.log('OOTEMORI: 5 landmarks, 3 ceilings and sightline to shop 23 verified')

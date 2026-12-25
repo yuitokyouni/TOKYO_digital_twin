@@ -1,5 +1,5 @@
 // Marunouchi / Hanzomon, Otemachi 2-chome. Two views of the same
-// unpaid landing. The short paid-side pocket is scenery, not a platform.
+// unpaid landing. The open IC lane leads into the brick concourse.
 import {drawStarbucks} from './oteStarbucks.js';
 import {loft} from '../sim/rail.js';
 const {PI,sin,cos}=Math,H=PI/2,W=0xffffff,ink=0x171a22;
@@ -96,28 +96,14 @@ function gate({tools,surface,flat,steel,h,X,Z,a}){
   r(0,0,256,512,grad(0,0,256,0,['#181b20','#24222b','#423b3f','#2c2b32','#14171c','#34303a','#1d2028']));
   r(0,0,256,512,grad(0,0,0,512,['#0505138f','#53494c40','#24253007','#0a0a1480']))
  });
- // The modelled wall opposite the bank includes the next row of gates.
- quad([-3,h+.012,4],[3,h+.012,4],[3,h+.012,-6.1],[-3,h+.012,-6.1],W,floor,3,5);
- b(0,1.57,-6,5.44,3.2,.13,0x343237);b(0,2.36,-5.78,4.03,.39,.14,ink);p(0,2.36,-5.70,3.92,.325,s.exit);
- for(const x of [-1.58,1.58]){
-  b(x,1.32,-5.86,1.34,1.26,.09,ink);p(x,1.32,-5.79,1.19,1.14,s.screen);
-  b(x,1.5,-3.21,.34,3.03,.45,0x8d8994,steel)
- }
- for(let i=-2;i<=2;i++){
-  b(i*.94,.5,-4.48,.28,1,1.55,0x877f7e,steel);b(i*.94,.97,-4.48,.29,.13,1.5,ink);b(i*.94,1.03,-3.96,.18,.06,.24,0x207493)
- }
+ quad([-3,h+.012,4],[3,h+.012,4],[3,h+.012,-1.2],[-3,h+.012,-1.2],W,floor,3,2.6);
  for(const k of [-1,1]){
-  b(k*2.646,1.55,-2.69,.105,3.1,6.04,0x232329);
   b(k*2.735,1.53,.57,.2,3.08,1.17,0x272530);
-  for(let i=0;i<2;i++){
-   const z=-1.23-i*1.4;
-   b(k*2.52,1.52,z,.19,2.42,1.27,ink);
-   p(k*2.416,1.52,z,1.16,2.27,s.screen,-k*H)
-  }
   b(k*1.57,2.4,1.37,2.91,.308,.19,ink);
   p(k*1.57,2.4,1.471,2.833,.237,k<0?s.left:s.right);
   for(const x of [.48,2.4])b(k*x,2.77,1.37,.053,.56,.068,ink)
  }
+ b(0,2.54,-1.02,5.3,.44,.1,ink);p(0,2.54,-1.08,5.14,.39,s.exit,PI);
  // Staff booth and the freestanding digital panels on the concourse side.
  b(-3.03,1.55,.1,.74,3.1,2.48,0x29262e);
  solid(-3.03,.1,.74,2.48);
@@ -144,9 +130,11 @@ function gate({tools,surface,flat,steel,h,X,Z,a}){
    quad(point(-1,j),point(1,j),point(1,j+1),point(-1,j+1),c,flat)
   }
   b(x,1.042,.587,.192,.016,.22,0x00ccff);
+  b(x,1.042,-.587,.192,.016,.22,0x00ccff);
+  p(x,.554,-1.004,.177,.38,s.ic,PI);
   b(x,.83,.999,.297,.087,.02,c);b(x,.773,.997,.271,.032,.014,0xf2c329);
   p(x,.554,1.004,.177,.38,s.ic);
-  if(i<2)b(x+.537,.601,-.18,.756,.275,.044,i>0?0xb93469:0x1c202b)
+  if(i<2&&i!==1)b(x+.537,.601,-.18,.756,.275,.044,i>0?0xb93469:0x1c202b)
  }
  // Direction cylinder is in front of the fare line, with a separate foot.
  const cx=-.18,cz=1.23;
@@ -175,7 +163,7 @@ function gate({tools,surface,flat,steel,h,X,Z,a}){
   m.addColorStop(0,'#fffbd7ad');m.addColorStop(1,'#fffade00');r(0,0,384,256,m);
   g.fillStyle='#fff';g.beginPath();g.arc(192,116,10,0,7);g.fill()
  });
- quad([-3.33,h+3.03,4.26],[3.33,h+3.03,4.26],[3.33,h+3.03,-5.99],[-3.33,h+3.03,-5.99],W,lid,3,7);
+ quad([-3.33,h+3.03,4.26],[3.33,h+3.03,4.26],[3.33,h+3.03,-1.2],[-3.33,h+3.03,-1.2],W,lid,3,3.7);
  b(0,2.815,.735,6.69,.442,.32,0x272631);
  // Vertical seams and a brushed sill at the kiosk.
  for(const z of [.02,.36,.69,1.04])b(-2.643,1.3,z,.014,2.48,.017,0x45434c);

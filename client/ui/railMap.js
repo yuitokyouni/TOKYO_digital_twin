@@ -1,7 +1,7 @@
 // The station, paths and actor share the same metre grid. True north
 // is 14 degrees west of the top edge of this sheet.
 import {lowerWalk} from '../sim/oteTower.js';
-import {railLoops,railGates,railName,atmBay,mzBank,mzEdge,railPaths,paidWalk,oteShops,d6,loft} from '../sim/rail.js';
+import {railLoops,railGates,railName,atmBay,railPaths,paidWalk,oteShops,d6,loft} from '../sim/rail.js';
 import {gridBearing} from '../sim/survey.js';
 
 const metro='#81d4ff',jr='#a9df93',maru='#ffafa2';
@@ -30,8 +30,8 @@ function gateLabel(code,gate){
  }
 }
 // Context only. M18 extends from the southern transfer at room 654
-// towards room 28 (Kamakurabashi end). Neither its platform nor the
-// east end of the Z08 tracks is part of the walking surface.
+// towards room 28 (Kamakurabashi end). Only the short M18 platform
+// section by the 2-chome entrance is walkable.
 const mAxis=[[7,-681],[12,-553]],zAxis=[[-48,-583],[35,-587]];
 const limits=[Infinity,-694,-Infinity,-Infinity];
 for(const loop of railLoops)for(const [x,z] of loop){
@@ -100,17 +100,13 @@ export function railMap(c,x,z,zoom,{line,text,dot,marker,ink,paper,muted,water,g
  // Mark the estimated joins at the tower and both ends of the C11 walk.
  // Clip each to the actual floor outline.
  c.beginPath();
- for(const [x0,z0,w,h] of [[loft.limit,loft.north,-1-loft.limit,loft.south-loft.north],[d6.west,d6.north,d6.door-d6.west,d6.z+d6.half-d6.north],[-27,-501,atmBay.end+27,100],[mzEdge(mzBank.top),mzBank.north,3,mzBank.south-mzBank.north],[-220,-380,13,10],[-233,-576,25,26],[-233,-406,15,25]]){
+ for(const [x0,z0,w,h] of [[loft.limit,loft.north,-1-loft.limit,loft.south-loft.north],[d6.west,d6.north,d6.door-d6.west,d6.z+d6.half-d6.north],[-27,-530,33,129],[5.8,-593,10.1,44.2],[-25.82,-382.3,48.7,8.4],[-220,-380,13,10],[-233,-576,25,26],[-233,-406,15,25]]){
   const [l,t]=xy([x0,z0]);
   c.rect(l,t,w*scale,h*scale)
  }
  c.clip();c.fillStyle='#584d3b';c.fillRect(0,98,750,762);
  c.setLineDash([11,7]);
  for(const path of planPaths)line(gold,detail?8:all?4:6,...path.map(xy));
- if(detail){
-  const pts=[mzBank.bottom,mzBank.top].map(z=>xy([mzEdge(z)+mzBank.width/2,z]));
-  line(gold,5,...pts)
- }
  c.restore();
  // At the smaller scales the doorway overlaps the adjacent I09 fare line.
  const cafe=[...oteShops.cafe,'ドトール 都営大手町店（推定）','',gold,'e'];
@@ -118,8 +114,9 @@ export function railMap(c,x,z,zoom,{line,text,dot,marker,ink,paper,muted,water,g
  const minit=[...oteShops.minit,'ミスターミニット（推定）','','#5bd7fa','e'];
  const platform=[-110,-387,'T09 東西線','ホーム西端（推定）','#f3a4c3','n'];
  const garden=[d6.door,d6.z,'D6 ガーデンタワー','',gold,'w'];
- const shops=[[6.95,-410.4,'みずほ銀行 ATM（推定）'],[6,-419.2,'COSTA COFFEE'],[6,-425.6,'bivaco mio mio'],[6,-478.5,'tameals']].map(p=>[...p,'',gold,'e']);
- const pins=(detail?[...stops,garden,cafe,minit,coffee,platform,...shops]:all?stops:[...stops,garden]).map(([a,b,name,gate,color,dir,col,row])=>({
+ const shops=[[atmBay.x,atmBay.south-.4,'みずほ銀行 ATM（推定）'],[6,-419.2,'COSTA COFFEE'],[6,-425.6,'bivaco mio mio'],[6,-478.5,'tameals']].map(p=>[...p,'',gold,'e']);
+ const ends=[[12,-584,'丸ノ内線 1番線','荻窪方面（推定）',maru,'e'],[15,-378,'東西線 3・4番線','西改札側（推定）',metro,'s']];
+ const pins=(detail?[...stops,garden,cafe,minit,coffee,platform,...ends,...shops]:all?stops:[...stops,garden]).map(([a,b,name,gate,color,dir,col,row])=>({
   at:xy([a,b]),name,gate,col,row,shop:shops.some(p=>p[2]===name)||name===coffee[2]||name===cafe[2]||name===minit[2],color:color||gold,dir,d:Math.hypot(a-x,b-z)
  })).filter(({at:[a,b]})=>a>9&&a<741&&b>109&&b<849).sort((a,b)=>a.shop-b.shop||a.d-b.d);
  const busy=[[u,v,all?25:35,all?31:38],...pins.map(({at})=>[...at,13,13])];
@@ -188,7 +185,7 @@ export function railMap(c,x,z,zoom,{line,text,dot,marker,ink,paper,muted,water,g
   if(detail&&x>=-28&&x<=42&&z>=-442&&z< -375){
    const [,junctionY]=xy([0,-389]);
    for(const [a,b,label,side] of [
-    [-67,-382,'← 西改札・千代田線・三田線',-1],
+    [-213,-386,'← 西改札・千代田線・三田線',-1],
     [80,-393,'中央改札・東改札 →',1]
    ]){
     const [p,q]=xy([a,b]);
@@ -208,7 +205,7 @@ export function railMap(c,x,z,zoom,{line,text,dot,marker,ink,paper,muted,water,g
   const chiyoda=x< -220&&z< -390&&z> -560;
   if(tokyo||marunouchi||mita||chiyoda){
    const ends=chiyoda?[[-182,-572,'半蔵門線　皇居方面改札'],[-218,-356,'都営三田線']]:mita?[[-213,-392,'千代田線 大手町駅'],[-209,-122,'二重橋前駅']]:tokyo?[[195,-377,'東西線　東改札'],[131,-125,'東京駅']]:
-    [[5,-551.6,'丸ノ内線・半蔵門線'],[-67,-382,'東西線・千代田線・三田線']];
+    [[5,-551.6,'丸ノ内線・半蔵門線'],[-23.16,-382.23,'東西線・千代田線・三田線']];
    for(const [a,b,title] of ends){
     const [,y]=xy([a,b]);
     if(y>109&&y<849)continue;

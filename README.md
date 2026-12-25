@@ -1,6 +1,6 @@
 # Digital Twin Tokyo ｜ 大手町・丸の内を歩く
 
-**[ベータ版を開く（Vercel・閲覧制限あり）](https://tokyo-digital-twin.vercel.app/)**　[大手町駅](https://tokyo-digital-twin.vercel.app/#oteTowerSplit) · [OOTEMORI](https://tokyo-digital-twin.vercel.app/#oteBoulevard) · [京葉線連絡通路](https://tokyo-digital-twin.vercel.app/#keiyoWalkNorth) · [日比谷駅](https://tokyo-digital-twin.vercel.app/#hibiyaFork) · [建物一覧](https://tokyo-digital-twin.vercel.app/buildings.html)
+**[ベータ版を開く（Vercel・閲覧制限あり）](https://tokyo-digital-twin.vercel.app/)**　[大手町駅](https://tokyo-digital-twin.vercel.app/#oteTowerSplit) · [丸ノ内線から東西線へ](https://tokyo-digital-twin.vercel.app/#oteM18Platform) · [OOTEMORI](https://tokyo-digital-twin.vercel.app/#oteArt) · [京葉線連絡通路](https://tokyo-digital-twin.vercel.app/#keiyoWalkNorth) · [日比谷駅](https://tokyo-digital-twin.vercel.app/#hibiyaFork) · [建物一覧](https://tokyo-digital-twin.vercel.app/buildings.html)
 
 開発は GitHub の `main` を起点にし、動作確認と配信には Vercel 版を使います。マージ後の配信は手動です。地図上部の `β` と7桁の識別子を `npm run build` の出力と照合できます。現在地は同じブラウザに1か所保存できます。[ビルド・検証・保存場所の移行](docs/vercel.md)
 
@@ -28,7 +28,7 @@
 
 | 場所 | 最初の視点 | 進み方と再現範囲 |
 | --- | --- | --- |
-| [大手町駅](scripts/audit/otemachi-station.md) | `#oteWestEntry`、`#oteBoulevard`、`#oteGarden` | 東西線の分岐から OOTEMORI 地下2階へ。森のプラザと店舗通路を経由し、丸ノ内線・半蔵門線側へ。森のプラザのBエスカレーターでB1へ上がれます。1階への接続は未実装です。 |
+| [大手町駅](scripts/audit/otemachi-station.md) | `#oteM18Platform`、`#oteArt`、`#oteAtmTurn`、`#oteWestPlatform`、`#oteGarden` | 丸ノ内線1番線から OOTEMORI 地下2階を経て東西線西改札と3・4番線へ。ホームは階段付近のみで、改札や通路の一部は推定です。森のプラザのBエスカレーターでB1へ上がれます。1階への接続は未実装です。 |
 | [東京駅の改札内](scripts/audit/keiyo-transfer.md) | `#stationNorth`、`#stationCentral`、`#southDome` | 南通路を東へ進み、八重洲南口手前で右折。動く歩道3区間の先で下り、B2からB3を通って京葉線の両ホームへ。 |
 | [日比谷駅](scripts/audit/hibiya-station.md) | `#in/niju3/0/336/3.14159/0`、`#hibiyaFork`、`#hibiyaC09` | 三田線・有楽町線の改札前から日比谷線・千代田線の改札方面へ。出口B1・B2、A6・A7・A8・A10方面は地下の途中までです。 |
 

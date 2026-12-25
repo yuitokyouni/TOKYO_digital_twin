@@ -780,6 +780,12 @@ function controls(){
   $('rail').append(button)
  }
  const viewLabels={
+  oteM18Platform:'丸ノ内線 1番線から東西線へ',oteM18Brick:'丸ノ内線 階段上の曲がり角',
+  oteM18Ads:'丸ノ内線 改札内の広告柱',oteM18Exit:'大手町二丁目方面改札から出る',
+  oteLanding:'OOTEMORI入口　柱を回り込む踊り場',oteTozaiHall:'吹き抜けから東西線へ',
+  oteAtmTurn:'みずほ銀行前から右の下り口へ',oteSouthDown:'東西線方面の下り階段',
+  oteWestGlass:'東西線 西改札内の通路',oteWestLift:'東西線 ホーム行きエレベーター前',
+  oteWestDown:'東西線 3・4番線への階段',oteWestPlatform:'東西線 3・4番線 西改札側',
   oteMarunouchi:'丸ノ内線・半蔵門線　大手町二丁目方面改札',
   oteNicho:'大手町二丁目方面改札　中央の案内柱',
   oteStarbucks:'大手町二丁目方面改札前　スターバックス',
