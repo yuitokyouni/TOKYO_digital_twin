@@ -11,9 +11,9 @@ import {cutGround} from './cutGround.js';
 import {grove} from './otemachiForest.js';
 export {forestFloor} from './otemachiForest.js';
 import {streetObjects} from './streetObjects.js';
-import {streets,buildings,links,inside,onRoad,onMedian,onPaving,doors} from './realLayout.js';
+import {streets,buildings,links,inside,onRoad,onMedian,onPaving,doors,wadakuraCut} from './realLayout.js';
 const {PI,abs,hypot,sin,cos,atan2,floor,min,max}=Math, H=PI/2;
-const groundWells=[...streetWells,...northExits,m12Cut,oteShaft,mutbCourt];
+const groundWells=[...streetWells,...northExits,m12Cut,oteShaft,mutbCourt,wadakuraCut];
 // Triangulate the clipped ground rings directly, preserving islands and holes.
 // Absolute UV coordinates keep the asphalt and paving continuous across tiles.
 function surface(scene,list,material,y,size,curb=false){
@@ -241,6 +241,8 @@ export function realStreets(scene,kit){
     }else{
      // Keep the original planting slot reserved, but move the foreground tree
      // half a bay along the curb so the Hoshinoya camera can see the entrance.
+     // Place the street tree beside the police box, clear of its entry bay.
+     if(hypot(px+233.73,pz+184.59)<.41)pz-=5.57;
      if(hypot(px+105.26,pz+651.14)<.6){px+=5.17;pz-=.60}
      // Align street trees with the piers, keeping both the driveway and
      // the walk-up view to the two entrances clear on 3rd Street.

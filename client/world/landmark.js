@@ -695,9 +695,11 @@ export function landmarks(world, register, real=false) {
       g.fillRect(rand()*W,rand()*H,rand()*4,.6+rand()*1.5);
     }
   },true);
-  stone.quad([231,Yw,-235],[231,Yw,235],[234,4.63,235],[234,4.63,-235],0xa9b2a4);
-  garden.box(262,4.42,0,56,.46,470,0x598248);
-  garden.box(234.35,4.76,0,1.06,.28,470,0x728d3e);
+  // End this bank at the turn into Wadakura moat (world z=-176).
+  const edge=real?470/2.085:235;
+  stone.quad([231,Yw,-235],[231,Yw,edge],[234,4.63,edge],[234,4.63,-235],0xa9b2a4);
+  garden.box(262,4.42,(edge-235)/2,56,.46,235+edge,0x598248);
+  garden.box(234.35,4.76,(edge-235)/2,1.06,.28,235+edge,0x728d3e);
   // Babasaki moat faces the garden across the water, without a corner turret.
   const poly=new T.IcosahedronGeometry(1,0), unit=poly.getAttribute('position');
   const greens=[0x365f3d,0x446e3a,0x557e35,0x457449,0x356043,0x295641];
@@ -722,7 +724,9 @@ export function landmarks(world, register, real=false) {
       tuft(xx-.78,yy+.37,zz-.85,h*.21,h*.128,h*.25,hue(green,1.12));
     }
   }
-  for(let j=-228;j<=228;j+=7.95){
+  // The old overhanging tufts spanned the bend. The last ~40 m are
+  // planted on the return by wadakuraMoat, at the scale of the wall.
+  for(let j=-228;j<=(real?205:228);j+=7.95){
     pine(237.6+rand()*4,j+rand()*1.74,4.31+rand()*5.33);
     for(let k=0;k<2;k++){
       const h=5.8+rand()*6.13;

@@ -3,7 +3,7 @@ import {profile} from '../render/profile.js';
 // Keep the inverse tap projection and both renderers on the same transform.
 import {eastStart,eastLimit,eastContext,kkAxis} from '../world/yurakuchoLayout.js';
 import {brickWalk} from '../world/brickLayout.js';
-import {buildings,streets,doors,bearing} from '../world/realLayout.js';
+import {buildings,streets,doors,bearing,wadakuraCut} from '../world/realLayout.js';
 const {cos,sin,hypot,min,max,abs,round,PI}=Math;
 const W=750,H=950,scale=.474,cx=-194,cz=-120;
 const paper='#11212e',ink='#10202b',snow='#eef6f9',gold='#ffe4a6',green='#a5f3ce',blue='#aadfef';
@@ -46,8 +46,10 @@ function baseMap(){
  // Park and moat backdrop. The road mesh is layered above the water at crossings.
  const park='#245043',water='#215772';
  fill({p:[[x,-553],[-423,-553],[-423,-170],[-248,-170],[-248,775],[x,775]]},park);
- rect(-475,-545,50,379,water);rect(-289,-170,41,930,water);
- rect(-426,-213,177,43,water);
+ rect(-475,-545,50,379,water);rect(-283,-176,35,936,water);
+ rect(wadakuraCut.x-wadakuraCut.width/2,wadakuraCut.z,wadakuraCut.width,wadakuraCut.length,water);
+ rect(-247.58,-231,9.36,98,park);
+ rect(-243.59,-192.46,7.12,13.7,'#c6ad8a'); // 和田倉門外交番
  rect(-383,-160,85,110,'#33634e');rect(-360,-144,36,53,'#33718a');
  rect(-94,-497,39,90,'#347a59');
  for(let i=0;i<20;i++)dot(c,-90+(i*11%34),-492+(i*37%81),4+i%5,i%2?'#488664':'#539973');

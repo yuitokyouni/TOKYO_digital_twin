@@ -109,7 +109,9 @@ export const inside=index(buildings.filter(o=>o.custom==='kitte'||!o.custom&&o.i
  .flatMap(streetFootprints).concat(eastContext,{p:oazoRing}),.48);
 export const onPaving=index(sidewalks,0);
 export const onMedian=index(streets.filter(o=>o.kind==='M'),0);
-export const outside=(x,z,r=0)=>x<-575+r||x>eastEdge(z,r)-r||z<-1000+r||z>760-r||((z> -176&&x< -248+r)||(z<=-176&&z> -548&&x< -451+r))&&!onRoad(x,z)&&!onPaving(x,z);
+// Eastward return of the moat, meeting the Hibiya-dori bank at x=-248.
+export const wadakuraCut={x:-331,z:-232,width:166,length:56,sign:1};
+export const outside=(x,z,r=0)=>(x> -414-r&&x< -248+r&&z> -232-r&&z< -176+r)||x<-575+r||x>eastEdge(z,r)-r||z<-1000+r||z>760-r||((z> -176&&x< -248+r)||(z<=-176&&z> -548&&x< -451+r))&&!onRoad(x,z)&&!onPaving(x,z);
 const ids=new Map();
 export const nodes=[],links=[];
 function node(pair){
