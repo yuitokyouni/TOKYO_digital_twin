@@ -28,7 +28,9 @@ const poses={
  ['m9Down',-6.53,-153.8,PI],['gallery',53,-168,H],['toMaru',7.6,-150,PI],['westGate',7.6,-155,0],
  ['m8Down',29.4,-130,PI],['m12Down',104.93,-143,-H],['oazo',100.5,-139,0]],
  tokyoB1:[['north',7,-21,0]],
- jrSouth:[['north',5.5,-34,0]]
+ jrSouth:[['north',5.5,-34,0],['platforms',50,-15.2,H],['corner',125,-16,H],
+  ['street',138,-11,PI],['steps',138,19,PI,-.35],['walks',138,43,PI],
+  ['walkback',136.14,122,0],['lower',138,254,PI,-.38],['approach',138,273,PI]]
 };
 const all={...stationRooms,...tokyoRooms,jrSouth:jrSouthRoom},blocksById={};
 for(const [id,points] of Object.entries(poses)){

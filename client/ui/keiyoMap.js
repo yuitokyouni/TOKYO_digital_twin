@@ -1,7 +1,7 @@
 // Look in from Marunouchi: east along +x is up. This leaves the TOKIA
 // branch on the left and the Forum branch on the right. Only the length
 // of the station is compressed. Use the same projection for the gaze.
-import {decks,eastGate,northEnd,islands,paidWidth,sideWidth,passage} from '../world/keiyoLayout.js';
+import {transferDoor,decks,eastGate,northEnd,islands,paidWidth,sideWidth,passage} from '../world/keiyoLayout.js';
 import {jr} from '../world/southFrame.js';
 export const keiyoLevel={keiyoGate:2,keiyoB3:3,keiyoB4:4};
 const bounds={2:[-19,194,'改札階'],3:[-23,185,'中間階'],4:[-102,102,'ホーム']};
@@ -42,6 +42,10 @@ export function keiyoMap(c,n,x,z,yaw,zoom,{line,text,dot,marker,water,ink,gold,p
    stroke(-10,s<0?northEnd-2:east-5,passage*s,water,4);
    across(-10,0,passage*s,water,4)
   }
+  const {x:join,z:lip,half}=transferDoor;
+  band(join-half,join+half,lip-3,lip+1,paid);
+  across(join,lip-3,lip+1,gold,5);
+  label(join,lip-3,'南通路','在来線のりかえ',gold,43);
   across(jr.axis,-19.6,13.6,water,4);
   stroke(west,-10,0,water,4);
   across(east-5,.63,passage,water,4);

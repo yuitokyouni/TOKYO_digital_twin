@@ -108,7 +108,7 @@ function collectSides(){
  for(const [scene,room] of Object.entries(levels)){
   if(scene==='tokyoSouth')continue;   // bookmark alias of the brickWay frame; brickWay owns these links
   for(const l of room.links||[]){
-   if((l.keiyo||l.oazo)&&scene==='brickWay')continue;         // alias of keiyo*/oazo* scenes
+   if((l.keiyo||l.oazo||l.transfer)&&scene==='brickWay')continue;         // alias of keiyo*/oazo* scenes
    sides.push({scene,to:l.to,x:l.x,z:l.z,yaw:l.yaw,arrive:l.arrive,label:l.label,
     key:l.key,kind:l.kind,manual:l.manual,door:index(scene,l.to)});
   }

@@ -1,9 +1,10 @@
 import {facilityGrid,mapPosition} from '../sim/undergroundAtlas.js';
+import {southEnd,walkways,walkLength,descents} from '../world/keiyoTransfer.js';
 import {bearing} from '../world/realLayout.js';
 // Ground-floor diagrams derived from the same local collision mask as the
 // simulation. Building registration is approximate, not a survey of interiors.
 const ranges={kitte:[-14,14,-12,12],shinmaru:[-90,-7,-172,-68],
- stationNorth:[-16,32,-17,13],stationCentral:[-13,15,-6,6],stationConcourse:[145,207,-132,64],southDome:[-16,12,-12,12],jrSouth:[0,55,-41,7]};
+ stationNorth:[-16,32,-17,13],stationCentral:[-13,15,-6,6],stationConcourse:[145,207,-132,64],southDome:[-16,12,-12,12],jrSouth:[0,151,-41,281]};
 export const facilityPlan=id=>Object.hasOwn(ranges,id);
 const ink='#122732',paper='#f5f5ed',muted='#adc8cd',gold='#ffd07b';
 export function facilityMap(c,room,{x,z},yaw){
@@ -29,7 +30,7 @@ export function facilityMap(c,room,{x,z},yaw){
  // Sample the exact room bounds, rather than drawing an independent route.
  // Merge adjacent samples on each row to remove rounding seams.
  c.fillStyle='#466576';c.strokeStyle='#466576';c.lineWidth=1;
- const step=.36;
+ const step=id==='jrSouth'?.7:.36;
  for(let v=z0;v<z1;v+=step){let first=null;
   for(let u=x0;u<=x1+step;u+=step){
    const visible=u<x1&&level.contains(u+step/2,v+step/2,0);
@@ -46,6 +47,21 @@ export function facilityMap(c,room,{x,z},yaw){
   c.fillStyle=gold;c.strokeStyle=ink;c.lineWidth=3;c.beginPath();c.arc(u,v,10.5,0,2*Math.PI);c.fill();c.stroke();
   c.fillStyle=ink;c.textAlign='center';c.textBaseline='middle';c.font='bold 14px sans-serif';c.fillText(String(n),u,v);
   names.push([n,p.label||p.to]);
+ }
+ if(id==='jrSouth'){
+  const X=southEnd.x;
+  function mark(z,label,c=muted){
+   const [a,b]=project(X,z);
+   line(c,[a-16,b],[a-41,b],2);text(label,a-49,b,19,c,'right')
+  }
+  text('南通路　→　八重洲南口手前で右折',...project(82,-38),17,muted);
+  for(const [i,z] of walkways.entries()){
+   line('#7dded1',project(X,z),project(X,z+walkLength),7);
+   mark(z+walkLength/2,'動く歩道 '+(i+1))
+  }
+  mark(0,'京葉ストリート');
+  mark(descents[0]+5,'連絡通路へ下る',gold);
+  mark(descents[1]+5,'B2 京葉線のりばへ下る',gold)
  }
  if(id==='stationNorth'){
   const [u,v]=project(20,-13);

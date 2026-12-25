@@ -1,5 +1,7 @@
 # Digital Twin Tokyo
 
+開発の起点は GitHub の最新の `main`。作業の前と統合の直前に差分を確認する。配信中の第43版や過去の作業コピーを `main` に上書きしない。一般公開と現行サイトへの反映は保留中。
+
 夏の大手町・丸の内を徒歩で巡る。運転・得点・競争は入れない。最初に README.md と scripts/audit/README.md、scripts/audit/issues.json を読む。Node.js 24 で npm run dev を使う。
 
 - 変更は地点ごとに別ブランチに分ける。候補の公式写真や図面、PLATEAU の建物 ID、同じ方向の描画を照合する。Google の写真を収集・転載しない。資料画像・秘密情報・実際の保存データをコミットしない。

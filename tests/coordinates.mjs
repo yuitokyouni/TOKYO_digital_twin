@@ -32,6 +32,12 @@ for(const id of ['oazo1','oazo2','oazo3','oazo4','southDome','jrSouth','tokyoOte
 // 2+3. Connection census. Every declared link is classified; the total counts
 // links across the registry. The keiyo alias double-count is gone.
 const c=r.connections;
+// One physical door. Its brickWay alias must not add a second boundary.
+const join=c.records.filter(t=>[t.aScene,t.bScene].includes('jrSouth')&&
+ [t.aScene,t.bScene].some(id=>id==='keiyoGate'||id==='brickWay'));
+assert.equal(join.length,1);
+assert.equal(join[0].class,'estimated');
+assert.ok(join[0].closureM<.001&&join[0].headingDeg<.001);
 assert.equal(c.audited+c.unverified,c.boundaries,'boundaries not fully classified');
 assert.ok(c.total>=185,'connection total too small: '+c.total);
 assert.ok(c.sceneSeams>=60&&c.groundExits>=15&&c.maruJoints===19,JSON.stringify(c));

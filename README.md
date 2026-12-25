@@ -1,6 +1,10 @@
 # Digital Twin Tokyo ｜ 大手町・丸の内を歩く
 
-**第40版の座標照合**　[PLATEAUの床データ・室番号・再現手順](data/plateau/README.md) を参照。リポジトリ直下で `npm run plateau:check` を実行すると、地上と地下のデータをオフラインで確認できます。
+**開発は GitHub の `main` を基準に進めます。** 公開中の第43版からスマホ向け描画設定と大手町駅の変更を取り込み、地下の座標監査と統合しました。下の画像は開発版の描画です。現行サイトへの反映と一般公開は保留中です。
+
+![大手町駅の森のプラザ、東京駅の京葉線連絡通路、日比谷駅の出口と乗換階段](docs/station-preview.jpg)
+
+**座標照合**　[PLATEAUの床データ・室番号・再現手順](data/plateau/README.md) を参照。リポジトリ直下で `npm run plateau:check` を実行すると、地上と地下のデータをオフラインで確認できます。
 
 東京駅周辺の歩行者向け3D街歩き。国土交通省 Project PLATEAU の千代田区2025年度版の建物・道路を利用する。外装、店舗、内装には推定を含む。現在地は仮想空間の座標で、実際のGPSやライブ交通は使用しない。WebGL 2 が使えない環境では Canvas 2D で描画する。
 
@@ -14,9 +18,19 @@
 - #mcHibiya と #mc231a は三菱商事ビルの西と東、#nykHibiya は郵船ビル、#parkSouthEast は丸の内パークビル、#tokiaWide は東京ビル西側。#finAvenue は大手町仲通りの金融街、#parkDoor は大手町パークビル、#oneForest は三井物産ビルと Otemachi One の西庭。
 - [大丸有の建物一覧](client/buildings.html) は起動後の /buildings.html で開く。初期表示は個別外観が未完の物件。名称や住所で絞り込み、対応する地物と資料を確認できる。建物一覧と収録した PLATEAU 全地物の2種類の CSV を出力できる。
 
+## 開発版の駅を歩く
+
+ローカルで `npm run dev` を起動し、表示されたURLの末尾に下記の `#` から始まる文字列を付けます。改札の通過には画面のボタンか F キーを使います。
+
+| 場所 | 最初の視点 | 進み方と再現範囲 |
+| --- | --- | --- |
+| [大手町駅](scripts/audit/otemachi-station.md) | `#oteTowerSplit`、`#oteForest` | 東西線の分岐から OOTEMORI 地下2階へ。森のプラザと店舗通路を経由し、丸ノ内線・半蔵門線側へ。B1へは上がれません。 |
+| [東京駅の改札内](scripts/audit/keiyo-transfer.md) | `#stationNorth`、`#stationCentral`、`#southDome` | 南通路を東へ進み、八重洲南口手前で右折。動く歩道3区間の先で下り、B2からB3を通って京葉線の両ホームへ。 |
+| [日比谷駅](scripts/audit/hibiya-station.md) | `#in/niju3/0/336/3.14159/0` | 三田線・有楽町線の改札前から日比谷線・千代田線の改札方面へ。出口B1・B2、A6・A7・A8・A10方面は地下の途中までです。 |
+
 ## 東京駅を歩く
 
-- #stationDoor のアーチを東へ進むと #southDome。南改札へ進んでボタンか F を押すと #jrSouth の南通路。JR各ホームへは上がれない。ドームの西側に戻り左右で駅前、直進で地下へ。
+- #stationDoor のアーチを東へ進むと #southDome。南改札へ進んでボタンか F を押すと #jrSouth の南通路。地上の在来線ホームには上がれません。京葉線へは南通路から進めます。ドームの西側に戻り左右で駅前、直進で地下へ。
 - #tokyoSouth は動輪の広場。北で #tokyoB1 の丸の内地下中央口、西で丸ノ内線の #tokyoMetro、丸ビル方面へ。南へ下り、右手の出口12を過ぎて #artReturn で左折すると #keiyoGate。京葉線は #keiyoB3、#keiyoB4 まで。
 - #kitteSide は旧郵便局の斜めの面、#stationEnd は反対の歩道から見る駅舎、#hatobus は営業所とバス。#tokiaRail と #jpMorgan は東京ビルの東面。会社への受付経路は未確認。
 - #maruWest と #maruSouth の地上入口は #maru-lobby へ。吹き抜けの #maruCube から #maruF2 の踊り場で横に乗り継いで #maru3 に上がれる。#maruDown と #maruStairs はB1へ。#maruJR から東京駅、#mcDoor と #jackpot は二重橋前へ続く通路沿い。
@@ -72,8 +86,10 @@ Three.js のライセンスは client/lib/THREE-LICENSE.txt に収録。
 
 ## GitHub での開発
 
-[公開中の街歩き](https://otemachi-drive-tokyo.yhase0826.chatgpt.site/) とソースを分けて管理します。このリポジトリの .openai/hosting.json はテンプレートです。本番のプロジェクトIDや認証情報、保存記録を追加しないでください。GitHub への push で本番は更新されません。
+地点ごとのブランチは最新の `main` から分けて、検査した変更をプルリクエストで統合します。[現行サイト](https://otemachi-drive-tokyo.yhase0826.chatgpt.site/) の配信は別工程です。このリポジトリの .openai/hosting.json はテンプレートです。本番のプロジェクトIDや認証情報、保存記録を追加しないでください。GitHub への push で本番は更新されません。
 
 Node.js 24 で npm run dev を実行し、表示されたローカル URL を開きます。通常の起動とビルドには追加の npm パッケージは不要です。静止画比較をするときのみ npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100 を使用します。
 
 Kiro でこのフォルダを開く場合は .kiro/steering/project.md と scripts/audit/issues.json を参照し、担当地点ごとのブランチで作業してください。
+
+マージ前に `npm test`、`npm run test:mobile-scene`、`npm run plateau:check`、`npm run build`、`npm run validate` を実行します。先頭の画像は `node --expose-gc scripts/audit/station-preview.mjs docs/station-preview.jpg` で再描画できます。画像は自作の3DモデルをCPUで描いたもので、地図サービスや施設の写真は含みません。

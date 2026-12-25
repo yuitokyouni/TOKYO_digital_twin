@@ -9,9 +9,10 @@ import {canvasTexture} from '../render/texture.js';
 import * as T from '../lib/three.js';
 import {facadeTools} from './marunouchi.js';
 import {southPaidThreshold,southApron} from './southDome.js';
+import {connection,transferFloor,transferContains,transferBelt,transferHall} from './keiyoTransfer.js';
 const {abs,PI,cos,sin,hypot}=Math,H=PI/2;
 const white=0xffffff,steel=0xb2b6b6,black=0x263137;
-const footprint=(x,z)=>x>0&&x<14&&abs(z)<3.56||
+const footprint=(x,z)=>transferContains(x,z)||x>0&&x<14&&abs(z)<3.56||
  x>3&&x<8&&z<0&&z> -40||
  x>5&&x<15&&z>=-17.55&&z<=5.65||
  x>13.8&&x<19&&z<2.94&&z> -27||
@@ -20,9 +21,10 @@ const footprint=(x,z)=>x>0&&x<14&&abs(z)<3.56||
 export const jrSouthRoom={
  label:'東京駅　南通路（改札内）',start:[2.5,0,H],build,
  contains:(x,z,r=0)=>[-r,r].every(i=>[-r,r].every(j=>footprint(x+i,z+j))),
- edge:(x,z)=>x>52||z< -38||x>19&&z< -29.5||x>8&&x<14&&z< -14.5&&z> -18.5,
+ floor:transferFloor,belt:transferBelt,
+ edge:(x,z)=>x>148.6||z< -38||x>19&&z< -29.5||x>8&&x<14&&z< -14.5&&z> -18.5,
  links:[{x:.83,z:0,yaw:-H,width:6.76,to:'southDome',arrive:[8.04,0,-H],label:'丸の内南口の改札を出る'},
-  {x:5.5,z:-38.5,yaw:0,width:4.65,to:'stationConcourse',arrive:[149.5,58,0],label:'中央通路・北通路・丸の内北口方面'}]
+  {x:5.5,z:-38.5,yaw:0,width:4.65,to:'stationConcourse',arrive:[149.5,58,0],label:'中央通路・北通路・丸の内北口方面'},connection]
 };
 function ink(w,h,draw){
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
@@ -156,7 +158,7 @@ function build(scene,block){
  shell(5,14,3.72,5.72);
  shell(14,19,-27,2.98);
  shell(19,87,-27,-9);
- side(87,1.785,-18,18,3.58,-H,white,bright);
+
  side(5.5,1.785,-68,5,3.58,0,white,bright);
  const wall=(x,z,X,Z,col=0xc9c7c0)=>{
   const n=hypot(X-x,Z-z),a=Math.atan2(z-Z,X-x);
@@ -261,7 +263,7 @@ function build(scene,block){
  const west=board('丸の内南口','Marunouchi South Exit','↖',true);
  const east=board('八重洲南口　新幹線','Yaesu South Exit   /   Shinkansen','↑',true);
  hang(10.98,-16.65,0,4.15,2.77,left);
- hang(15.35,-16.65,0,4.15,2.77,board('南通路　3〜6 番線','South Passage   Tracks 3–6','↗'));
+ hang(15.35,-16.65,0,4.15,2.77,board('南通路　3〜10 番線','South Passage   Tracks 3–10','↗'));
  hang(5.59,-22.6,0,3.58,2.86,board('中央通路','Central Passage','↑'));
  hang(5.59,-27.32,PI,3.68,2.84,board('丸の内南口','Marunouchi South Exit','↑',true));
  for(const x of [21.1,40.8,62.7]){
@@ -400,5 +402,7 @@ function build(scene,block){
  hang(5.5,-37,0,4.15,2.75,board('中央通路・北通路','Central / North Passage','↑',true));
  for(let z=-47;z> -65;z-=7)post(3.8,z);
  for(let x=61;x<84;x+=7)for(const z of [-21,-11])post(x,z);
+ transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post,hang,
+  horizontal,shell,lamp,tactile,pad,floor,ceiling,greyTile,lit,white,black,steel});
  finish()
 }

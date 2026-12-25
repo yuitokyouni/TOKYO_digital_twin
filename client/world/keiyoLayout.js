@@ -60,13 +60,19 @@ for(const n of [2,3,4]){
  decks[n]={wells,links,incline,free}
 }
 export const eastGate=181,northEnd=62,paidWidth=8,sideWidth=14,passage=11;
+// B2 paid transfer to the south passage. The portal is east of the end
+// of the public north aisle. Its position and width are model estimates.
+export const transferDoor={x:160,z:-8,half:2.6};
+const inTransfer=(x,z)=>abs(x-transferDoor.x)<=transferDoor.half&&z<=transferDoor.z&&z>=transferDoor.z-1;
 export function concourse(x,z){
  if(x>=-19&&x<=194&&abs(z)<=8)return true;
+ if(inTransfer(x,z))return true;
  if(x>=-11.75&&x<=194&&z>=8&&z<=sideWidth)return true;
  if(x>=-11.75&&x<=northEnd&&z<=-8&&z>=-sideWidth)return true;
  return abs(x+14)<2.25&&z> -20.5&&z<14.5
 }
 export function gateZone(x,z){
+ if(inTransfer(x,z))return '京葉線　改札内 B2　南通路・在来線のりかえ';
  if(x< -11.75&&z< -8)return z<=-14.8?'11　東京ビル方面　B1':'11　東京ビル TOKIA方面';
  if(x< -11.75&&z>=8)return '4　国際フォーラム方面';
  if(z<=-8)return '改札外　丸の内三丁目方面';
