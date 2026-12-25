@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tokyo Station, rehearsed · Walk the Keiyo Line transfer before you go</title>
+<meta name="description" content="A 3D walk-through of Tokyo Station's Marunouchi side and the Keiyo Line, with a blue line on the floor that shows the way. Try the transfer in your browser before you travel.">
+<meta property="og:title" content="Tokyo Station, rehearsed">
+<meta property="og:description" content="Walk the Keiyo Line transfer in 3D before you travel. Runs in your browser, no app.">
+<style>
+:root{color-scheme:light;--ink:#12282c;--sea:#126350;--air:#e2f5ed;--line:#2f7df6;font:16px/1.6 Inter,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:var(--ink)}
+*{box-sizing:border-box}
+body{margin:0;background:#fff}
+main{max-width:980px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;gap:10px;align-items:center;font-weight:600;font-size:17px;letter-spacing:-.03em}
+.brand i{display:block;width:21px;height:24px;background:var(--sea);clip-path:polygon(0 13%,29% 0,29% 86%,0 99%,0 13%,36% 2%,64% 14%,64% 100%,36% 86%,36% 2%,71% 14%,100% 0,100% 86%,71% 100%,71% 14%)}
+.beta{font:500 12px/1 ui-monospace,monospace;color:#286355;border:1px solid #bfe3d3;border-radius:20px;padding:5px 9px}
+h1{font-size:clamp(30px,6vw,52px);line-height:1.08;letter-spacing:-.035em;margin:40px 0 14px;font-weight:700}
+h1 em{font-style:normal;color:var(--sea)}
+.lead{font-size:clamp(17px,2.3vw,20px);color:#3c5254;max-width:640px;margin:0 0 26px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 36px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:14px 22px;font-weight:650;font-size:16px;text-decoration:none;border:0;cursor:pointer;font-family:inherit}
+.btn.primary{background:var(--sea);color:#fff}.btn.primary:hover{background:#0e5143}
+.btn.ghost{background:var(--air);color:#0f5747}.btn.ghost:hover{background:#d2eee2}
+.note{font-size:13px;color:#5f7375}
+.demo{position:relative;border-radius:18px;overflow:hidden;background:#102730;aspect-ratio:16/9;box-shadow:0 18px 60px #0a2a2a26}
+.demo iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.demo .start{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#102730cc,#102730f2);color:#fff;text-align:center;padding:20px}
+.demo .start b{display:block;font-size:clamp(20px,3vw,28px);margin-bottom:8px;letter-spacing:-.02em}
+.demo .start p{margin:0 0 18px;color:#cfddd9;max-width:460px}
+.demo .start .btn{background:#8fe6c5;color:#0a1d23}
+.caption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:#5f7375;margin:10px 2px 0}
+.caption a{color:var(--sea)}
+section{margin-top:56px}
+h2{font-size:clamp(22px,3vw,28px);letter-spacing:-.03em;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.card{border:1px solid #dde7e3;border-radius:14px;padding:18px 18px 16px;background:#fbfdfc}
+.card h3{margin:0 0 6px;font-size:16px}
+.card p{margin:0;color:#3c5254;font-size:15px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}.steps li>div{min-width:0}
+.steps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--line);color:#fff;font-weight:700;font-size:14px}
+.steps b{display:block}.steps span{color:#3c5254;font-size:15px}
+.honest{border-left:4px solid var(--line);padding:4px 0 4px 16px;color:#3c5254}
+.honest p{margin:6px 0}
+.price{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;border:1px solid #bfe3d3;background:var(--air);border-radius:16px;padding:22px}
+.price .amount{font-size:40px;font-weight:700;letter-spacing:-.04em;line-height:1}
+.price small{display:block;color:#3c5254;font-size:14px;margin-top:4px}
+@media(max-width:600px){.price{grid-template-columns:1fr}}
+footer{margin-top:60px;font-size:13px;color:#5f7375;border-top:1px solid #dde7e3;padding-top:18px}
+footer p{margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand"><i></i>Digital Twin Tokyo <span class="beta">beta</span></div>
+ <a class="note" href="/">Open the full walk ↗</a>
+</header>
+
+<h1>Tokyo Station, <em>rehearsed.</em></h1>
+<p class="lead">Tokyo Station is big, and the Keiyo Line platform is a long way from the Marunouchi side. Walk the transfer here first, in 3D, with a blue line on the floor that shows the way. No app, no account, runs in your browser.</p>
+
+<div class="cta">
+ <a class="btn primary" id="preorder" href="#price">Pre-order · $3 one-time</a>
+ <a class="btn ghost" href="/?guide=keiyoB4&auto=1#southDome">Watch it walk ↗</a>
+ <span class="note">Marunouchi South Exit → Keiyo Line platform, about 1 min 15 s on foot.</span>
+</div>
+
+<div class="demo" id="demo">
+ <div class="start" id="start">
+  <div>
+   <b>Live demo: the Keiyo Line transfer</b>
+   <p>The guide walks by itself. Press any key, or use the stick on a phone, to take over and look around.</p>
+   <button class="btn" id="play" type="button">Start the walk</button>
+  </div>
+ </div>
+</div>
+<p class="caption"><span>3D model of the Marunouchi side of Tokyo Station, the underground passage and the Keiyo Line levels B2–B4. Signs read as they do on site, in Japanese and English.</span><a href="/#keiyoGate">Open in the walk ↗</a></p>
+
+<section>
+ <h2>How it works</h2>
+ <ol class="steps">
+  <li><div><b>Search where you are going.</b><span>Station exits, gates, platforms, buildings and shops, in English or Japanese.</span></div></li>
+  <li><div><b>Follow the blue line.</b><span>It runs on the floor through gates, down stairs and escalators, to the platform. A card at the top names the next turn and the distance.</span></div></li>
+  <li><div><b>Do it for real.</b><span>The signs, columns and gates look the way they do on the day, so the station is already familiar when you arrive.</span></div></li>
+ </ol>
+</section>
+
+<section>
+ <h2>What is in the beta</h2>
+ <div class="grid">
+  <div class="card"><h3>Tokyo Station, Marunouchi side</h3><p>North, Central and South exits, the underground central exit, the paid south passage and the Marunouchi Line.</p></div>
+  <div class="card"><h3>Keiyo Line, all the way down</h3><p>Marunouchi and Yaesu underground gates, the B3 mezzanine and both island platforms, with every stair and escalator.</p></div>
+  <div class="card"><h3>Otemachi, Nijubashimae, Hibiya</h3><p>Transfers between the Marunouchi, Tozai, Chiyoda, Hanzomon, Mita, Hibiya and Yurakucho lines, to the gates.</p></div>
+  <div class="card"><h3>The streets between</h3><p>Marunouchi and Otemachi above ground: the office towers, Naka-dori, KITTE, the Marunouchi Building and the Imperial Palace moat.</p></div>
+ </div>
+</section>
+
+<section>
+ <h2>What it is not</h2>
+ <div class="honest">
+  <p>This is a model, built from open government 3D data (Project PLATEAU) and published station plans. Distances, some fittings and shop fronts are estimates, and stations change. Trust the signs in front of you over this page.</p>
+  <p>No train times. The line shows the way on foot; your transit app does the schedule.</p>
+  <p>No tracking and no location access. Nothing leaves your browser.</p>
+ </div>
+</section>
+
+<section id="price">
+ <h2>Pre-order</h2>
+ <div class="price">
+  <div>
+   <div class="amount">$3 <small style="display:inline;font-size:16px">one-time</small></div>
+   <small>The Tokyo Station and Keiyo Line walk above is free, now and later. The pre-order funds the next stations and unlocks them when they ship. Planned, in order: Shinjuku, Shibuya, Ikebukuro, and the airport trains. Refund on request if the next station never ships.</small>
+  </div>
+  <a class="btn primary" id="preorder2" href="#">Pre-order · $3</a>
+ </div>
+ <p class="note" id="preorderNote">Pre-orders open soon. Until then the button shows the free walk.</p>
+</section>
+
+<footer>
+ <p>Made by an independent developer in Tokyo. Not affiliated with JR East, Tokyo Metro, Toei or Mitsubishi Estate. Station and line names are used to describe the places shown.</p>
+ <p>3D city model: <a href="https://www.mlit.go.jp/plateau/">Project PLATEAU</a>, Ministry of Land, Infrastructure, Transport and Tourism, Chiyoda City 2025 (CC BY 4.0), with the underground model (2023). Appearance and interiors partly estimated.</p>
+</footer>
+</main>
+<script>
+// One place to point the pre-order at: a Gumroad, Ko-fi or form URL.
+// Empty keeps the buttons on the free demo, so a live page never dead-ends.
+const PREORDER_URL='';
+for(const id of ['preorder','preorder2']){
+ const a=document.getElementById(id);
+ if(PREORDER_URL){a.href=PREORDER_URL;a.target='_blank';a.rel='noopener'}
+ else if(id==='preorder2'){a.href='/?guide=keiyoB4&auto=1#southDome';a.textContent='Try the free walk ↗'}
+}
+if(PREORDER_URL)document.getElementById('preorderNote').hidden=true;
+// The walk loads several megabytes; start it only when asked.
+document.getElementById('play').onclick=()=>{
+ const f=document.createElement('iframe');
+ f.src='/?guide=keiyoB4&auto=1#southDome';f.title='Digital Twin Tokyo: the Keiyo Line transfer';f.allow='fullscreen';
+ const demo=document.getElementById('demo');
+ demo.append(f);document.getElementById('start').remove();
+ demo.scrollIntoView({behavior:'smooth',block:'center'});
+};
+</script>
+</body>
+</html>

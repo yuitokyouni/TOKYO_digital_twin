@@ -814,21 +814,36 @@ function guideTarget(hash){
  if(Object.hasOwn(views,id)){const {x,z}=views[id];return {scene:'street',point:{x,z}}}
  return null
 }
-// /?guide=keiyoB4#southDome starts the walk already guided, for shared links.
+// /?guide=keiyoB4#southDome starts the walk already guided, for shared
+// links; &auto=1 lets the guide walk by itself until the player touches a key.
 async function guideFromQuery(){
- const hash=new URL(location.href).searchParams.get('guide');
+ const params=new URL(location.href).searchParams,hash=params.get('guide');
  if(!hash||!/^[\w:-]{1,40}$/.test(hash))return;
  const {entries}=await finderIndex();
  const e=entries.find(x=>x.hash===hash)||entries.find(x=>x.hash.replace(/^[bs]:/,'')===hash);
- if(e)startGuide(e.hash,e.label,e.en)
+ if(e)startGuide(e.hash,e.label,e.en,params.get('auto')==='1')
 }
-async function startGuide(hash,label='',en=''){
+// Autopilot: the guide walks for the player, for demonstrations and shared
+// links. Aim at the next vertex of the leg, press F at a manual link.
+// Returns whether to step forward this frame.
+function autopilotStep(dt){
+ const leg=guide?.leg;
+ if(!guide?.auto||!leg||leg.lost||leg.points.length<2||mode!==2)return false;
+ const near=nearestOnPath(leg.points,human);
+ let k=near.index+1;
+ while(k<leg.points.length-1&&hypot(leg.points[k].x-human.x,leg.points[k].z-human.z)<.7)k++;
+ const t=leg.points[k],want=atan2(t.x-human.x,-(t.z-human.z));
+ camYaw=dampA(camYaw,want,7,dt);
+ if(leg.link?.manual&&hypot(leg.link.x-human.x,leg.link.z-human.z)<1.3)portal();
+ return abs(angleDiff(camYaw,want))<1.1
+}
+async function startGuide(hash,label='',en='',auto=false){
  const dest=guideTarget(hash);
  if(!dest){cue('この行き先には案内できません · No guidance for this place',3);return false}
  const plan=sceneRoute(guideEdges,{scene:sceneId(),point:{x:actor.x,z:actor.z}},dest);
  if(!plan){cue('ここからの経路が見つかりません · No route from here',3);return false}
  endGuide();
- guide={hash,label,en,dest,plan,leg:null,nextCheck:0,arrived:0};
+ guide={hash,label,en,dest,plan,leg:null,nextCheck:0,arrived:0,auto};
  $('guide').hidden=false;$('guideTo').textContent=label;
  tagsFor??=(await import('./ui/glossary.js').catch(()=>null))?.tagsFor;
  if(guide)planLeg();
@@ -1149,6 +1164,9 @@ function walk(dt){
  const turn=(+key.has("KeyE")-Number(key.has("KeyQ")))*dt*1.88;
  if(turn){camYaw+=turn;chase.turn(turn)}
  let rx=+k.right-Number(k.left)+joy.x,f=+k.up-Number(k.down)-joy.y;
+ // Any input of the player's own ends the guide's autopilot.
+ if(guide?.auto&&(rx||f||turn||finger.id!==null))guide.auto=false;
+ if(autopilotStep(dt))f=1;
  const yaw=chase.intent(dt,rx,f,camYaw,mode===2,finger.id!==null);
  const power=yaw===null?0:hypot(rx,f);
  const tilt=(+key.has('KeyK')-Number(key.has('KeyI')))*dt*1.24;
