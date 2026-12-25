@@ -1,10 +1,14 @@
+import {mita} from './mitaSeam.js';
 // Metres in the same horizontal frame as the outdoor PLATEAU layer.
 // Heights are relative to JR B1. Fare equipment and public limits are estimates.
+import {bankY,lowerFlight,lowerIslands} from './oteTower.js';
+export {forestEscalator} from './oteTower.js';
 export {railGates} from '../data/rail.js';
 import {railLoops as baseLoops,railGates} from '../data/rail.js';
 const {sin,cos,PI,abs,min,max}=Math,H=PI/2;
 const ramp=(u,a,b)=>min(1,max(0,(u-a)/(b-a)));
 export function railFloor(x,z){
+ if(lowerFlight(x,z))return bankY(x);
  // West end of Z08 blends the 98 mm datum change over 25 m.
  if(z< -550&&x<=-50)return -3.93-.098*ramp(x,-65,-90);
  if(z<=-410&&x< -103)return -4.028;
@@ -33,7 +37,6 @@ export const westEntry=[[-66,-390],[-67.87,-385],[-67.72,-382.236],[-67.55,-378.
 const [west,east,north,south]=[-27,-4,-483,-425],island=[-21,east,-461,-431];
 export const forestFloors=[[west,east,north,island[2]],[west,island[0],island[2],island[3]],[west,east,island[3],south]];
 export const forestOpenings=forestFloors.filter(r=>r[1]===east).map(r=>r.slice(2));
-export const forestEscalator=[-20,-9,-471,-467]; // B, preview of the ascent only
 const ring=([a,b,c,d])=>[[a,c],[b,c],[b,d],[a,d]];
 // D6 branches west from the public I09 passage, north of the Marunouchi
 // gate. Approximate position and width, not a measured tenant floor plan.
@@ -52,7 +55,7 @@ export const railLoops=baseLoops.map(loop=>loop.flatMap(([x,z],i)=>{
  return [[x,z],...(z<v?extension:extension.reverse())]
 }));
 railLoops.push(ring([-219.42,-219.17,d6.z+1.28,d6.z+d6.half]));
-railLoops.push(ring(island),ring(forestEscalator));
+railLoops.push(ring(island),...lowerIslands.map(ring));
 const trunkAt=z=>[1.5*(-z-412)/88,z];
 export const forestWalk=[trunkAt(-428),[-24,-428],[-24,-464],[-24,-478],trunkAt(-478)];
 export const forestCross=[[-24,-464],trunkAt(-464)];
@@ -63,7 +66,7 @@ export const railPaths=[
  [[196.7,-371],[191,-373.8],[189,-376.7],[184,-376.7],[179.7,-376.7],[179.5,-380],[174,-388.6],[117,-390.9],[80,-392.8],[33,-393.5],[32.9,-388.4],[25,-388.4],[7,-389.1],[0,-389.1],[-66,-390],[-86,-390],[-98,-379.6],[-129,-377.5],[-176,-377.5],[-181,-376],[-213,-376]],
  [[0,-389.1],[0,-404],[0,-412],[1.5,-500],[.15,-527],[-.65,-544],[-.65,-551],[2.5,-552],[2.5,-564],[-2.45,-568],[-2.45,-573],[-16,-573],[-52.3,-572.2],[-52.3,-580]],
  [[-213,-361],[-213,-387]],
- [[-213,-361],[-214.7,-339],[-215.45,-318],[-214.4,-269],[-213.9,-253],[-214.7,-232],[-214.7,-187],[-210,-178],[-209,-159],[-209,-123]],
+ [[-213,-361],[-214.7,-339],[-215.45,-318],[-214.4,-269],[-213.9,-253],[-214.7,-232],[-214.7,-187],[-210,-178],[-209,-159],[mita.x,mita.z]],
  kokyoWalk,hanzomonWalk,paidWalk,westEntry,forestWalk,forestCross,d6Walk
 ];
 const inside=(x,z)=>{
@@ -80,6 +83,7 @@ const inside=(x,z)=>{
 };
 export function railContains(x,z,r=0){
  if(!inside(x,z))return false;
+ if(z+r>=mita.z-.12&&x< -190&&Math.abs(x-mita.x)+r>mita.half)return false;
  for(const [a,b,yaw,w,id] of railGates){
   const dx=x-a,dz=z-b,d=dx*sin(yaw)+dz*cos(yaw);
   const u=dx*cos(yaw)-dz*sin(yaw);
@@ -93,6 +97,7 @@ export function railContains(x,z,r=0){
  return !r||(inside(x-r,z-r)&&inside(x+r,z-r)&&inside(x-r,z+r)&&inside(x+r,z+r))
 }
 export function railName(x,z){
+ if(lowerFlight(x,z)||x>-9&&x< -4&&Math.abs(z+469)<1.82)return 'OOTEMORI B2　大手町タワー B1 へのエスカレーター（推定）';
  if(x< -218&&Math.abs(z-d6.z)<=d6.half)return '大手町駅 D6　日本生命丸の内ガーデンタワー連絡口（推定）';
  if(x> -215.7&&x< -206&&z> -359.1&&z<= -356.46)return '大手町駅 I09　ミスターミニット前';
  if(x> -216.3&&x< -205&&z> -356.46&&z< -346)return '大手町駅 I09　ドトール 都営大手町店前';
@@ -134,7 +139,7 @@ export const railViews={
  tokyoJRNorth:view(126.8,-133.6,PI-.47),tokyoToOte:view(136,-174,.4),
  oteStairs:view(193.4,-346,.17,-.29),oteEast:view(196.7,-368.4,-.08),
  oteCentral:view(77,-393.9,2.48),oteWest:view(-67,-391.5,PI),
- oteForest:view(-5.6,-473.6,-H-.22,.24),oteArcade:view(-24,-432,0),
+ oteBStairs:view(-5.2,-468,-H,.18),oteForest:view(-5.6,-473.6,-H-.22,.24),oteArcade:view(-24,-432,0),
  oteTower:view(1,-471.2,-H+.12,.13),oteTowerSplit:view(0,-399,Math.PI,.11),
  oteMarunouchi:view(-.92,-551.6,H),oteHanzomon:view(-56,-580,H),
  oteKokyo:view(-179.75,-571.83,-H,-.035),oteLawson:view(-191.05,-572.9,-H-.34),
@@ -143,7 +148,7 @@ export const railViews={
  oteChiyoda:view(-212.78,-379.76,0),oteChiyodaInside:view(-212.66,-401.04,PI+.012),
  oteWestEntry:view(-67.55,-378.85,-.04),oteTransfer:view(-209.33,-395.7,H,-.195),oteTozaiTip:view(-123.72,-387,H,-.145),
  oteD6:view(-213.55,d6.z+.4,-H+.065,.012),oteD6Landing:view(-223.2,d6.z,-H,.02),
- oteMita:view(-211.7,-356.55,-H),
+ oteToNiju:view(mita.x,mita.z-19,PI),oteMita:view(-211.7,-356.55,-H),
  oteDoutor:view(-214.19,-353.82,H,-.047),oteMinit:view(-211.32,-358.91,2.151,-.098),
  oteShops:view(-214.68,-356.94,1.915,-.06),oteMitaExit:view(-216.35,-356.5,1.90),
  oteMitaMaru:view(-212.9,-238,-H),oteMitaD1:view(-206.5,-159,-H)

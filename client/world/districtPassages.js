@@ -6,6 +6,7 @@
 // https://www.gyokochika.com/about/about.html
 // A continuous B1 mesh. Lengths, height changes and finishes are approximations.
 // The exhibition artwork is original, not a current exhibition schedule.
+import {mita,mitaDZ} from '../sim/mitaSeam.js';
 import {b5} from '../sim/links.js';
 import {shinGyoko as shin} from './interiorConnections.js';
 import {drawGyokoEast} from './gyokoEast.js';
@@ -16,7 +17,7 @@ import {drawHibiya} from './hibiyaHall.js';
 import {drawB5} from './nijuSquare.js';
 const {sin,cos,PI,abs}=Math,H=PI/2,S=[-1,1],white=0xffffff;
 const main=3.25, branch=3.2, top=2.88, gallery=-288;
-export function extendPassages({box,panel,beam,quad,block,horizontal:slab,inked,paving,light,dots,tactile,wall,oak}){
+export function extendPassages({box,panel,beam,quad,block,horizontal:slab,inked,paving,light,dots,tactile,wall,oak},partial=false){
  const ink=0x232a31, steel=0x9fa7aa, glow=0xfffcdf,grey=0x656b70;
  const fabric=inked(480,384,(g,r)=>{
   const grad=g.createLinearGradient(0,0,0,384);
@@ -51,7 +52,9 @@ export function extendPassages({box,panel,beam,quad,block,horizontal:slab,inked,
   panel(x+sin(a)*offset,y,z+cos(a)*offset,w,h,a,white,m)
  }
  function board(x,z,a,w,rows,back,y=0,tint){
-  const side=abs(a)===H,h=w*.156*rows.length,Y=y+2.98-h/2;
+  const count=Math.max(rows.length,back?.length||0);
+  w=Math.min(w,count>1?2.18:2.45);
+  const side=abs(a)===H,h=w*.156*count,Y=y+2.98-h/2;
   box(x,Y,z,side?.14:w+.07,h+.06,side?w+.07:.14,ink,light);
   face(x,Y,z,a,w,h,graphic(rows,tint));
   if(back)face(x,Y,z,a+PI,w,h,graphic(back,tint));
@@ -67,13 +70,17 @@ export function extendPassages({box,panel,beam,quad,block,horizontal:slab,inked,
  const toHibiya=['↑','三田線 日比谷駅','Hibiya Sta.  /  Mita Line','I08'];
  // Stone tiles, bright ceiling wells and edge strips. Keep the yellow path
  // on the east side at both existing joints with the concourse.
+ const start=mita.edge-mitaDZ;
+ const strip=z=>2.48*Math.min(1,Math.max(0,(z-start)/10));
  function run(a,b){
   const n=Math.ceil((b-a)/5),d=(b-a)/n;
   for(let i=0;i<n;i++){
    const z=a+d*(i+.5),feature=z<-347||z>271;
    slab(0,0,z,6.5,d,feature?0xf5efe5:0xfafafa,paving,1.13,d/5.76);
    slab(0,3.12,z,6.5,d,feature?0xf8f7f4:0xe9ebe9,ceiling,3.5,d/2.4,true);
-   slab(2.48,.014,z,.32,d,white,tactile,1,d/.32);
+   // Ease the centre strip out to the east side, matching I09 at the joint.
+   const x0=strip(z-d/2),x1=strip(z+d/2);
+   quad([x1-.16,.014,z+d/2],[x1+.16,.014,z+d/2],[x0+.16,.014,z-d/2],[x0-.16,.014,z-d/2],white,tactile,1,d/.32);
    for(let s of S){
     const x=s*(feature?1.28:2.04);
     slab(x,3.097,z,.36,d,ink,light,1,1,true);
@@ -109,17 +116,26 @@ export function extendPassages({box,panel,beam,quad,block,horizontal:slab,inked,
   }
  }
  const b5Z=b5.metro.z;
- run(-400,-265);
- edge(-1,-400,-265);edge(1,-400,gallery-branch);edge(1,gallery+branch,-265);
+ run(start,-265);
+ edge(-1,start,-265);edge(1,start,gallery-branch);edge(1,gallery+branch,-265);
  slab(2.48,.027,gallery,.63,.64,white,dots,2,2);
  slab(2.94,.022,gallery,.62,.32,white,dots,2,1);
- run(50,330);
- edge(-1,50,330);edge(1,50,b5Z-2);edge(1,b5Z+2,330);
  const twoWay=[north,turn(miyuki,'→')];
  board(0,-279,0,3.1,twoWay,[toC10,hibiya]);
  board(0,-298,PI,3.1,[toC10,turn(miyuki,'←')],[north,['↑','行幸通り方面改札','Gyoko-dori Gate','D1']]);
- board(0,-338,0,3.25,[north],[toC10],0,'#79caff');
- board(0,-372,0,3.24,[north],[toC10],0,'#79caff');
+ // Side facilities are landmarks on the free passage. They are not portals.
+ for(const [s,z,ja,en,n] of [[1,-310,'行幸通り','Gyoko-dori Ave.','D1'],[-1,-321,'大手濠','Otemachi','D2'],[-1,201,'日比谷通り','Hibiya-dori','B6']]){
+  if(partial&&z>0)continue;
+  panel(s*3.18,1.36,z,4.28,2.72,-s*H,0x41505a,light);
+  for(let d of [-1.5,-.5,.5,1.5]){
+   panel(s*3.15,1.23,z+d, .96,2.42,-s*H,0x536069,wall,.52,1);
+   panel(s*3.13,1.1,z+d,.935,.083,-s*H,0xe8edf2,light)
+  }
+  face(s*3.18,2.44,z,-s*H,2.45,.38,graphic([['',ja,en,n]]));
+ }
+ if(partial)return;
+ run(50,330);
+ edge(-1,50,330);edge(1,50,b5Z-2);edge(1,b5Z+2,330);
  board(0,61,PI,3.6,[hibiya],[toC10]);
  for(const z of [149,204,249,289])board(0,z,PI,3.4,[hibiya],[toC10]);
  // East side of Hibiya-dori. Coming south from C10, turn left at B5
@@ -132,15 +148,6 @@ export function extendPassages({box,panel,beam,quad,block,horizontal:slab,inked,
  slab(3.04,.018,b5Z,.77,.32,white,dots,2,1);
  for(const s of S)box(main-.09,1.56,b5Z+s*2.06,.18,3.12,.12,0x736757);
  drawHibiya({box,panel,beam,quad,block,slab,inked,paving,light,dots,tactile,wall,ceiling});
- // Side facilities are landmarks on the free passage. They are not portals.
- for(const [s,z,ja,en,n] of [[1,-310,'行幸通り','Gyoko-dori Ave.','D1'],[-1,-321,'大手濠','Otemachi','D2'],[-1,201,'日比谷通り','Hibiya-dori','B6']]){
-  panel(s*3.18,1.36,z,4.28,2.72,-s*H,0x41505a,light);
-  for(let d of [-1.5,-.5,.5,1.5]){
-   panel(s*3.15,1.23,z+d, .96,2.42,-s*H,0x536069,wall,.52,1);
-   panel(s*3.13,1.1,z+d,.935,.083,-s*H,0xe8edf2,light)
-  }
-  face(s*3.18,2.44,z,-s*H,3.75,.59,graphic([['',ja,en,n]]));
- }
  // Stair at exit 7. Eighteen 16 cm risers, continuous camera envelope.
  const kit={box,panel,beam,quad,block,slab,inked,paving,light,dots,tactile,wall,ceiling,board,oak};
  drawGyokoWest(kit);
@@ -177,9 +184,4 @@ export function extendPassages({box,panel,beam,quad,block,horizontal:slab,inked,
  board(shin.x+4.18,gallery,H,3.37,[turn(toMaru,'←'),turn(toShin,'→')],[tokyo],top);
  board(shin.x,gallery-6.1,0,3.8,[toShin],[toMaru],top);
  board(shin.x,gallery+5.98,PI,3.8,[toMaru],[toShin],top);
- // The three I09 gate lines are along the public corridor in railHall.
- // Keep the connection open on the approach from Nijubashimae.
- run(-421,-400);edge(-1,-421,-400);edge(1,-421,-400);
- board(0,-396,0,4.15,[north,['↑','行幸通り方面改札','Gyoko-dori Gate','D1']],[toC10]);
- panel(0,1.57,-421,6.5,3.15,0,0xc0c3c2,wall)
 }

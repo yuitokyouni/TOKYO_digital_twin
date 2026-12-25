@@ -1,5 +1,5 @@
-// OOTEMORI B2, schematic fit in the unmeasured tower link.
-// The transit aisle remains open. Escalator B and upper gallery are scenery.
+// OOTEMORI B2 and B1, with a shared view through Forest Plaza.
+import {rise,upperTiles,towerLanes} from '../sim/oteTower.js';
 import {forestFloors,forestEscalator} from '../sim/rail.js';
 const W=0xffffff,H=Math.PI/2,dark=0x342d28,bronze=0x655446;
 // Facing south from the stair. The central gate is east (left); the
@@ -116,29 +116,66 @@ export function drawForest({tools,ink,flat,steel,floor,roof,h}){
  wall(-15.5,-483,23,0,0,12,stone);
  wall(-12.5,-461,17,Math.PI,0,12,aqua);
  wall(-24,-461,6,Math.PI,3.28,12,wood);
- wall(-27,-472,22,H,0,12,stone);
+ wall(-27,-472,22,H,0,rise-.15,stone);
  wall(-27,-443,36,H,0,3.28,stone);
  wall(-21,-446,30,-H,0,3.28,stone);
  wall(-12.5,-431,17,0,0,3.28,wood);
  wall(-15.5,-425,23,Math.PI,0,3.28,stone);
- panel(-26.94,h+8.11,-472,17,6.9,H,W,skylight);
+
  for(let i=0;i<7;i++){
   const z=-462.58-i*3.14;
   slab(-27+1.1,3.29,z,2.2,.17,.13,bronze);
   slab(-27+1.1,3.193,z,2,.025,.095,0xffefd1)
  }
- // Upper balcony with transparent spaces between handrail and uprights.
- function balcony(x,z,w,d,alongZ){
-  slab(x,4.44,z,w,.47,d,0xf8eee0);
-  slab(x,4.72,z,w+.04,.15,d+.04,0x493b33);
-  const dx=alongZ?0:w,dz=alongZ?d:0,edge=alongZ?x+w/2:x,front=alongZ?z:z+d/2;
-  slab(edge,5.85,front,dx||.079,.071,dz||.079,dark);
-  const n=Math.ceil((dx+dz)/1.23);
-  for(let j=0;j<=n;j++)slab(edge+dx*(j/n-.5),5.3,front+dz*(j/n-.5),.03,1.1,.03,bronze);
-  for(let j=0;j<n;j+=2)slab(x+dx*((j+.5)/n-.5),4.196,z+dz*((j+.5)/n-.5),.21,.016,.21,0xfffdf1)
+ // B1 is modelled on both sides of the transition. The lower wall and the
+ // gallery rail stop at the openings, leaving clear headroom over both lanes.
+ const {box:rect}=k;
+ const y1=h+rise,cap=y1+3.58;
+ const bar=(x,z,w,d,base=y1)=>{
+  const n=Math.ceil((w+d)/1.15);
+  rect(x,base+1.05,z,w||.07,.075,d||.07,dark);
+  rect(x,base+.39,z,w||.055,.047,d||.055,bronze);
+  for(let i=0;i<=n;i++)rect(x+w*(i/n-.5),base+.525,z+d*(i/n-.5),.042,1.05,.042,bronze)
+ };
+ const [west,east,north,south]=forestEscalator;
+ for(const [a,b,c,d] of upperTiles){
+  rect((a+b)/2,y1-.24,(c+d)/2,b-a,.465,d-c,0xd8c8b9);
+  quad([a,y1,d],[b,y1,d],[b,y1,c],[a,y1,c],0xffefe3,floor,(b-a)/4,(d-c)/4,a/4,-d/4);
+  if(b===west){
+   // Only the part west of the old x=-27 wall has a low canopy.
+   rect(-31,cap+.09,(c+d)/2,8,.18,d-c,0xe7d4bf)
+  }else rect((a+b)/2,cap+.09,(c+d)/2,b-a,.18,d-c,0xe7d4bf)
  }
- balcony(-23.4,-472,7.2,22,true);
- balcony(-11.9,-481.5,15.8,3,false);
+ for(const [a,b] of [[-483,north],[south,-461]])bar(west,(a+b)/2,0,b-a);
+ for(let i=0;i<7;i++)rect(-23.6,y1-.486,-462.58-i*3.14,.24,.018,.24,0xfffef3);
+ // Clerestory above the B1 portal, west glazing overlooking the planted court.
+ wall(-27,-472,22,H,rise+3.58,12,stone);
+ wall(-35,-456,42,H,rise,rise+3.58,stone);
+ panel(-34.95,y1+1.92,-466,21.8,3.28,H,W,skylight);
+ for(let j=0;j<11;j++)rect(-34.91,y1+1.87,-455.2-j*2.15,.08,3.45,.075,bronze);
+ rect(-34.85,y1+.91,-466,.1,.058,21.8,dark);
+ wall(-29,-448,26,-H,rise,rise+3.58,wood);
+ wall(-28,-461,2,Math.PI,rise,rise+3.58,stone);
+ wall(-32,-435,6,Math.PI,rise,rise+3.58,stone);
+ wall(-45.5,-477,21,Math.PI,rise,rise+3.58,stone);
+ wall(-45.5,-483,21,0,rise,rise+3.58,stone);
+ wall(-31,-483,8,0,rise,rise+3.58,wood);
+ wall(-56,-480,6,H,rise,rise+3.58,aqua);
+ for(let i=0;i<12;i++){
+  const z=-481+i*4;
+  rect(-33.9,cap-.04,z,.11,.075,3.7,0xfff5d5);
+  rect(-30,cap-.04,z,.11,.075,3.7,0xfff4d9)
+ }
+ for(let j=0;j<5;j++)for(const z of [-478,-482])
+  rect(-37.1-j*4.1,cap-.03,z,3.8,.06,.092,0xfff4d9);
+ const b1sign=lightbox('ote-b1-level','大手町タワー　森のプラザ','B1    /    OOTEMORI','#153e38');
+ const b2sign=lightbox('ote-b2-down','地下鉄 大手町駅','B2    /    Otemachi Sta.','#183441');
+ panel(-34.82,y1+2.64,-469,3.8,.614,H,W,b1sign);
+ for(const [z,y,x,m] of [[-469,h+2.9,-8.1,b1sign],[-469,y1+2.94,-21.1,b2sign]]){
+  rect(x,y,z,.09,.539,3.12,dark);
+  panel(x+(x>west?.051:-.051),y,z,3.04,.49,x>west?H:-H,W,m);
+  for(const side of [-1.2,1.2])rect(x,(h+11.77+y)/2,z+side,.028,h+11.77-y,.028,bronze)
+ }
  slab(-15.5,11.82,-472,22.9,.1,21.9,0xf7f7ee);
  for(let i=0;i<11;i++)slab(-26+i*2,11.73,-472,.05,.045,22,0x697372);
  for(let i=0;i<7;i++)slab(-15.5,11.72,-481+i*3,23,.08,.06,0x5e5b55);
@@ -146,32 +183,34 @@ export function drawForest({tools,ink,flat,steel,floor,roof,h}){
   box(x,h+5.99,z,1.12,12,1.26,0xfff8ed,wood,1.1,3.25);
   slab(x,.128,z,1.17,.25,1.31,dark);solid(x,z,1.17,1.31)
  }
- // A pair of inclined moving-stair previews with steel skirts, rubber handrails
- // and individual risers. No fabricated connection to another station level.
- const [west,east,north,south]=forestEscalator,dz=(south-north)/2,run=east-west,rise=4.79;
- const stair=(x,z,y)=>[x,h+y,z];
- for(const z of [north+dz*.5,north+dz*1.5]){
-  const n=29;
+ // The B2 pair is open at both ends. Its tread edges follow bankY().
+ // The separate return pair leading to 1F is visible; there is no surveyed
+ // doorway at that level, so a guard separates it from the gallery.
+ const run=east-west;
+ function flight(z,up){
+  const n=29,sign=up?-1:1,start=up?east:west,base=up?h:y1;
+  const point=(t,offset,y)=>[start+sign*t*run,base+t*rise+y,z+offset];
   for(let i=0;i<n;i++){
-   const x=east-(i+.5)*run/n,y=(i+1)*rise/n;
-   slab(x,y-.093,z,run/n+.004,.18,dz-.42,0x464648);
-   slab(x+run/n*.5-.017,y+.004,z,.036,.012,dz-.48,0xd6bd75)
+   const [x,y]=point((i+.5)/n,0,0);
+   rect(x,y-.09,z,run/n+.004,.18,1.58,0x464648);
+   rect(x-sign*(run/n*.5-.017),y+.003,z,.036,.012,1.52,0xd6bd75)
   }
-  for(const side of [-1,1]){
-   const a=z+side*(dz/2-.11);
-   quad(stair(east,a,-.04),stair(west,a,-.04),stair(west,a,rise+.19),stair(east,a,.19),0xafada6,steel,8,1);
-   quad(stair(east,a,.19),stair(west,a,rise+.19),stair(west,a,rise+.843),stair(east,a,.843),0x92b3b8,steel,6,1);
-   for(const y of [.12,.88]){
-    beam(stair(east,a,y),stair(west,a,rise+y),.095,y>.5?0x272827:0xd3d6ce)
+  for(const side of [-.89,.89]){
+   const p=(t,dy)=>point(t,side,dy);
+   quad(p(0,-.23),p(1,-.23),p(1,.19),p(0,.19),0xafada6,steel,8,1);
+   quad(p(0,.19),p(1,.19),p(1,.843),p(0,.843),0x92b3b8,steel,6,1);
+   for(const y of [.12,.88])beam(p(0,y),p(1,y),.095,y>.5?0x272827:0xd3d6ce);
+   for(const t of [0,1]){
+    const [x,y,a]=p(t,.44);
+    rect(x,y,a,.18,.88,.145,0x888b86);rect(x,y+.445,a,.2,.064,.145,dark)
    }
-   slab(east-.125,.46,a,.245,.92,.145,0x888b86);
-   slab(east-.125,.919,a,.245,.064,.145,dark);
-   slab(east-.001,.69,a,.015,.14,.122,0xffc451)
   }
+  quad(point(0,-.91,-.23),point(1,-.91,-.23),point(1,.91,-.23),point(0,.91,-.23),0x574f49,steel,7,1)
  }
- const limit=lightbox('ote-b-preview','B1 へのエスカレーター','この先は未再現','#45342d');
- slab(east+.06,.91,-469,.065,.067,4,0x55473a);
- panel(east+.101,h+.894,-469,2.33,.39,H,W,limit);
+ for(const z of towerLanes)flight(z,true);
+ for(const z of [-475,-477])flight(z,false);
+ rect(-6.5,y1+rise-.2,-476,5,.4,4.2,0xe4cdb2);
+ for(const z of [-473.9,-478.1])bar(-6.5,z,5,0,y1+rise);
  // Warm, recessed bays are display-only. Unit numbers refer to the official
  // B2 directory. Their widths, interior fixtures and frontage are conjectural.
  function windowDisplay(type){
@@ -234,6 +273,19 @@ export function drawForest({tools,ink,flat,steel,floor,roof,h}){
  bay(6,-439.5,12.8,-H,'COSTA COFFEE','#892034',cafe);
  bay(6,-465.5,12.8,-H,'Smith','#343535');
  bay(6,-478.5,12.8,-H,'tameals otemachi','#524235',cafe);
+ // Unit numbers and order from the B1 directory. Fronts are set into
+ // non-walkable walls, independent of the B2 counters below.
+ for(const [label,z,w,bg] of [['FamilyMart',-456,8.3,'#007950'],['さくら薬局',-447,7.65,'#964962']]){
+  const m=lightbox('ote-b1-'+label,label,'',bg);
+  panel(-29.04,y1+1.325,z,w,2.65,-H,W,shelves,w/3.3,1);
+  panel(-29.05,y1+2.975,z,w,.6,-H,W,m);
+  for(const side of [-1,1])rect(-29.11,y1+1.62,z+side*w/2,.19,3.24,.12,bronze)
+ }
+ const clinic=lightbox('ote-clinic','松翁会','B1    /    Clinic','#304146');
+ const salon=lightbox('ote-salon','SPANAIL','','#55433c');
+ panel(-55.94,y1+1.78,-480,3.78,.61,H,W,clinic);
+ panel(-42,y1+1.52,-482.95,7.5,3.04,0,W,wood,3,1);
+ panel(-42,y1+2.72,-482.91,3.02,.49,0,W,salon);
  // Warm linear lighting along both aisles and the south turn.
  for(let i=0;i<15;i++){
   const z=-413-6*i;

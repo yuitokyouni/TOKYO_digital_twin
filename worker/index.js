@@ -5,7 +5,7 @@ const mime = {
   html: 'text/html', css: 'text/css', js: 'text/javascript', mjs: 'text/javascript',
   json: 'application/json', svg: 'image/svg+xml', txt: 'text/plain', webmanifest: 'application/manifest+json'
 };
-const stationBounds={tokyoOte:[225,586],oazoB1:[11,73],oazo1:[55,60],oazo2:[55,50],oazo3:[55,50],oazo4:[55,50],stationNorthB1:[119,184],brickWay:[180,50],yasudaB2:[70,14],stationNorth:[32,17],stationCentral:[11,5],stationConcourse:[205,123],jrSouth:[55,41],southDome:[17,12],tokyoSouth:[13,151],forumB1:[36,36],keiyoGate:[195,35],keiyoB3:[186,40],keiyoB4:[170,32],tokyoB1:[80,55],tokyoMetro:[24,134],maru:[54,55],maruF2:[54,55],maru3:[54,55],maruB2:[16,16]};
+const stationBounds={oteB1:[59,490],tokyoOte:[225,586],oazoB1:[11,73],oazo1:[55,60],oazo2:[55,50],oazo3:[55,50],oazo4:[55,50],stationNorthB1:[119,184],brickWay:[180,50],yasudaB2:[70,14],stationNorth:[32,17],stationCentral:[11,5],stationConcourse:[205,123],jrSouth:[55,41],southDome:[17,12],tokyoSouth:[13,151],forumB1:[36,36],keiyoGate:[195,35],keiyoB3:[186,40],keiyoB4:[170,32],tokyoB1:[80,55],tokyoMetro:[24,134],maru:[54,55],maruF2:[54,55],maru3:[54,55],maruB2:[16,16]};
 const corridors = [...Object.keys(stationBounds),'niju1', 'niju3','nijuPlatform'];
 const rooms = ['kitte', 'maru', 'palace', 'hoshinoya'];
 const maxBytes = 4096;

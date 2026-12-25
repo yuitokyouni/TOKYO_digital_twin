@@ -79,6 +79,8 @@ for(const [level,f] of maruFrame.frames){
   checks?f.validation:'unverified','estimated',
   'floorFrame の相似変換。独立検証点'+checks+'件。階高・原点高は推定。',checks);
 }
+register('atlas:oteB1','大手町タワー B1','atlas-interp','estimated','estimated',
+ '施設図のBエスカレーターをB2の推定位置に重ねた。B1の床寸法と階高は未実測。',0);
 register('tokyoOte','東京駅・大手町駅 改札外通路（地下床）','plateau-floor','review','unverified',
  '2023年度地下街→2025年度25室へ水平位置合わせ。鉛直基準は未照合。',null);
 for(const id of ['brickWay','keiyoGate','keiyoB3','keiyoB4','tokyoSouth','yasudaB2',
@@ -137,7 +139,9 @@ const nijuScene=s=>s==='niju1'||s==='niju3';
 
 const evA=s=>s==='street'?'plateau-ground':s==='tokyoOte'?'plateau-floor':
  maruFrame.frames.has(frameOf(s))?'control-fit':'atlas-interp';
-const gradeOf=(a,b)=>evA(a)==='atlas-interp'||evA(b)==='atlas-interp'
+// The B2 commercial extension west of the surveyed concourse is estimated,
+// just like its matching B1 gallery. Their shared stair is one authored link.
+const gradeOf=(a,b)=>a==='oteB1'||b==='oteB1'?'estimated':evA(a)==='atlas-interp'||evA(b)==='atlas-interp'
  ?(evA(a)==='plateau-floor'||evA(b)==='plateau-floor'?'mixed':'estimated'):'surveyed';
 const headingDiffDeg=(a,b)=>a==null||b==null?null:
  +(Math.abs(atan2(sin(b-a),cos(b-a)))*180/PI).toFixed(3);

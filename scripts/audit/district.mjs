@@ -1,3 +1,4 @@
+import {walkEye} from '../../client/sim/perspective.js';
 // First-person reference views for junctions and sightlines; no account or network.
 import {createRequire} from 'node:module';
 import {writeFileSync,mkdirSync} from 'node:fs';
@@ -60,7 +61,7 @@ for(const [build,poses] of [[concourse,views],[tokyoRooms.tokyoB1.build,[['metro
  build(scene,()=>{});ren.setPixelRatio(1);ren.setSize(W,H);ren.capture(scene);
  for(const [name,x,z,yaw,elevation=0] of poses){
   const [u,v]=build===concourse?hibRender(x,z):[x,z];
-  cam.position.set(u,1.65+(build===concourse?b1Floor(x,z):0),v);cam.rotation.set(elevation,-yaw,0,'YXZ');cam.updateMatrixWorld();
+  cam.position.set(u,walkEye+(build===concourse?b1Floor(x,z):0),v);cam.rotation.set(elevation,-yaw,0,'YXZ');cam.updateMatrixWorld();
   ren.render(scene,cam);writeFileSync(join(out,name+'.jpg'),can.toBuffer('image/jpeg',91))
  }
  disposeHall(scene)

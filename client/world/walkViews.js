@@ -9,6 +9,10 @@ const add=(id,label,x,z,yaw,elevation=0)=>views[id]={id,label,x,z,yaw,elevation}
 add('club','日本工業倶楽部会館',-29.6,-176.05,.016,.329);
 add('clubdoor','日本工業倶楽部会館 正面玄関',-29.4,-191.9,.035,.184);
 add('tokioWorks','東京海上 新本店工事・仲通り',-100.35,-118.75,-1.433,.30);
+add('kandabashiGuide','日比谷通り 神田橋入口の予告標識',-228.7,-238,.426,.316);
+add('wadakuraRoutes','和田倉門 国道1号と都道404号',-206.42,-69.1,2.13,.398);
+add('hibiyaMedian','日比谷通り 銀行会館前の中央分離帯',-219.3,-199.8,-.199,-.088);
+add('wadakuraHead','大手町駅D3前の信号機',-206.25,-172.92,-2.77,.53);
 add('wadakuraD3','日比谷通り 大手町駅D3脇の横断歩道',-209.4,-178,2.80,.13);
 add('wadakuraSouth','日比谷通り 和田倉門方面の歩道',-203.75,-133.1,3.185,.115);
 add('tokioTimber','東京海上 仲通り側 足場',-102,-115,-1.31,.69);
@@ -342,7 +346,7 @@ add('towerSE','新丸ビル 行幸通りから塔屋へ',41,-30,-0.768,0.716);
 add('towerFar','新丸ビル 駅前広場から',104,-12,-0.95,0.44);
 add('towerCore','新丸ビル 北側の塔屋',6.8,-180.5,-2.25,0.97);
 export const viewOrder=[
- 'wadakuraD3','wadakuraSouth',
+ 'wadakuraD3','wadakuraSouth','wadakuraHead','hibiyaMedian','kandabashiGuide','wadakuraRoutes',
  'shinArcSky','towerSE','shinRoofSeats','shinRoofView','shinArcUnder','towerFar',
  'stationM9','stationM10','stationM8','stationM11','shinCross','kitteCross','maruCross',
  'parkNortheast','parkBrickGarden','maru2SE','maru2Parking','taiseiClock','taiseiSouth','taiseiAtrium','centerAnnex','centerSouth','mutbNE','mutbNorth','gardenTower','gardenLobby',

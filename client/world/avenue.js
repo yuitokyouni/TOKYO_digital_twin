@@ -291,7 +291,7 @@ export function avenue(scene,block,baked,realStreets=null,obstacles=[]){
    c.fillStyle='#099552';c.fillRect(694,37,276,108);c.strokeRect(694,37,276,108);c.fillStyle='#fff';c.font='bold 52px sans-serif';c.fillText('首都高',832,107)
   })
  }
- const boards=[board('東京駅','Tokyo Sta.','Hibiya','日比谷'),board('神 田','Kanda','Nihombashi','日本橋'),board('皇 居','Imperial Palace','Kanda','神 田'),board('日本橋','Nihombashi','Tokyo Sta.','東京駅')];
+ const boards=realStreets?[]:[board('東京駅','Tokyo Sta.','Hibiya','日比谷'),board('神 田','Kanda','Nihombashi','日本橋'),board('皇 居','Imperial Palace','Kanda','神 田'),board('日本橋','Nihombashi','Tokyo Sta.','東京駅')];
  function way(x,z,a,id){
   if(baked)inst(q,x+cos(a)*3.47-3.7,.015,z-sin(a)*3.47-5.1,5.98,1.09,1,0xc5c9d7,a,fakeDark,-PI/2);
   const X=cos(a),Z=-sin(a);pole(x,z,8.33,.195,0x58626a);

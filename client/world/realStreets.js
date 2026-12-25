@@ -10,6 +10,7 @@ import {oteShaft} from './oteC10.js';
 import {cutGround} from './cutGround.js';
 import {grove} from './otemachiForest.js';
 export {forestFloor} from './otemachiForest.js';
+import {medianLawn,plantMedians,trafficLights,roadSigns} from './roadFurniture.js';
 import {streetObjects} from './streetObjects.js';
 import {streets,buildings,links,inside,onRoad,onMedian,onPaving,doors,wadakuraCut} from './realLayout.js';
 const {PI,abs,hypot,sin,cos,atan2,floor,min,max}=Math, H=PI/2;
@@ -40,7 +41,7 @@ function surface(scene,list,material,y,size,curb=false){
 import {roadSection,crossings,signalSites} from './signalLayout.js';
 export {crossableArm} from './signalLayout.js';
 export function realStreets(scene,kit){
- const {inst,box,block,pole,sign,signMat,tree,bush,shade,cast,way,baked,bulbs,pavement,cyl,q,plane,painted,repeatMap,noise,rand,grassMat}=kit;
+ const {inst,box,block,pole,sign,signMat,tree,bush,shade,cast,baked,pavement,q,painted,repeatMap,noise,rand,grassMat}=kit;
  const {lamp,bench,planter,verge,café,bollard}=streetObjects(kit);
  const asphalt=painted(512,512,(c,w,h)=>{
   c.fillStyle='#515861';c.fillRect(0,0,w,h);for(let j=0;j<430;j++){
@@ -56,7 +57,8 @@ export function realStreets(scene,kit){
  const mayDrive=streets.filter(r=>r.kind==='D'||r.kind==='I');
  surface(scene,mayDrive,road,.003,7);
  surface(scene,streets.filter(r=>r.kind==='S'),tile,.141,8,true);
- surface(scene,streets.filter(r=>r.kind==='M'),new T.MeshLambertMaterial({color:0x879276}),.132,7,true);
+ const islands=streets.filter(r=>r.kind==='M');
+ surface(scene,islands,medianLawn(kit),.132,2.5,true);
  const lot=repeatMap(pavement.clone(),1);lot.repeat.set(126,124);
  // Cut the underlying lot too, even where a raised sidewalk covers it.
  const base=new T.PlaneGeometry(1002,960).rotateX(-H).translate(253,-.015,304);
@@ -110,7 +112,7 @@ export function realStreets(scene,kit){
   const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(12,24,37,0)');g.addColorStop(.25,'rgba(12,24,37,.37)');g.addColorStop(.5,'rgba(12,24,37,.84)');g.addColorStop(1,'rgba(12,24,37,0)');
   c.fillStyle=g;c.fillRect(0,0,w,h)
  })});
- const white=0xe3e1d9, yellow=0xe6ac40, steel=0x46535a;
+ const white=0xe3e1d9, yellow=0xe6ac40;
  const stripe=(x,z,l,d,a,col=white,y=.023)=>inst(q,x,y,z,l,d,1,col,a,undefined,-H);
  // Oazo / Marunouchi North: two carriageways separated by a median.
  // Keep paint off the island and stop before the pavement at each end.
@@ -137,7 +139,8 @@ export function realStreets(scene,kit){
  }
  // Lane paint follows the axis inferred from each carriageway. Stop before
  // intersections, including the separate arms of divided avenues.
- const zebras=crossings(),lens=new T.CircleGeometry(.5,11);
+ const zebras=crossings(),signal=trafficLights(kit);
+ plantMedians(kit,islands,zebras);
  const stationZebras=zebras.filter(c=>c.arm);
  // Short links can end inside the same junction. Keep dashes, lane
  // arrows and bike markings clear of the full width of the crossing.
@@ -323,8 +326,8 @@ export function realStreets(scene,kit){
  });
  box(-80,.061,-412,7.36,.182,.58,0x44423f);
  box(-80,1.01,-412,7.26,1.72,.5,0x525754);sign(-80,1.01,-411.73,6.97,1.61,0,forest);block(-80,-412,7.36,.58);
- // No overhead direction board on the D3 to Wadakura southbound approach.
- way(-136,-18.5,-H,0);way(-241,76,0,1);way(-119,-408,-H,3);way(-5,72,0,1);
+ // Retire the four generic overhead boards with unverified destinations.
+ roadSigns(kit);
  // Tokyo International Forum plaza. Keep the main axis and crosswalks clear.
  for(const [x,z] of [[107,431],[108,443],[107,455],[106,467],[104,477],[115,431],[116,443],[115,455],[93,501],[88,513],[85,524],[82,535],[76,556],[73,570],[70,582],[66,601],[66,614]]){
   if(!inside(x,z,.4)){tree(x,z,.13,1.19);if(z%2&&!inside(x,z+2.6,.4))bench(x,z+2.6,H)}
@@ -348,16 +351,13 @@ export function realStreets(scene,kit){
  for(const {arm,x,z,u,v,radius,ang,ox,oz,tx,tz,width=3.66} of signalSites(zebras,kit.obstacles)){
    const stop=width/2+1.55;
    stripe(x+u*stop-v*radius*.47,z+v*stop+u*radius*.47,radius*.88,.32,ang);
-   pole(ox,oz,6.45,.18,steel);box(ox+v*2.1,6.03,oz-u*2.1,4.38,.125,.15,steel,ang);
+   signal({ox,oz,tx,tz,u,v,ang});
    block(ox,oz,.19,.19);
-   box(tx,5.86,tz,1.7,.64,.36,0x273841,ang);
    if(arm==='wadakuraD3'&&v<0){
     // Two separate light standards and the high lamp seen above the signal.
-    box(ox,8.25,oz,.128,3.62,.128,0x8a9297);
+    box(ox,8.14,oz,.128,3.84,.128,0x8a9297);
     box(ox-1.37,9.99,oz,2.89,.103,.108,0x778186);
     box(ox-2.79,10.04,oz,.79,.16,.51,0x84898d);
-    box(ox-.97,6.14,oz,1.98,.056,.073,0x363c40);
-    box(ox-.97,5.919,oz,1.92,.051,.058,0x363c40);
     pole(ox+.61,oz-1.51,5.93,.115,0x343b40);
     box(ox+.61,5.81,oz-1.51,.167,.39,.159,0x3f4344);
     block(ox+.61,oz-1.51,.126,.126)
@@ -368,7 +368,6 @@ export function realStreets(scene,kit){
     const label=plate(...name);
     for(const side of [-1,1])sign(ox+1.49*v+.027*side*u,5.48,oz-u*1.49+.027*side*v,2.4,.68,side===1?ang:ang+PI,label)
    }
-   for(let j=0;j<3;j++)inst(lens,tx+(j-1)*.505*v+.195*u,5.85,tz-(j-1)*.505*u+.195*v,.405,.405,1,0xffffff,ang,bulbs[(abs(u)>abs(v)?3:0)+j])
  }
  if(baked)for(const {p,h,far} of buildings){
   if(far||h<28)continue;

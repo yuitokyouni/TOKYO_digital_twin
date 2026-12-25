@@ -95,6 +95,7 @@ assert.deepEqual((await call(200,guest,{revision:2,save:passage})).save,passage)
 assert.deepEqual((await call(200,guest)).save,passage);
 let revision=3;
 for(const [room,x,z,code] of [['niju3',1,51,200],['niju1',1,-399,200],['niju3',1,-401,400],
+ ['oteB1',-32,-470,200],['oteB1',-32,-495,400],
  ['tokyoOte',196,-368,200],['tokyoOte',-215,-334,200],['tokyoOte',-214,-597,400],['niju3',291,347,200],['niju3',91,332,200],['niju3',291,367,400],
  ['niju1',-9,336,200],['niju3',9,336,200],['niju1',-13,336,400],['niju1',13,336,400],
  ['niju1',148,336,400],['niju1',151,336,400],['niju3',-6.5,380,200],['niju3',0,450,200],

@@ -1,3 +1,6 @@
+import {mita,mitaDZ,mitaSouth} from '../sim/mitaSeam.js';
+import {districtFinishes} from './districtFinishes.js';
+import {extendPassages} from './districtPassages.js';
 import {d6,d6Walk,d6Cuts,d6Wall} from '../sim/rail.js';
 import {drawD6} from './gardenPassage.js';
 import {canvasTexture} from '../render/texture.js';
@@ -9,6 +12,7 @@ import {drawChiyodaWalk} from './oteChiyodaWalk.js';
 import {drawTozaiLanding} from './oteTozaiLanding.js';
 import {drawOtemon} from './oteOtemon.js';
 import {drawCoffee} from './oteCoffee.js';
+import {towerLinks,upperContains,upperFloor} from '../sim/oteTower.js';
 import {drawForest,forestSplit} from './oteForest.js';
 import {drawMinit} from './oteMinit.js';
 import {facadeTools} from './marunouchi.js';
@@ -16,7 +20,7 @@ import {railFloor as Y,railContains,railPaths,railGates,oteShops,forestOpenings}
 import {railWalls,railVertices,railFaces} from '../data/rail.js';
 const {sin,cos,abs,max,min,PI,ceil,hypot,atan2}=Math,H=PI/2,W=0xffffff,B=0x26323a;
 const height=3.28;
-const colors={T09:'#00a5d9',JR:'#2a9143',M18:'#e43b3f',Z08:'#8d77bb',C11:'#03a577',I09:'#2670b7'};
+const colors={T09:'#00a5d9',JR:'#2a9143',M18:'#e43b3f',Z08:'#8d77bb',C10:'#03a577',C11:'#03a577',I09:'#2670b7'};
 const lines={T09:'東西線',JR:'JR 線',M18:'丸ノ内線',Z08:'半蔵門線',C11:'千代田線',I09:'都営三田線'};
 function surface(w,h,draw){
  const el=document.createElement('canvas');el.width=w;el.height=h;
@@ -77,7 +81,19 @@ function board(jp,en,icon,arrow='↑',gate=false){
   t(jp,x,48,53,w,ink);t(en,x,110,31,w,ink)
  })
 }
-function build(scene,block){
+// Each side draws the same adjoining geometry outside its own walk mask.
+// Only the active simulation owns collisions. No closed backdrop at the link.
+export function mitaView(scene){
+ scene.background=new T.Color(0xaba9a2);
+ const g=new T.Group();
+ g.position.set(-mita.x,-Y(mita.x,mita.z),-mitaDZ);
+ scene.add(g);
+ build(g,()=>{},true)
+}
+const beyondMita=([x,z])=>x< -200&&z>mita.edge;
+const nearMita=([x,z])=>x< -195&&z> -210;
+function build(scene,block,mitaOnly=false){
+ if(!mitaOnly)scene.background=new T.Color(0xaba9a2);
  const tools=(label,x=0,z=0,yaw=0)=>facadeTools(scene,block,label,x,z,yaw);
  const q=tools('東京・大手町 地下連絡通路'),{quad,box,panel,beam}=q;
  const flat=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true});
@@ -87,6 +103,13 @@ function build(scene,block){
   for(let k=0;k<4;k++){r(k*32+9,8,16,112,'#ab7d33');r(k*32+9,8,13,110,'#f7ce63');r(k*32+9,8,3,110,'#ffe999')}
  });
  // Floor and soffit UVs are in metres, independent of triangle scale.
+ // Discard both triangles of the former blind spur, including its soffit.
+ const faces=[];
+ for(let i=0;i<railFaces.length;i+=3){
+  const tri=railFaces.slice(i,i+3),points=tri.map(k=>railVertices[k]);
+  if(points.some(beyondMita)||(mitaOnly&&!points.some(nearMita)))continue;
+  faces.push(...tri)
+ }
  for(const upper of [false,true]){
   const pos=[],uv=[],rgb=[];
   for(const [x,z] of railVertices){
@@ -97,13 +120,15 @@ function build(scene,block){
   geom.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geom.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
   geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  geom.setIndex(railFaces);geom.computeVertexNormals();
+  geom.setIndex(faces);geom.computeVertexNormals();
   const mesh=new T.Mesh(geom,upper?roof:floor);mesh.receiveShadow=true;scene.add(mesh)
  }
  // Segmented wall skirts under the inclined passages. The cuts match the vertical profile.
  for(const loop of railWalls)for(let i=0;i<loop.length;i++){
   const [x,z]=loop[i],[u,v]=loop[(i+1)%loop.length],dx=u-x,dz=v-z;
   if(x===104&&u===104)continue;
+  if(beyondMita([x,z])||beyondMita([u,v]))continue;
+  if(mitaOnly&&!nearMita([x,z])&&!nearMita([u,v]))continue;
   const len=hypot(dx,dz),n=ceil(len/3.2);
   const cuts=Array.from({length:n+1},(_,j)=>j/n);
   for(const [start,d,marks] of [[x,dx,[-207,-205,-202,-197,-192,-184,-181,-143,-135,-128,-122,-103,-90,-65,-16,-7,8.7,13.6,25.4,30.4]],[z,dz,[-530,-527,-518,...forestOpenings.flat(),-408.5,-403,-362,-349,-180,-168]]]){
@@ -131,7 +156,9 @@ function build(scene,block){
  for(const z of [-140.6,-135.7])panel(99,1.62,z,10,3.3,0,W,wall,3);
  panel(94,1.62,-138.15,4.9,3.3,H,W,wall,1.5);
  function hang(x,z,a,w,jp,en,icon,arrow,back){
-  const y=Y(x,z)+2.64,ex=sin(a),ez=cos(a),h=min(.73,w*.158);
+  if(mitaOnly&&!nearMita([x,z]))return;
+  w=min(w,x< -195&&z> -373?2.7:3.95);
+  const y=Y(x,z)+2.68,ex=sin(a),ez=cos(a),h=min(.73,w*.158);
   for(const sign of [-1,1]){
    const X=x+sign*w*.39*ez,Z=z-sign*w*.39*ex;
    box(X,y+.42,Z,.034,.5,.034,B)
@@ -167,8 +194,8 @@ function build(scene,block){
  hang(-187,-392.8,-H+.525,4.03,'東西線　のりかえ','Tozai Line','T09','↑',['千代田線　のりかえ','Chiyoda Line','C11','↑']);
  hang(-151,-387,-H,4,'東西線　のりかえ','Tozai Line','T09','↑',['千代田線　のりかえ','Chiyoda Line','C11','↑']);
  const mitaNorth=['大手町方面・千代田線','Otemachi Gate / Chiyoda Line','I09'];
- const niju=['二重橋前駅・行幸地下通路','Nijubashimae / Gyoko Gallery','C11'];
- hang(-209,-127,PI,5.2,...niju,'↑',mitaNorth);
+ const niju=['二重橋前駅・行幸地下通路','Nijubashimae / Gyoko Gallery','C10'];
+ hang(-209,-136,PI,2.55,...niju,'↑',mitaNorth);
  hang(-210,-168,PI,5.5,'行幸通り方面改札','Gyoko-dori Gate','I09','→',mitaNorth);
  hang(-214.7,-223,0,4.2,'丸の内方面改札','Marunouchi Gate','I09','←',niju);
  hang(-215.2,-299,0,4.1,...mitaNorth,'↑',niju);
@@ -198,6 +225,7 @@ function build(scene,block){
  const styled=(x,z)=>(x< -217&&abs(z-d6.z)<d6.half+1.3)||(x>=-27&&x<=6&&z< -410&&z> -501)||(x< -182.3&&z< -561)||(x< -220&&z<=-381)||(x< -206&&z< -381&&z>-410)||(x>=-121&&x<=-105&&z< -382.5&&z> -393);
  for(const points of railPaths)for(let j=1;j<points.length;j++){
   const [x,z]=points[j-1],[u,v]=points[j],l=hypot(x-u,z-v),dx=(u-x)/l,dz=(v-z)/l;
+  if(mitaOnly&&!nearMita([x,z])&&!nearMita([u,v]))continue;
   const n=ceil(l/.44);
   for(let k=0;k<n;k++){
    const a=x+(u-x)*k/n,b=z+(v-z)*k/n;
@@ -211,7 +239,7 @@ function build(scene,block){
   }
  }
  // Step fronts, textured treads, landing warning blocks, handrails.
- for(const [x,z,u,v,w,n] of flights){
+ if(!mitaOnly)for(const [x,z,u,v,w,n] of flights){
   const l=hypot(u-x,v-z),dx=(u-x)/l,dz=(v-z)/l,dh=(Y(u,v)-Y(x,z))/n;
   const at=(d,s,h)=>[x+dx*d-(abs(dz)>abs(dx)?Math.sign(dz)*s:0),h,z+dz*d+(abs(dx)>abs(dz)?Math.sign(dx)*s:0)],low=Y(x,z);
   for(let j=0;j<n;j++){
@@ -262,8 +290,8 @@ function build(scene,block){
    quad([X,h+height-.32,Z],[u,h+height-.32,v],[u+(u-x)*d,h+height,v+(v-z)*d],[X+(X-x)*d,h+height,Z+(Z-z)*d],0xa8a9a3)
   }
  }
- for(const p of [[119,-132],[126,-159],[135.45,-169],[192.8,-374.9],[202,-373],[4,-396],[-5,-396],[-25,-385],[-39,-385],[-54,-385],[-77,-385],[-29,-397],[-43,-397],[-57,-397],[-71,-397],[-84,-397]])pier(...p);
- for(const z of [-420,-433,-446,-459,-472,-485,-498]){
+ if(!mitaOnly)for(const p of [[119,-132],[126,-159],[135.45,-169],[192.8,-374.9],[202,-373],[4,-396],[-5,-396],[-25,-385],[-39,-385],[-54,-385],[-77,-385],[-29,-397],[-43,-397],[-57,-397],[-71,-397],[-84,-397]])pier(...p);
+ if(!mitaOnly)for(const z of [-420,-433,-446,-459,-472,-485,-498]){
   for(const x of [-2.7,4.7]){
    if(x<0&&z===-472)continue; // Forest Plaza sightline
    const y=Y(x,z);
@@ -276,7 +304,7 @@ function build(scene,block){
  }
  // Fare banks have depth, angled card readers and closed paddles.
  for(const [X,Z,a,w,id,jp,en] of railGates){
-  if(id==='C11')continue;
+  if(id==='C11'||(mitaOnly&&(id!=='I09'||!nearMita([X,Z]))))continue;
   const palace=id==='Z08'&&X< -150,westGate=id==='T09'&&X<0;
   const cross=tools(jp,X,Z,a),{box,panel,beam}=cross;
   const h=Y(X,Z),ww=min(5.72,w-.35),n=palace?2:Math.floor((w-1.7)/1.08);
@@ -353,6 +381,16 @@ function build(scene,block){
   }
   cross.finish()
  }
+ // The last 70 cm lie south of the logical boundary on floor 725.
+ stripe(mita.x,mita.z,mita.x,mita.edge,.305,.024,0xfff9eb,yellow,(mita.edge-mita.z)/.32);
+ const h=Y(mita.x,mita.z);
+ box(mita.x,h+3.15,mita.edge,6.52,.3,.42,B);
+ for(const side of [-1,1])box(mita.x+side*3.125,h+1.54,mita.edge,.25,3.08,.4,0xc4c1b9);
+ if(mitaOnly){q.finish();return}
+ const view=new T.Group();
+ view.position.set(mita.x,h,mitaDZ);scene.add(view);
+ const approach=districtFinishes(view,()=>{},true);
+ extendPassages(approach,true);approach.finish();
  // Recessed, illuminated information cases along the wall, not billboard fare gates.
  for(const loop of railWalls)for(let i=0;i<loop.length;i++){
   const [x,z]=loop[i],[u,v]=loop[(i+1)%loop.length],l=hypot(u-x,v-z);
@@ -380,6 +418,14 @@ function build(scene,block){
 export const railRoom={
  label:'東京駅 B1・大手町駅　地下連絡通路',anchor:{x:117.3,z:-143,yaw:0},
  start:[117,-138.2,.59],contains:railContains,floor:Y,build,
- links:[{x:-209,z:-122.3,yaw:PI,width:5.8,to:'niju3',arrive:[0,-397.7,PI],label:'二重橋前・行幸地下通路方面'},
- {x:104.7,z:-138.2,yaw:-H,width:4.35,to:'stationNorthB1',arrive:[102,-138.2,-H],label:'M12・オアゾ・丸ノ内線方面'}]
+ links:[mitaSouth,
+ {x:104.7,z:-138.2,yaw:-H,width:4.35,to:'stationNorthB1',arrive:[102,-138.2,-H],label:'M12・オアゾ・丸ノ内線方面'},...towerLinks(true)]
+};
+
+export const towerRoom={
+ label:'大手町タワー B1　OOTEMORI 森のプラザ（推定）',anchor:{x:-23,z:-469,yaw:-H},
+ start:[-23,-468,-H],contains:upperContains,floor:upperFloor,
+ // B1 solids are part of upperContains. B2 shop blocks exist directly underneath.
+ build(scene){build(scene,()=>{})},
+ links:towerLinks(false)
 };

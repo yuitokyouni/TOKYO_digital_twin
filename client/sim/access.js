@@ -1,3 +1,4 @@
+import {mita} from './mitaSeam.js';
 // Local metres. x is east (towards Tokyo Station), z south. The original
 // 1 and 3 landings keep their coordinates so saved walks remain usable.
 import {hib,y18,hibFloor,inHibiya} from './hibiya.js';
@@ -63,6 +64,7 @@ export function roomStart(place){
 function onB1(x,z){
  if(onNaka(x,z)||onSecond(x,z))return true;
  if(z>=330)return inHibiya(x,z);
+ if(z< -394&&z>=-400)return Math.abs(x)<=mita.half;
  if(x>=-halfWidth&&x<=halfWidth&&z>=-400)return true;
  if(x>=0&&x<=224&&Math.abs(z+288)<=(x<9.76?3.2:6.4))return true;
  if(maruGyoko.some(([a,b,c,d])=>x>=a&&x<=b&&z>=c&&z<=d))return true;
