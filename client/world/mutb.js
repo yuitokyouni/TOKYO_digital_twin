@@ -195,15 +195,13 @@ export function mutb(scene,block,feature){
   for(let i=0;i<=count;i++){
    const a=w*i/count;
    beam(p(a,34.52,.137),p(a,153.06,.137),.099,0xc2cdca);
-   if(!westSide){
-    if(i){
-     const q=a-w*.5/count;
-     beam(p(q,34.52,.12),p(q,153.06,.12),.065,0x768990)
-    }
-    beam(p(a+.063,34.52,.115),p(a+.063,153.06,.115),.06,0x394954)
+   if(i){
+    const q=a-w*.5/count;
+    beam(p(q,34.52,.12),p(q,153.06,.12),.065,westSide?0xbac8cc:0x768990)
    }
+   if(!westSide)beam(p(a+.063,34.52,.115),p(a+.063,153.06,.115),.06,0x394954)
   }
-  if(!westSide)for(let i=1;i<26;i++){
+  for(let i=1;i<26;i++){
    const y=153.08-118.56*i/26;
    beam(p(0,y,.133),p(w,y,.133),.085,0xb3c4c6)
   }
@@ -252,7 +250,8 @@ export function mutb(scene,block,feature){
   }else if(f===north||f===south){
    returnWindows(f,from,w,n,f===north,{pane,granite,plants,opal,lobby,kit})
   }else face((from+to)/2,4.03,-.015,to-from+.08,8.16,white,lobby,(to-from)/w*n*.727);
-  face(w/2,21.27,.041,w+.121,25.8,white,shadeGlass,n*.67,4);
+  if(f===west)face(w/2,21.27,.041,w+.121,25.8,0xc3d3da,curtain,n/2,1.5);
+  else face(w/2,21.27,.041,w+.121,25.8,white,shadeGlass,n*.67,4);
   slab(w/2,7.98,.407,w+1.28,1.19,1.96,white,granite,1.55,1.24);
   slab(w/2,8.64,.407,w+1.34,.135,2.18,0x5f544a);
   slab(w/2,34,.261,w+1.24,1.26,1.41,0xc5b2a2,granite,1.68,1.26);
@@ -268,7 +267,7 @@ export function mutb(scene,block,feature){
    else if(f===east||f===north||f===south&&i===n)
     slab(a,3.765,.299,.991,7.53,.946,white,granite,.997,1.251);
    else if(i&&!(f===west&&i===n))post(a,.469);
-   if(f===west)slab(a,21.02,.378,.465,24.85,.852,0xb2a492,granite,1.2,1.46);
+   if(f===west)slab(a,21.02,.445,.465,24.85,.852,0xf2ede7,granite,1.2,1.46);
    else{
     // Let the pale piers run in front of the sunshades. The bronze
     // blades stop at each corner and meet a dark return behind the pier.
@@ -286,7 +285,11 @@ export function mutb(scene,block,feature){
     }
    }
    if(!i)continue;
-   for(let k=1;k<4;k++)slab(a-w/n*k/4,21.02,.27,.059,24.85,.51,0x817569);
+   for(let k=1;k<4;k++){
+    const q=a-w/n*k/4;
+    if(f===west)slab(q,21.02,.398,.044,24.85,.089,0xa59f98);
+    else slab(q,21.02,.27,.059,24.85,.51,0x817569)
+   }
    if(a<=from||a>to)continue;
    for(const y of [3.49,4.81,6.115])slab(a-w/n*.5,y,.087,w/n,.081,.164,iron);
    for(let k=0;k<3;k++)slab(a-w/n*(k+.5)/3,3.71,.06,.057,7.42,.146,0x716e62)
@@ -295,8 +298,10 @@ export function mutb(scene,block,feature){
   for(let j=0;j<29;j++){
    const y=8.947+j*.851;
    if(f===west){
-    slab(w/2,y,.534,w+.93,.086,.866,0x72523e);
-    face(w/2,y+.029,.978,w+.93,.041,0xc4a683)
+    // Shallow fins sit behind the stone piers so the windows remain
+    // visible at a steep angle from Nakadori.
+    slab(w/2,y,.367,w+.31,.048,.205,0x584c49);
+    face(w/2,y+.011,.476,w+.31,.023,0xb8aaa1)
    }else{
     slab(w/2,y,.49,w+.313,.096,.765,0x5c4839);
     face(w/2,y+.017,.879,w+.309,.045,0xc4a985)

@@ -32,6 +32,7 @@ function addBuilding(b,glass,roof,bronze,skins){
   if(!area)continue;
   nx/=area;ny/=area;nz/=area;
   const bottom=Math.min(p[1],p[4],p[7]),top=Math.max(p[1],p[4],p[7]);
+  if(b.minHeight!=null&&bottom<b.minHeight)continue;
   const windows=Math.abs(ny)<.47 && bottom<b.h-4.8 && (top-bottom>2.45||area>11);
   const surface=windows&&(id==='5d5dd52d'?'teal':
     id==='66be0e64'?(nz>.12&&nx>.04?'bay':'terracotta'):null);
