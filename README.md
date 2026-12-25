@@ -94,7 +94,7 @@ Three.js のライセンスは client/lib/THREE-LICENSE.txt に収録。
 ## 明治安田ヴィレッジの B1・1F・3F
 
 - 北口通路からロビー（#yasudaLobby）に入ると、X字エスカレーターの北側の列（#yasudaDown）でB1へ下り、南側の列（#yasudaUp）で1Fへ戻れる。乗り口に立つと自動で進み、歩けば追い越せる。2Fへ上がる2列には乗れない。
-- B1（#yasudaB1）はエレベーターホールから東へレストラン通路（#yasudaB1Shops）、南へお手洗いと喫煙室、西端はセンチュリーコートの入口まで。B2への階段と仲通り側の階段はロープで閉じている。
+- B1（#yasudaB1）はエレベーターホールから東へレストラン通路（#yasudaB1Shops）、南へお手洗いと喫煙室、西へセンチュリーコートの入口と西ホール（#yasudaB1West）。西ホールの2列でB2の丸の内 FOOD HALL・二重橋前駅側へ下り、B2では低層棟エレベーターの西隣から上れる。B2との継ぎ目は地下案内図の同じ点に合わせてある。B2への階段と仲通り側の階段はロープで閉じている。
 - アトリウムの直通エスカレーター（#yasudaExpress、街路側は #villageExpress）は北側の列で3Fの踊り場へ上がる。扉の先がオフィスロビー（#yasuda3F、#yasudaLounge）で、東の壁にナチュラルローソンとカフェ・ド・クリエ、西の壁に歯科とビューティーサロン。入館ゲートから先には進めない。南側の列（#yasuda3FDown）で1Fへ下りる。
 - 3つの階（#village1、#villageB1、#village3）は地上と同じ街区座標で、ロビーの敷居（#villageLobby、#villageSide）とエスカレーターの中間で当たり判定だけが切り替わる。メニューの案内図に現在地と乗り口を表示する。店舗の並び、階高、踏段と手すりの寸法は推定。資料と再検査の手順は [scripts/audit/village.md](scripts/audit/village.md)。
 

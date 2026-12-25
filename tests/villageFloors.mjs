@@ -6,6 +6,8 @@ import {villageRooms,villageViews} from '../client/world/villageLevels.js';
 import {streetLinks} from '../client/sim/links.js';
 import {levels} from '../client/sim/scenes.js';
 import {villageMap} from '../client/ui/villageMap.js';
+import {grid} from '../client/sim/undergroundAtlas.js';
+import {yasudaWing,yasudaFlight} from '../client/world/yasudaLink.js';
 import {runProbe} from '../scripts/audit/continuity.mjs';
 const {origin,lobby:L,express:E,seamX,seamE}=V;
 const W=(u,v)=>({x:origin.x+u,z:origin.z+v});
@@ -14,6 +16,7 @@ const r=.278;
 // --- Rooms are registered and every seam has its twin on the other floor.
 for(const id of ['village1','villageB1','village3'])assert.equal(levels[id],villageRooms[id]);
 for(const [id,room] of Object.entries(villageRooms))for(const link of room.links){
+ if(link.remote)continue;
  if(link.seam){
   const twin=villageRooms[link.to].links.find(p=>p.seam&&p.to===id&&Math.abs(p.x-link.x)<1e-9&&Math.abs(p.z-link.z)<1e-9);
   assert(twin&&Math.abs(Math.atan2(Math.sin(twin.yaw-link.yaw-Math.PI),Math.cos(twin.yaw-link.yaw-Math.PI)))<1e-9,id+' seam without a reverse at '+[link.x,link.z]);
@@ -27,6 +30,19 @@ for(const [id,room] of Object.entries(villageRooms))for(const link of room.links
  assert(room.contains(ax,az,r),'street arrival outside '+id+' at '+link.to)
 }
 for(const [id,[dest,x,z]] of Object.entries(villageViews))assert(villageRooms[dest].contains(x,z,r),'bookmark '+id+' off the floor');
+// The B2 pair lives in two scenes. Each side's seam must project, through the
+// underground atlas, onto the other side's seam within half a metre.
+const remote=villageRooms.villageB1.links.filter(l=>l.remote);
+assert.equal(remote.length,2);
+for(const l of remote){
+ const [ax,az]=l.arrive,[gx,gz]=grid('brickWay',ax,az);
+ assert(Math.hypot(gx-l.x,gz-l.z)<.5,'B2 seam drifts from the B1 seam: '+Math.hypot(gx-l.x,gz-l.z));
+ const twin=levels.brickWay.links.find(p=>p.remote&&Math.abs(p.x-ax)<1e-9&&Math.abs(p.z-az)<1e-9);
+ assert(twin&&twin.to==='villageB1'&&Math.abs(twin.arrive[0]-l.x)<1e-9&&Math.abs(twin.arrive[1]-l.z)<1e-9,'B2 seam without its twin');
+ assert(levels.brickWay.contains(ax-.5,az,r)&&villageRooms.villageB1.contains(l.x+.5,l.z,r),'seam landings blocked')
+}
+assert.deepEqual(levels.brickWay.belt(yasudaWing.x-60,yasudaWing.z+yasudaFlight.laneUp),[yasudaFlight.speed,0]);
+assert.deepEqual(levels.brickWay.belt(yasudaWing.x-60,yasudaWing.z+yasudaFlight.laneDown),[-yasudaFlight.speed,0]);
 
 // --- Floors: continuous along each lane, one storey between the combs.
 function profile(room,v,from,to){
@@ -45,6 +61,8 @@ assert(Math.abs(villageRooms.villageB1.floor(W(L.end-.8,L.laneN).x,W(L.end-.8,L.
 profile(villageRooms.village1,L.laneN,seamX,L.lip);profile(villageRooms.villageB1,L.laneN,L.end-1,seamX);
 profile(villageRooms.village1,L.laneS,L.top,seamX);profile(villageRooms.villageB1,L.laneS,seamX,L.lip);
 profile(villageRooms.village1,E.laneUp,seamE,E.foot);profile(villageRooms.village3,E.laneUp,E.head,seamE);
+profile(villageRooms.villageB1,V.flightB.laneUp,V.seamB-.4,V.flightB.lip);
+assert(Math.abs(villageRooms.villageB1.floor(W(V.flightB.start+.3,V.flightB.laneUp).x,W(V.flightB.start+.3,V.flightB.laneUp).z)-V.floorB1)<1e-9);
 for(const lane of [L.laneN,L.laneS]){
  const a=villageRooms.village1.floor(W(seamX,lane).x,W(seamX,lane).z),b=villageRooms.villageB1.floor(W(seamX,lane).x,W(seamX,lane).z);
  assert(Math.abs(a-b)<1e-9,'seam height differs on lane '+lane)
@@ -87,8 +105,8 @@ function reach(room,limits){
  }
  return p=>seen.has(key(p.x,p.z))
 }
-const b1=reach(villageRooms.villageB1,[origin.x-20,origin.x+40,origin.z-50,origin.z-25]);
-for(const [u,v,what] of [[-15.9,L.laneN,'down flight landing'],[-4.0,L.laneS,'up flight comb'],[-15.6,-30.3,'Century Court doors'],[-1.2,-28.2,'restrooms'],[9.5,-39.5,'corridor'],[33,-39.5,'east end'],[29.1,-38.0,'B2 stair head']])
+const b1=reach(villageRooms.villageB1,[origin.x-37,origin.x+40,origin.z-50,origin.z-25]);
+for(const [u,v,what] of [[-15.9,L.laneN,'down flight landing'],[-4.0,L.laneS,'up flight comb'],[-15.6,-30.3,'Century Court doors'],[-1.2,-28.2,'restrooms'],[9.5,-39.5,'corridor'],[33,-39.5,'east end'],[29.1,-38.0,'B2 stair head'],[-23.5,V.flightB.laneDown,'B2 escalator comb'],[-33,-30.6,'west hall nook']])
  assert(b1(W(u,v)),'B1 cannot reach '+what);
 const f3=reach(villageRooms.village3,[origin.x,origin.x+40,origin.z-25,origin.z+6]);
 for(const [u,v,what] of [[8.9,-16.1,'door'],[9.3,E.laneDown,'down lane comb'],[7,-18.3,'landing'],[18,-11,'lounge'],[31.4,-5.8,'Lawson doorway'],[31.4,-11.7,'café doorway'],[8,-11.6,'clinic door'],[19,-4.4,'gate line']])
@@ -114,10 +132,12 @@ function rideVillage(assert){
   for(let i=0;i<limit;i++){
    const before={x:human.x,z:human.z,room:room?.id||'street',y:footY(human.x,human.z)};
    walk(dt);updateCamera(dt);updateUI();frames++;
-   const step=Math.hypot(human.x-before.x,human.z-before.z);
+   const after=room?.id||'street';
+   // A seam into another scene changes the coordinate frame; the walker's
+   // step is only comparable while the scene stays the same.
+   const step=after===before.room?Math.hypot(human.x-before.x,human.z-before.z):pace/hz;
    assert(step<=(pace+.62)/hz+1e-6,what+': jumped '+step+' m at '+[u().toFixed(2),v().toFixed(2)]);
    assert(!isBlocked(human.x,human.z,.278),what+': inside an obstacle at '+[u().toFixed(2),v().toFixed(2)]);
-   const after=room?.id||'street';
    if(after!==before.room)trail.push(after);
    if(step<1e-6)stuck++;else stuck=0;
    assert(stuck<12,what+': stalled at '+[u().toFixed(2),v().toFixed(2)]+' in '+after);
@@ -165,6 +185,21 @@ function rideVillage(assert){
  trail=hold(()=>!room&&u()>31.3,1500,'down to the atrium');
  assert.deepEqual(trail,['village1','street']);
  assert(Math.abs(footY(human.x,human.z)-.207)<1e-6);
+ // From the B1 west hall down to B2 (Park Building scene), into the
+ // passage, and back up the northern lane into B1.
+ const bx=()=>human.x+90,bz=()=>human.z+43.3;
+ location.hash='#yasudaB1West';viewFromLink();
+ assert.equal(room.id,'villageB1');
+ face(PI);hold(()=>v()>-32.71,200,'to the down lane');
+ face(-H);trail=hold(()=>room?.id==='brickWay'&&bx()< -61.6,900,'down to B2');
+ assert.deepEqual(trail,['brickWay']);
+ assert(Math.abs(footY(human.x,human.z)-.24)<1e-6,'did not arrive on the B2 floor');
+ const b2=snapshot();assert.equal(b2.room,'yasudaB2');restore(b2);assert.equal(room.id,'brickWay');
+ face(0);hold(()=>bz()<2.5,300,'B2 out to the passage');
+ face(PI);hold(()=>bz()>4.08,300,'B2 to the up lane');
+ face(H);trail=hold(()=>room?.id==='villageB1'&&u()>-23.6,900,'up to B1');
+ assert.deepEqual(trail,['villageB1']);
+ assert(Math.abs(footY(human.x,human.z)+4.888)<1e-6,'did not arrive on the B1 floor');
  return {frames};
  function L_laneS(){return -44.29+.73}
 }

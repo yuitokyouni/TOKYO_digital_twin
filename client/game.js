@@ -33,7 +33,7 @@ import {villageViews,villageLabels,villageInfo,villageName,villageIds} from './w
 import {villageStreetBlocked,toLocal as villageLocal,beltSpeed as villageBelt} from './world/villageLayout.js';
 import {escalatorMotion} from './world/villageFloors.js';
 const routeViews={...parkViews,...oazoViews,...railViews,...villageViews};
-import {restoreYasuda,yasudaPosition} from './world/yasudaLink.js';
+import {restoreYasuda,yasudaPosition,yasudaWing,onYasudaFlight,yasudaFlight} from './world/yasudaLink.js';
 import {keiyoRooms} from './world/keiyo.js';
 import {southRoom} from './world/southPassage.js';
 import {descents,routeName,clearWalkwayRail} from './world/keiyoTransfer.js';
@@ -160,7 +160,14 @@ function crossThreshold(link,x,z){
    if(!streetBlocked(x,z,.278)){leave({id:link.to,x,z},true);setLink(link.to)}
    return true
   }
-  const p=dest.level.snap?.(x,z)??{x,z};
+  let p=dest.level.snap?.(x,z)??{x,z};
+  if(link.remote){
+   // The far side is another scene in its own metres. Keep the lateral
+   // position in the lane and continue one short step past the seam.
+   const [ax,az]=link.arrive,c=cos(link.yaw),s=sin(link.yaw);
+   const d=(x-link.x)*c+(z-link.z)*s;
+   p={x:ax+d*c+.04*s,z:az+d*s-.04*c}
+  }
   if(dest.level.contains(p.x,p.z,.278)&&enter(dest,p,null,true))setLink(shareHash().slice(1));
   return true
  }
@@ -589,6 +596,8 @@ function locationName(){
   if(id==='tokyoSouth'&&point.z>123)return '京葉アートロード　突き当たり';
   if(id==='tokyoSouth')return abs(point.z-art.door)<6.3?'12番 丸の内パークビル':point.z>63.6?'大名小路　地下通路':southRoom.label;
   const b2=yasudaPosition(actor);
+  if(b2&&onYasudaFlight(b2.x,b2.z))return '明治安田 B2　B1へのエスカレーター';
+  if(b2&&b2.x<yasudaFlight.x1&&b2.x>yasudaFlight.x0&&b2.z>yasudaFlight.z0)return '明治安田 B2　エスカレーターホール';
   if(b2&&b2.x< -30.5&&b2.x> -63.8&&b2.z< -3.14)return '明治安田 B2　丸の内 FOOD HALL';
   if(b2)return b2.x> -3.2?'ブリックスクエア　B2連絡口':b2.x> -20.78?'仲通り 地下連絡口':entrances.yasudaB2.label;
   if(actor.z>3){
@@ -689,7 +698,7 @@ function showMenu(){
    actor.z>=-3?'京葉線を背に進むと突き当たりの右がパークビル、左が新東京ビルです。丸の内二重橋ビルへは左へ進み、新東京ビル側で右折します。':
    actor.z>=-14?'パークビルから下りて直進すると新東京ビル、左折すると京葉地下丸の内口です。':
    actor.x< -87?'明治安田側から見て左は出口12経由で京葉線へ。正面の下りは新東京ビル経由で丸の内二重橋ビルへ。':'12番からスターバックスを右手に見て左、すぐ右へ。ローソンを過ぎ、まんてん鮨の角を右に進むとB2への下りです。',
-  yasudaB2:'仲通りの下を通って明治安田へ。右に丸亀製麺、相馬庵、丸の内 FOOD HALLの順に並び、奥で二重橋前駅につながります。',
+  yasudaB2:'仲通りの下を通って明治安田へ。右に丸亀製麺、相馬庵、丸の内 FOOD HALLの順に並び、奥で二重橋前駅につながります。低層棟エレベーターの西隣のエスカレーターでB1のレストランフロアへ上がれます。',
   maru:'ビームス ハウス横の階段はB1・B2へ。奥の店舗沿いにもエスカレーターがあります。',
   maruF2:'吹き抜け側は踊り場で横に曲がり、3Fへ。奥の店舗沿いでも乗り継げます。',
   maru3:'吹き抜けの回廊と奥の店舗側から2Fへ下りられます。',
@@ -1011,7 +1020,7 @@ function walk(dt){
  }
  // Keep carrying the player when they release the controls on an escalator.
  const dx=(room?.id==='brickWay'&&parkBelt(human.x,human.z))||(stationLayer&&beltAt(room.id,human.x,human.z));
- const ride=room?.level?.belt?room.level.belt(human.x,human.z):dx?[dx,0]:null;
+ const ride=room?.level?.belt?.(human.x,human.z)||(dx?[dx,0]:null);
  if(ride){
   const x=human.x+ride[0]*dt,z=human.z+ride[1]*dt;
   const seam=nearbyLink(linksHere(),human,{x,z});
@@ -1143,7 +1152,7 @@ function updateCamera(dt,snap=false){
   nearStairs=true;
   if(autoStairs&&easeView&&abs(camPitch)<.12)aim=-cs*(cs<0?.46:.25)
  }
- if(mode===2&&room?.id==='brickWay'&&parkBelt(actor.x,actor.z)){
+ if(mode===2&&room?.id==='brickWay'&&(parkBelt(actor.x,actor.z)||onYasudaFlight(actor.x-yasudaWing.x,actor.z-yasudaWing.z))){
   nearStairs=true;
   if(autoStairs&&easeView&&abs(camPitch)<.12)aim=sn*(sn>0?.46:.24)
  }

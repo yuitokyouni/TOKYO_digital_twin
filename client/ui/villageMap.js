@@ -1,4 +1,4 @@
-import {origin,lot,lobby as LB,express as EX,b1,f3,toLocal,seamX,seamE} from '../world/villageLayout.js';
+import {origin,lot,lobby as LB,express as EX,b1,f3,toLocal,seamX,seamE,flightB,west} from '../world/villageLayout.js';
 import {bearing} from '../world/realLayout.js';
 // Menu diagrams for the Meiji Yasuda Village floors. The floor silhouette is
 // sampled from the same walk mask as the walker; shop names, lifts and the
@@ -8,7 +8,7 @@ const ink='#122732',paper='#f5f5ed',muted='#adc8cd',gold='#ffd07b',water='#86e1c
 const font='"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif';
 const frames={
  village1:{title:'明治安田生命ビル　1F',u:[-20,45],v:[-48.5,-12]},
- villageB1:{title:'明治安田ヴィレッジ　B1F',u:[-20,38],v:[-48.5,-26]},
+ villageB1:{title:'明治安田ヴィレッジ　B1F',u:[-37.5,38],v:[-48.5,-26]},
  village3:{title:'明治安田生命ビル　3F',u:[4,34],v:[-23,5]}
 };
 export const villagePlan=id=>Object.hasOwn(frames,id);
@@ -75,6 +75,9 @@ export function villageMap(c,room,{x,z},yaw){
    label(name,(a+b)/2,v,name.length>9?14:16,paper)
   }
   label('センチュリーコート丸の内',b1.court.u0+1.4,b1.court.v1+1.2,15,muted);
+  arrowLane(flightB.end,flightB.start,flightB.laneUp,flightB.end,flightB.start,water);
+  arrowLane(flightB.end,flightB.start,flightB.laneDown,flightB.start,flightB.end,gold);
+  label('B2 FOOD HALL・二重橋前駅へ ↓',(flightB.start+flightB.end)/2,west.v0-1.2,15,gold);
   label('お手洗い・喫煙室',(b1.M.u0+b1.M.u1)/2,b1.M.v1+1.2,15,muted);
   label('B2 階段',(b1.stair.u0+b1.stair.u1)/2,b1.stair.v1+1.1,14,muted);
   label('仲通り 1F ↑',b1.E.u1+1,(b1.E.v0+b1.E.v1)/2,14,muted,'left');

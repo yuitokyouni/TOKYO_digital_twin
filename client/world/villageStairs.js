@@ -376,3 +376,5 @@ function flight(tools,config,z,reverse,dy,travel=0){
   box(start,.238,z,.035,.017,1.05,0x787865);
  }
 }
+// Shared with the B2 escalator hall in yasudaLink.js and the B1 side in villageFloors.js.
+export {flight as escalatorFlight};

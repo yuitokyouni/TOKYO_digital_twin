@@ -7,7 +7,8 @@ import {meiji} from './meiji.js';
 import {facadeTools} from './marunouchi.js';
 import {basement,officeLobby,escalatorMotion} from './villageFloors.js';
 import * as V from './villageLayout.js';
-const {origin,lot,lobby:LB,express:EX,seamX,seamE,beltSpeed,bankEast,b1,f3}=V;
+import {yasudaWing,yasudaFlight} from './yasudaLink.js';
+const {origin,lot,lobby:LB,express:EX,seamX,seamE,seamB,flightB,beltSpeed,bankEast,b1,f3}=V;
 const PI=Math.PI,H=PI/2;
 const W=(u,v)=>[origin.x+u,origin.z+v];
 const corners=plan=>(x,z,r=0)=>{
@@ -59,7 +60,12 @@ export const villageRooms={
   contains:corners(V.planB1),floor:local(V.floorB1At),belt:local(V.beltB1),sloped:true,
   links:[
    seam(seamX,LB.laneN,H,1.04,'village1','1F 北口ロビーへ'),
-   seam(seamX,LB.laneS,-H,1.04,'village1','1F 北口ロビーへ')
+   seam(seamX,LB.laneS,-H,1.04,'village1','1F 北口ロビーへ'),
+   // Down to B2 on either lane. The far side is in the Park Building scene
+   // (local metres), so arrive carries the B2 seam of the same lane.
+   ...[[flightB.laneUp,yasudaFlight.laneUp],[flightB.laneDown,yasudaFlight.laneDown]].map(([lane,b2lane])=>
+    link(seamB,lane,-H,1.04,'brickWay',{seam:true,remote:true,label:'B2 丸の内 FOOD HALL・二重橋前駅へ',
+     arrive:[yasudaWing.x+yasudaFlight.seam,yasudaWing.z+b2lane,-H]}))
   ],
   build:(scene,record)=>stack(scene,'villageB1',record)
  },
@@ -79,6 +85,7 @@ export const villageViews={
  yasudaB1:['villageB1',...W(-13.2,-40.4),H,.02],
  yasudaB1Shops:['villageB1',...W(9.2,-39.5),H,.02],
  yasudaUp:['villageB1',...W(-3.8,LB.laneS),-H,.08],
+ yasudaB1West:['villageB1',...W(-20.6,-33.4),-H,-.05],
  yasudaExpress:['village1',...W(31.25,EX.laneUp),-H,.14],
  yasuda3F:['village3',...W(8.93,-16.2),PI,0],
  yasudaLounge:['village3',...W(19,-11.5),PI,0],
@@ -86,12 +93,12 @@ export const villageViews={
 };
 export const villageLabels={
  yasudaLobby:'1F 北口ロビー・X字エスカレーター',yasudaDown:'B1 へ下る乗り口',yasudaB1:'B1 レストランフロア',
- yasudaB1Shops:'B1 レストラン通路',yasudaUp:'B1 から 1F へ上がる乗り口',yasudaExpress:'アトリウム 3F直通エスカレーター乗り口',
+ yasudaB1Shops:'B1 レストラン通路',yasudaUp:'B1 から 1F へ上がる乗り口',yasudaB1West:'B1 から B2 へ下るエスカレーター',yasudaExpress:'アトリウム 3F直通エスカレーター乗り口',
  yasuda3F:'3F オフィスロビー 入口',yasudaLounge:'3F ラウンジ・受付',yasuda3FDown:'3F から 1F へ下る乗り口'
 };
 export const villageInfo={
  village1:'北口ロビーのX字エスカレーターは北側の列がB1へ、南側の列がB1からの上りです。2Fへの列には乗れません。アトリウムの直通エスカレーターは北側の列で3Fへ上がれます。階高と踏段の寸法は推定です。',
- villageB1:'エスカレーターを下りて東へ進むと北棟の下にレストラン通路。南はお手洗いと喫煙室、西の突き当たりはセンチュリーコートの入口です。B2への階段と仲通り側の階段は未接続。店の並びは推定です。',
+ villageB1:'エスカレーターを下りて東へ進むと北棟の下にレストラン通路。南はお手洗いと喫煙室、西はセンチュリーコートの入口と、B2の丸の内 FOOD HALL・二重橋前駅へ下るエスカレーターです。階段は未接続。店の並びは推定です。',
  village3:'踊り場の扉から南へ入るとラウンジ。東の壁にナチュラルローソンとカフェ・ド・クリエ、西の壁に歯科とビューティーサロン。入館ゲートの先のオフィスエレベーターには進めません。'
 };
 export function villageName(id,x,z){
@@ -109,6 +116,7 @@ export function villageName(id,x,z){
  if(id==='villageB1'){
   if(onN||onS)return '明治安田ヴィレッジ B1　エスカレーター';
   if(u>lot.right)return '明治安田ヴィレッジ B1　レストラン通路';
+  if(u<b1.court.u0&&v>LB.S)return u<flightB.start+.5&&Math.abs(v-(flightB.laneUp+flightB.laneDown)/2)<1.3?'明治安田ヴィレッジ B1　B2へのエスカレーター':'明治安田ヴィレッジ B1　西ホール';
   if(v>LB.S&&u<b1.court.u1)return '明治安田ヴィレッジ B1　センチュリーコート前';
   if(v>LB.S)return '明治安田ヴィレッジ B1　お手洗い・喫煙室';
   return '明治安田ヴィレッジ B1　エレベーターホール'

@@ -103,6 +103,14 @@ export const b1={
   ['ウルフギャング・ステーキハウス','south',16,27.5]
  ]
 };
+// West hall with the pair of flights down to B2. Their B2 half lives in
+// the Park Building scene (yasudaLink.js); these numbers are the atlas
+// projection of that hall (client/sim/undergroundAtlas.js), so the seam in
+// the middle of each flight is the same point on the underground map.
+export const west={u0:-35.6,u1:b1.court.u0,v0:-36.6,v1:-30.0};
+export const flightB={start:-24.07,end:-32.94,lip:-22.82,top:-33.81,laneUp:-34.15,laneDown:-32.69,laneHalf:.52,base:floorB1-rise+.008};
+export const seamB=(flightB.start+flightB.end)/2;
+const onLaneB=v=>Math.abs(v-flightB.laneUp)<flightB.laneHalf||Math.abs(v-flightB.laneDown)<flightB.laneHalf;
 export function planB1(u,v){
  const {hall,court,M,E:corr}=b1;
  if(within(u,v,hall.u0,hall.u1,hall.v0,hall.v1)){
@@ -110,6 +118,11 @@ export function planB1(u,v){
   if(onLane(v,L.laneN)&&u>seamX+overlap)return false;
   if(onLane(v,L.laneS)&&u<seamX-overlap&&u>L.end-.3)return false;
   return true
+ }
+ if(within(u,v,west.u0,west.u1,west.v0,west.v1)){
+  if(u>=flightB.start)return true;
+  if(onLaneB(v))return u>=seamB-overlap;
+  return Math.abs(v-(flightB.laneUp+flightB.laneDown)/2)>1.95
  }
  if(within(u,v,court.u0,court.u1,court.v0,court.v1))return true;
  if(within(u,v,M.u0,M.u1,M.v0,M.v1))return true;
@@ -119,10 +132,12 @@ export function planB1(u,v){
 export function floorB1At(u,v){
  if(onLane(v,L.laneN)&&u>L.end&&u<=seamX+overlap)return incline(u,flights.down.low,flights.down.high,flights.down.lowY,rise);
  if(onLane(v,L.laneS)&&u<L.start&&u>=seamX-overlap)return incline(u,flights.up.low,flights.up.high,flights.up.lowY,rise);
+ if(onLaneB(v)&&u>flightB.end&&u<flightB.start)return incline(u,flightB.end,flightB.start,flightB.base,rise);
  return floorB1
 }
 export function beltB1(u,v){
  if((onLane(v,L.laneN)||onLane(v,L.laneS))&&u>L.end-.4&&u<L.start+.4)return [-beltSpeed,0];
+ if(onLaneB(v)&&u>flightB.end-.4&&u<flightB.start+.4)return [v<(flightB.laneUp+flightB.laneDown)/2?beltSpeed:-beltSpeed,0];
  return null
 }
 

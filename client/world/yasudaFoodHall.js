@@ -303,14 +303,22 @@ export function foodHall({box,panel,plane,block,beam,quad,disk,spot,surface,sign
  }
  // Across from the dining room, 10 adjoins the EV lobby. 09 starts
  // beyond the break in the wall. Both have separate walk-up counters.
- for(const [a,b] of [[hallWest,-51],[-30.5,hallEast]]){
+ // The escalator hall (yasudaLink.js) opens between -63.6 and -51.
+ for(const [a,b] of [[hallWest,-63.6],[-30.5,hallEast]]){
   panel((a+b)/2,1.875,3.14,b-a,3.27,PI,W,pale,(b-a)/4);
   box((a+b)/2,.331,3.109,b-a,.18,.065,0x87735b)
  }
- for(const [x,ja,en] of [[-62.4,'エレベーター','Elevator'],[-57.218,'お手洗い','Restrooms'],[-53.861,'多目的トイレ','Accessible restroom'],[-28.209,'階段','Stairs']]){
+ for(const [x,ja,en] of [[-28.209,'階段','Stairs']]){
   box(x,1.462,3.107,1.992,2.446,.062,espresso);
-  for(const s of both)panel(x+s*.446,1.412,3.059,.878,2.33,PI,W,x===-62.4?steel:oak);
+  for(const s of both)panel(x+s*.446,1.412,3.059,.878,2.33,PI,W,oak);
   panel(x,2.891,3.053,2.179,.365,PI,W,sign(ja,en))
+ }
+ // Restrooms open off the west wall of the lift alcove.
+ for(const [z,ja,en] of [[4.0,'お手洗い','Restrooms'],[5.22,'多目的トイレ','Accessible restroom']]){
+  box(-50.96,1.462,z,.062,2.446,1.1,espresso);
+  panel(-50.92,1.412,z,.98,2.33,H,W,oak);
+  box(-50.9,1.05,z+.38,.04,.16,.06,0xbdbdb6);
+  panel(-50.92,2.891,z,1.1,.365,H,W,sign(ja,en))
  }
  plane(-35.25,B,4.54,9.5,2.8,pale,W,2,.57);
  plane(-35.25,roof,4.54,9.5,2.8,lit,0xf0e3cf);

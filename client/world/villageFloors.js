@@ -7,8 +7,8 @@ import * as T from '../lib/three.js';
 import {facadeTools,surface} from './marunouchi.js';
 import {frontage} from './frontage.js';
 import {finishes} from './villageInterior.js';
-import {lifts,liftWall,clearGlass} from './villageStairs.js';
-import {origin,lot,lobby as LB,b1,f3,express as EX,rise,seamX} from './villageLayout.js';
+import {lifts,liftWall,clearGlass,treads,escalatorFlight} from './villageStairs.js';
+import {origin,lot,lobby as LB,b1,f3,express as EX,rise,seamX,west,flightB} from './villageLayout.js';
 const {PI,abs,sin,cos}=Math,H=PI/2,white=0xffffff,ink=0x25292d,brass=0xb9975f,walnut=0x5a3b2a,steel=0x9ea7ab;
 
 function sign(name,w,h,draw){return surface('village-'+name,w,h,draw)}
@@ -162,8 +162,9 @@ export function basement(scene,record){
  // --- Stub to the Century Court entrance in the Seimei Kan basement.
  plane((court.u0+court.u1)/2,y,(court.v0+court.v1)/2,court.u1-court.u0,court.v1-court.v0,floor,white,.7,1.8);
  ceiling((court.u0+court.u1)/2,low,(court.v0+court.v1)/2,court.u1-court.u0,court.v1-court.v0,tile,white,.5,1.8);
- wall(court.u0-hw,court.u0,court.v0,court.v1,y,low-y,stone);wall(court.u1,court.u1+hw,court.v0,court.v1,y,low-y,stone);
+ wall(court.u0-hw,court.u0,court.v0,west.v0,y,low-y,stone);wall(court.u1,court.u1+hw,court.v0,court.v1,y,low-y,stone);
  wall(court.u0,court.u1,court.v1,court.v1+hw,y,low-y,stone);
+ westHall(k,{floor,stone,tile,low,y});
  {
   const x=(court.u0+court.u1)/2,z=court.v1-.02;
   box(x,y+1.6,z,2.5,3.2,.12,0x3b2a20);
@@ -329,6 +330,47 @@ export function officeLobby(scene,record){
  }
  for(const x of [10,17,24,30])spot(x,top,1.2,.3,.3);
  finish()
+}
+
+// West hall of B1: the top of the pair of escalators from B2. The flights
+// are the same builder as the B2 scene uses, so both halves match at the seam.
+function westHall(k,{floor,stone,tile,low,y}){
+ const {box,panel,beam,quad,solid,lathe,lit,plane,ceiling,shade,spot,wall,surface}=k;
+ const {u0,u1,v0,v1}=west,f=flightB,hw=.2,mid=(f.laneUp+f.laneDown)/2;
+ const base=f.base,high=base+rise,shaft=base-.01;
+ // Floor around the well, ceiling, walls.
+ for(const [x1,x2,z1,z2] of [[f.start,u1,v0,v1],[u0,f.start,v0,mid-1.95],[u0,f.start,mid+1.95,v1]])
+  plane((x1+x2)/2,y,(z1+z2)/2,x2-x1,z2-z1,floor,white,(x2-x1)/4.2,(z2-z1)/4.2);
+ ceiling((u0+u1)/2,low,(v0+v1)/2,u1-u0,v1-v0,tile,white,(u1-u0)/5.95,(v1-v0)/3.98);
+ for(const x of [-33,-29,-25,-21])spot(x,low,v0+1);
+ for(const x of [-33,-29,-25,-21])spot(x,low,v1-1);
+ wall(u0-hw,u0,v0,v1,y,low-y,stone);
+ wall(u0,u1,v0-hw,v0,y,low-y,stone);
+ wall(u0,u1,v1,v1+hw,y,low-y,stone);
+ // Shaft down to the B2 landing: pale walls, the B2 plate and a rim.
+ const w0=u0,w1=f.start,n=mid-1.95,m=mid+1.95;
+ plane((w0+w1)/2,shaft,(n+m)/2,w1-w0,m-n,floor,0xe5dbd2,2.4,1);
+ for(const [z,a] of [[n+.012,0],[m-.012,Math.PI]])panel((w0+w1)/2,(shaft+y)/2,z,w1-w0,y-shaft,a,white,stone,2.4,1.3);
+ panel(w0+.012,(shaft+y)/2,(n+m)/2,m-n,y-shaft,H,white,stone,1,1.3);
+ panel(w1-.012,(shaft+high-.6)/2,(n+m)/2,m-n,high-.6-shaft,-H,white,stone,1,1.1);
+ const rim=(x1,x2,z1,z2)=>box((x1+x2)/2,y-.2,(z1+z2)/2,x2-x1,.42,z2-z1,white,stone,2,.42);
+ rim(w0-.12,w0,n-.12,m+.12);rim(w1,w1+.12,n-.12,m+.12);rim(w0,w1,n-.12,n);rim(w0,w1,m,m+.12);
+ for(const x of [-33,-28])box(x,shaft+3.2,(n+m)/2,.9,.05,.26,0xfff6dc,lit);
+ // The flights, lit from the lane side of the northern rail.
+ const config={start:f.start,end:f.end,lip:f.lip,top:f.top,base,high,glass:clearGlass(surface),step:treads(surface),C:mid,alloy:0xa2abb9,edge:0x414855};
+ const tools={box,panel,beam,quad,shade};
+ escalatorFlight(tools,config,f.laneUp,true,0,1);
+ escalatorFlight(tools,config,f.laneDown,true,0,-1);
+ quad([f.end,y+.006,f.laneUp+.6],[f.start,y+.006,f.laneUp+.6],[f.start,y+.006,f.laneDown-.6],[f.end,y+.006,f.laneDown-.6],0xd7cfc2,lit);
+ for(const s of [-1,1])box(f.start+.1,y+.52,mid+s*(.73+.72),1.3,1.02,.06,0xbfc7cc);
+ // Signs: hanging at the hall mouth for walkers coming from the lifts,
+ // and a plate at the top combs for riders arriving from B2.
+ box(u1-.6,low-.55,(v0+v1)/2,.12,.52,3.4,ink);
+ panel(u1-.53,low-.55,(v0+v1)/2,3.3,.46,H,white,painted('b1-to-b2',[['←  B2  丸の内 FOOD HALL ・ 二重橋前駅',40,'#f7f3e8',70],['エスカレーター  Escalators to B2',30,'#dfd6bf',140]],'#2c3136'));
+ panel(u1-.67,low-.55,(v0+v1)/2,3.3,.46,-H,white,painted('b1-court',[['センチュリーコート  →',40,'#f7f3e8',70],['お手洗いはエレベーターホール南',30,'#dfd6bf',140]],'#2c3136'));
+ box(f.start+2.2,y+2.3,v0+.25,2.3,.52,.1,ink);
+ panel(f.start+2.2,y+2.3,v0+.31,2.2,.46,0,white,painted('b1-arrive',[['B1  レストラン',44,'#f7f3e8',66],['1F  北口  ↑　エレベーター →',28,'#dfd6bf',140]],'#2c3136'));
+ shade(f.start+1.2,(v0+v1)/2,3,4,y+.004)
 }
 
 // Vertex animation for every driven tread material in a scene, using the
