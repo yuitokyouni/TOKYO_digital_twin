@@ -2,6 +2,7 @@ import {profile} from '../render/profile.js';
 // World coordinates are local metres. The city sheet is true north up.
 // Keep the inverse tap projection and both renderers on the same transform.
 import {eastStart,eastLimit,eastContext,kkAxis} from '../world/yurakuchoLayout.js';
+import {walkTrees} from '../world/marunakaWalk.js';
 import {brickWalk} from '../world/brickLayout.js';
 import {buildings,streets,doors,bearing,wadakuraCut} from '../world/realLayout.js';
 const {cos,sin,hypot,min,max,abs,round,PI}=Math;
@@ -69,16 +70,14 @@ function baseMap(){
   fill(b,color,visit?'#efc875':station?'#e39b7f':featured?'#6ba895':'#203542',visit?1.8:1.45)
  }
  // Ground-level pedestrian links pass beneath some of the roof footprints.
- for(const ends of [brickWalk,[[-157.7,127],[-157.7,237]],[[-161.8,251],[-161.8,376]],[[-209,282.1],[-119,282.1]]]){
+ for(const ends of [brickWalk,[[-205.25,61.5],[-112,62.5]],[[-157.7,127],[-157.7,232.5]],[[-161.8,251],[-161.8,376]],[[-209,282.1],[-119,282.1]]]){
   line(c,ends,'#1e4943',8.2);line(c,ends,'#ace0bb',4)
  }
  // Recessed front door opposite the Village and its narrower 1F threshold.
  line(c,[[-141.3,229.5],[-141.3,235]],'#ace0bb',3.2);
  line(c,[[-165,255.62],[-158.6,255.62]],'#163038',2);
  line(c,[[-163.22,255.62],[-160.38,255.62]],'#fff1c2',2);
- for(let j=0;j<8;j++){
-  for(const a of [-1,1])dot(c,-157.7+3.9*a,140+12*j,2.1,'#70c690')
- }
+ for(const [dx,dz] of walkTrees)dot(c,-161.5+dx,182+dz,2.1,'#70c690');
  // Fade only the overscan outside the playable limits.
  for(const [x0,y0,x1,y1,from=z,to=z+h] of [[x,z,-575,z],[x+w,z,190,z,z,eastStart],
   [x+w,z,eastLimit,z,eastStart],[x,z,x,-1000],[x,z+h,x,760]]){

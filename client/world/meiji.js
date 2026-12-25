@@ -5,6 +5,8 @@ import {villageWest} from './villageWest.js';
 import {villageFront} from './villageFront.js';
 import {atrium} from './atrium.js';
 import {villageHall} from './villageHall.js';
+import {marunakaWest} from './marunakaWest.js';
+import {marunakaWalk} from './marunakaWalk.js';
 import {nakadori} from './nakadori.js';
 import {villageStairs} from './villageStairs.js';
 import {villageEntry} from './villageEntry.js';
@@ -22,7 +24,7 @@ const signs=[
  ['USM','MODULAR FURNITURE','#2b2b2b','#f6f5f3'],
  ['Rose Bakery','','#f2ede0','#443425'],
  ['明治安田CAFE','','#4b4737','#f8f4da'],
- ['丸仲 WALK','MARUNAKA  WALK','#285442','#fffae9'],
+ ['','','#285442','#fffae9'],
  ['岸 本 ビ ル ヂ ン グ','KISHIMOTO  BUILDING','#332e29','#e7ca91'],
  ['丸の内仲通りビル','MARUNOUCHI  NAKA-DORI  BUILDING','#302f2b','#f3efdc'],
  ['PAGLIACCIO','TRATTORIA  &  BAR','#8c3122','#fef2d3'],
@@ -249,7 +251,7 @@ export function meiji(scene,block,kind,x,z,w,d){
  const {box,quad,beam,solid,panel,finish}=facadeTools(scene,block,village?'明治安田ヴィレッジ':'丸仲WALK',x,z,0);
  const {lathe,slab,display,arch,wallLamps,door,lantern,opal}=frontage({box,quad,beam,panel},surface);
  const {label,bake}=lettering(scene,x,z);
- const tile=masonry(false),bronze=glass('bronze'),sky=glass('sky');
+ const tile=masonry(false),sky=glass('sky');
  const wash=surface('my-shade',128,128,(g,w,h,r)=>{
   const t=g.createRadialGradient(64,64,5,64,64,64);t.addColorStop(0,'#15120fe0');t.addColorStop(.5,'#161922a0');t.addColorStop(1,'#18162200');
   r(0,0,128,128,t)
@@ -348,13 +350,6 @@ export function meiji(scene,block,kind,x,z,w,d){
   box(east+R+.052,2.925,Z,.074,.043,W,0xf3ddae);
   label(i,east+.36,4.35,Z,min(7,W*.78),1.03,H);
   door(east+.02,Z,H,2.74,3.13)
- }
- function bench(X,Z){
-  solid(X,Z,1.45,3.92);
-  shade(X,Z,3.6,6.7);
-  for(let t of [-1,1])slab(X,.424,Z+t*1.32,1.28,.41,.35,.12,0x61594b,undefined,5,1);
-  for(let i=-2;i<=2;i++)box(X+i*.282,.676,Z,.262,.112,4.04,0x96613a);
-  for(let t of [-1,1])beam([X-.66,.57,Z+t*1.32],[X+.66,.57,Z+t*1.32],.129,steel)
  }
  function monument(a,b,c,e){
   const W=b-a,D=e-c,X=(a+b)/2,Z=(c+e)/2;
@@ -480,34 +475,9 @@ export function meiji(scene,block,kind,x,z,w,d){
   for(let [i,z0,c] of [[5,-.384,0x823f2d],[6,-.061,steel],[4,.112,0x8ebcb8],[7,.347,0x645340]])eastShop(i,d*z0,min(13,.125*d),c);
  }
  function northBlock(){
-  const seam=-d*(14/104);
-  const brick=masonry(true);
-  function office(a,b,c,e,style){
-   const X=(a+b)/2,Z=(c+e)/2,W=b-a,D=e-c;
-   const red=style===0,off=style===1,facade=red?brick:tile,color=off?0xb6b6b2:0xf6f2ed;
-   const steps=red?10:9,h=red?38.27:off?37.27:32.27,dy=h/steps;
-   ground(a,b,c,e);
-   box(X,h*.5+5.1,Z,W,h,D,white,red?bronze:sky,11.5,dy*4);
-   for(let j=0;j<=steps;j++){
-    box(X,5.16+dy*j,Z,W+.43,j?1.04:1,D+.43,color,facade,3.9,3.2)
-   }
-   for(let k of [-1,1]){
-    const n=round(W/(red?3.74:4.65)),m=round(D/(red?3.74:4.65));
-    const t=red?1.18:.51;
-    for(let j=0;j<=n;j++)box(a+W*j/n,h/2+5.17,Z+k*D/2,t,h,.68,color,facade,3.9,3.2);
-    for(let j=1;j<m;j++)box(X+k*W/2,h/2+5.17,c+D*j/m,.65,h,t,color,facade,3.9,3.2);
-   }
-   box(X,h+5.86,Z,W+.93,.46,D+.93,off?0xa2a59d:0xded6c6);
-   box(X,h+7.9,Z,W*.69,3.78,D*.67,color,facade,4,4);
-   for(let k of [-1,1])box(X+k*W*.26,h+10.18,Z,W*.17,1.1,D*.63,0x848987);
-  }
-  office(west,left,seam+.52,south,0);
-  office(west,left,north,seam-.52,1);
+  marunakaWest(tools,lot);
   nakadori(tools,lot);
-  const mid=(seam+south)/2;
-  portal(left,mid,H,10);portal(west,mid,-H,10);portal(right,0,-H,11);
-  portal((west+left)/2,south,0,10);
-  label(16,left+.33,3.6,d*.338,6,1.36,H);
+  marunakaWalk(tools,lot);
   // The east wall has twelve masonry bays. Register every door, transom
   // and valance to a complete opening, not a fraction of the lot depth.
   const bay=(south-north)/12, opening=bay-1.04;
@@ -558,65 +528,6 @@ export function meiji(scene,block,kind,x,z,w,d){
      box(x+dx,3.725,Z,.05,.117,opening,trim);
      for(const s of [-1,1])beam([x+.122,3.991,Z+s*3.35],[x+dx,3.748,Z+s*3.35],.033,steel)
     }
-   }
-  }
-  // Timber decking and trees at both sides of a continuous walkable path.
-  const wood=surface('my-deck',256,256,(g,w,h,r,R)=>{
-   for(let i=0;i<16;i++){
-    r(0,16*i,w,16,'#47342a');r(0,16*i,w,14,R()<.6?'#aa825b':'#96704c');
-    for(let j=0;j<16;j++)r(R()*w,16*i+R()*14,R()*90,1,'#ffe5ba29')
-   }
-  },true);
-  const leaf=surface('my-foliage',512,512,(g,w,h,r,R)=>{
-   for(let j=0;j<70;j++){
-    const a=R()*2*PI,l=R()**.6*190,X=256+l*cos(a),Y=256+l*sin(a);
-    for(let k=0;k<115;k++){
-     const b=R()*2*PI,o=R()**.58*52;
-     g.fillStyle=['#386632','#53803b','#718e3c','#8ba74c','#acc261'][Math.min(4,Math.floor(R()*2.8+(490-Y)/205))];
-     g.beginPath();g.ellipse(X+cos(b)*o,Y+sin(b)*o,4+R()*6,3+R()*3,b,0,2*PI);g.fill()
-    }
-   }
-  });
-  leaf.alphaTest=.42;leaf.side=T.DoubleSide;
-  function tree(X,Z,i){
-   shade(X,Z,4.54,5.92);
-   lathe(X,Z,[[.21,.81],[.29,.85,0x484339],[.69,.99,0x7f7360],[.78,.99,0x978573],[.82,.84,0xb8a992],[.81,.04,0x403930]],12);
-   solid(X,Z,1.95,2.45);
-   const top=4.22+(i%3)*.44;
-   beam([X,.76,Z],[X,top,Z],.22,0x614637);
-   for(let j=0;j<5;j++){
-    const t=j*2.4+i*.86,n=X+1.16*sin(t),p=Z+1.16*cos(t);
-    beam([X,2.24+j*.31,Z],[n,top+j*.21,p],.108,0x6e5041);
-    panel(n,top+j*.37,p,3.2,3.38,t,white,leaf);
-    panel(n,top+j*.37,p,3.3,3.32,t+H,j%2?0xcddbaf:0xe3e8ce,leaf);
-    panel(X+.42*sin(t),1.09,Z+.7*cos(t),1.49,.88,t,0xb8cf8c,leaf)
-   }
-   panel(X,top+1.54,Z,4.4,3.6,H,white,leaf);panel(X,top+1.54,Z,4.4,3.6,0,white,leaf)
-  }
-  paving(left,north,right,south,.185,0xe7e6df,stoneFloor,half*2,6);
-  for(const s of [-1,1]){
-   const U=laneX+s*half*.63;
-   planter(U,south-3.79,.55);solid(U,south-3.79,1.1,1.1);
-   planter(U,north+3.79,.55);solid(U,north+3.79,1.1,1.1)
-  }
-  for(const s of [-1,1]){
-   const X=laneX+s*half*.63,Z=s>0?south:north;
-   paving(X-half*.27,north+2,X+half*.27,south-2,.202,white,wood,3.4,3.3);
-   box(laneX+s*(half-.52),1.64,Z,.3,2.94,.26,steel);
-   lantern(laneX+s*(half-.52),3.36,Z,.79);
-   const U=laneX+s*(half-1.81);
-   box(U,2.56,Z,2.68,.75,.14,0x284239);
-   for(const k of [-1,1])label(9,U,2.56,Z+k*.09,2.62,.698,k===1?0:PI);
-   for(let j=0;j<7;j++){
-    const z0=d*(j-3)*.129;
-    if((s===1&&j===3)||(s===-1&&j===4))continue;
-    tree(X,z0,j+(s>0?1:0));
-    if((j+(s>0?1:0))%2===1){
-     const u=X+s*.59,v=z0-1.88;
-     lathe(u,v,[[.2,.19],[.42,.19,steel],[.59,.088,steel],[3.16,.059,0x394039],[3.24,.18,gold]],7);
-     lantern(u,3.57,v,.86)
-    }
-    if(j!==6&&d>76)bench(X,z0+d*.06)
    }
   }
  }

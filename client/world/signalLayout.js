@@ -3,8 +3,18 @@
 import {links,onPaving,onRoad,inside,onMedian} from './realLayout.js';
 const {abs,hypot,min,floor,atan2}=Math;
 export function crossableArm(node,dz){
- // Hibiya / Marunouchi 3rd is a T with only a side-street crossing.
- return node.next.length>=3&&!(hypot(node.x+219.2,node.z-239.2)<.5&&abs(dz)>.98)
+ const {x,z,next}=node;
+ if(next.length<3)return false;
+ // Hibiya-dori: an east-side T is a road junction, not necessarily a
+ // pedestrian crossing of the divided avenue. Preserve the spur and any
+ // through junction. Check the median at the T, not 14 m from its centre
+ // where paint is normally placed (that can miss a real median opening).
+ if(abs(dz)>.98&&x> -245&&x< -209&&next.length===3&&
+    next.some(([to])=>to.x>x+5)&&next.filter(([to,len])=>abs(to.z-z)/len>.98).length===2){
+  for(let d=2;d<=11;d+=.25)
+   if(onMedian(x-d,z)&&onMedian(x-d,z-2)&&onMedian(x-d,z+2))return false
+ }
+ return true
 }
 
 export function roadSection({a,b,len}){
@@ -69,7 +79,10 @@ export function crossings(){
    // Both northern Hibiya links start well back from Eitai-dori. Register
    // the two half crossings to a common kerb line near the corner.
    const north=v<-.98&&abs(node.z+408.2)<.4&&abs(node.x+224)<8;
-   const t=north?(-405-node.z)/v:min(14,len*.26);
+   // At Kishimoto the diagonal guidance tiles meet the near end of
+   // 3rd Street, just east of the kerb radius. Keep both landings on paving.
+   const kishimoto=u>.98&&hypot(node.x+219.2,node.z-239.2)<.1;
+   const t=north?(-405-node.z)/v:kishimoto?10.3:min(14,len*.26);
    const x=node.x+u*t,z=node.z+v*t;
    if(list.some(c=>hypot(c.x-x,c.z-z)<11))continue;
    const stripes=[],n=floor((radius-.52)/.88);

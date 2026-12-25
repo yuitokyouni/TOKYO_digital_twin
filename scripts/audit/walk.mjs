@@ -452,12 +452,25 @@ assert(human.z<67&&Math.cos(human.yaw)>.99)
 // at both speeds, then return via the neighbouring shop under the canopy.
 {
  const previous=pace;
- for(const id of ['iiyo','iiyoTower','cadeau','bistroDouble','eirakuKoji','nykRolex','nykRolexDoor','mcNaka','mcNakaDoor','mcPlaque','mc231a','nakaBuilding','maruNaka']){
+ for(const id of ['walkNorth','walkSouth','walkTerrace','nykGap','nykPassage','nykEast','mcMedian','kishimotoNear',
+  'iiyo','iiyoTower','cadeau','bistroDouble','eirakuKoji','nykRolex','nykRolexDoor','mcNaka','mcNakaDoor','mcPlaque','mc231a','nakaBuilding','maruNaka']){
   hash(id);assert(!room&&abs(human.x-views[id].x)<.01&&abs(human.z-views[id].z)<.01,id)
   assert(abs(angleDiff(camYaw,views[id].yaw))<.01,id+' bearing')
  }
  for(const speed of [2.24,5.6]){
   pace=speed;
+  // Walk from 3rd to 2nd through both rows of posts. Turn through
+  // the gap in the terrace railing on the way back.
+  hash('walkNorth');push('W',()=>human.z>=232.5);
+  assert(abs(human.x+157.8)<.08,'WALK north approach')
+  hash('walkSouth');push('W',()=>human.z<=127);at('south',186.06);
+  at('east',-151.43);at('west',-157.7);at('south',232.5);
+  assert(!room&&abs(human.x+157.7)<.06,'Marunaka WALK return')
+  // Go straight between the steel posts and planters, then turn around.
+  hash('nykPassage');push('W',()=>human.x>=-112);
+  assert(!room&&abs(human.z-62.51)<.06,'NYK passage eastbound')
+  camYaw-=PI;push('W',()=>human.x<=-205.25);
+  assert(!room&&abs(human.z-61.51)<.06,'NYK passage return')
   // Enter between the stainless posts, turn after the tables, pass the
   // planted arch on the bank side, and return through the same gap.
   visit({id:'bistroDouble',x:-90,z:-277.1,yaw:PI/2})
