@@ -230,6 +230,10 @@ add('maruNorth','丸ビル 行幸通り側',-49,2.4,PI,.45);
 add('maruSide','丸ビル 丸の内2nd側 館名板',-49,110,0,.45);
 add('maruFacing','丸ビル 東京駅側正面',6,56,-PI/2,.134);
 add('maruRoad','丸ビル 都道402号から',1.22,68.91,248*PI/180-2*PI,5*PI/180);
+add('maruCorner','丸ビル 行幸通りと大名小路の角',14,-8,-2.26,.46);
+add('maruRibs','丸ビル 仲通りから高層部を見上げる',-104,12,2.12,.98);
+add('maruBeams','丸ビル 仲通りのガラスとBEAMS',-98.7,62.65,1.55,.28);
+add('maruSky','丸ビル 東京駅前から全景',60,-24,-2.12,.56);
 add('forestRoad','大手町の森 永代通りから',-100.36,-393.37,45*PI/180,4*PI/180);
 add('stationCloser','東京駅 丸の内駅前広場',74.84,19.75,1.1641,.04);
 add('hibiyaNaka','日比谷ファースト 仲通り側',-108.9,685.47,-1.55,.37);
@@ -339,6 +343,7 @@ export const viewOrder=[
  'smbcEast','smbcNorth','marutera','wadakuraKoji','mizuho','mizuhoSign','ginkoKaikan','ginkoSign','mutb','mutbCafe','mutbCourt',
  'shinFromClub','shinGarage','shinCorner','shinAvenue','skyOverhead','renren','byebye','kitteKabanNear','shinTokyoLobb','shinTokyoPilot','shinTokyoPapas','shinTokyoCafe',
  'yurakuRail','kotsuSquare','tib','yurakuchoEast','kotsuGarage','yurakuchoOverpass','otemonFoot','sankeiNorth','stationCloser','maruFacing','maruRoad','forestRoad',
+ 'maruCorner','maruRibs','maruBeams','maruSky',
  'maruNaka','mcNaka','mcNakaDoor','nykRolex','maruNorth','maruSide','shinEast','shinSouth','urban','tokioWorks',
  'oazo','oazoDoor','oazoGlass','stationNorthDoor','stationM12','stationCentralDoor','shinmaruEast','shinmaruWest','stationDoor','kitteSide','kitteEntry','kitteWatch','viron','pcm','hibiyaMain','hibiyaAcross','hibiyaNorth','hibiyaLobby','jpMorgan',
  'stationEnd','stationTrack','hatobus','tokiaRail','tokia11',

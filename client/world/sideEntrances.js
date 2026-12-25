@@ -1,3 +1,4 @@
+import {avenueGlass} from './maruGlass.js';
 import {leaves} from './museumGarden.js';
 // Public approaches shown on the Marunouchi event plans and Forum plaza plan.
 // Ground openings are fitted to the walkable pavement between the original
@@ -161,6 +162,54 @@ function interiorView(west){
   for(let i=0;i<1300;i++)r(R()*w,180*R()**2,6+13*R(),8,['#1e373031','#62715b21','#c1d1ac21'][i%3]);
  })
 }
+// These display doors are north of the stair canopy. The working entrance
+// to Marucube stays centred on the transverse gallery at local x=0.
+function beamsWindow({box,panel,beam}){
+ const door=-20.7,wall=-16.2;
+ const display=surface('maru-beams',288,160,(g,w,h,r,R)=>{
+  const c=g.createLinearGradient(0,0,0,h);
+  ['#263732','#537770','#627d74','#355655'].forEach((v,i)=>c.addColorStop(i/3,v));
+  r(0,0,w,h,c);
+  for(let i=0;i<6;i++){
+   r(i*48,0,1,h,'#18393892');r(i*48+1,0,1,h,'#c5dcd92b');
+   r(i*48+3,0,8,h,'#9bc7be18')
+  }
+  for(let i=0;i<2350;i++)r(w*R(),h*R(),1.5,1,'#e0ddd80b')
+ });
+ panel(wall,2.16,.036,5.38,3.95,0,white,display);
+ panel(door,1.69,.066,3.56,3.04,0,0x728a89,interiorView(true),.39,.8,0,.029);
+ for(const x of [-22.5,-21.6,door,-19.8,-18.9]){
+  box(x,1.72,.12,.052,3.06,.13,ink);
+  box(x+.02,1.72,.191,.012,3.05,.015,alloy)
+ }
+ for(const k of [-1,1])box(door+k*.1,1.37,.222,.038,1.05,.085,alloy);
+ for(const y of [.24,1.14,1.19,3.18])box(door,y,.159,3.6,y>3?.056:.018,.045,alloy);
+ box(door,3.66,.081,3.6,.87,.093,0x29423f);
+ // Shallow extruded returns make the two lines read at oblique angles.
+ const glyphs={
+  B:[[[0,0],[0,1],[.57,1],[.73,.9],[.73,.64],[.6,.525],[0,.525]],[[.58,.525],[.77,.4],[.77,.12],[.6,0],[0,0]]],
+  E:[[[.72,1],[0,1],[0,0],[.72,0]],[[0,.52],[.6,.52]]],
+  A:[[[0,0],[.39,1],[.79,0]],[[.14,.32],[.65,.32]]],
+  M:[[[0,0],[0,1],[.4,.29],[.8,1],[.8,0]]],
+  S:[[[.72,.88],[.6,1],[.14,1],[0,.88],[0,.69],[.13,.56],[.58,.45],[.72,.32],[.72,.14],[.57,0],[.12,0],[0,.12]]],
+  H:[[[0,0],[0,1]],[[.72,0],[.72,1]],[[0,.49],[.72,.49]]],
+  O:[[[.2,0],[0,.2],[0,.8],[.2,1],[.55,1],[.75,.8],[.75,.2],[.55,0],[.2,0]]],
+  U:[[[0,1],[0,.21],[.19,0],[.55,0],[.74,.21],[.74,1]]]
+ };
+ function row(name,x,y,pitch,w,h,z,t,color){
+  [...name].forEach((letter,j)=>{
+   for(const path of glyphs[letter])for(let i=1;i<path.length;i++){
+    const [a,b]=path[i-1],[c,d]=path[i],dx=(c-a)*w,dy=(d-b)*h;
+    const e=.35*t/Math.hypot(dx,dy);
+    const point=(u,v,k)=>[x+pitch*(j-2)+w*(u-.38)+k*dx,y+h*v+k*dy,z];
+    beam(point(a,b,-e),point(c,d,e),t,color)
+   }
+  })
+ }
+ row('BEAMS',door,3.47,.582,.43,.396,.168,.069,0xeeefec);
+ row('BEAMS',wall,2.48,1.014,.719,1.06,.107,.141,0x462827);
+ row('HOUSE',wall,1.02,1.014,.55,.71,.092,.108,0x462827)
+}
 function lobby(scene,block,west){
  const kit=facadeTools(scene,block,'マルキューブ',west?-89.31:-80,west?80:103.64,west?-H:0);
  const {panel,box,quad,finish,solid}=kit;
@@ -175,7 +224,8 @@ function lobby(scene,block,west){
   box(23.36,5.99,.075,.58,11.72,.39,limestone);
   solid(23.36,.075,.58,.39)
  }
- panel(mid,4.33,.02,length,8.36,0,white,mirrored(false),length/20.34,1);
+ if(west)panel(mid,4.33,.02,length,8.36,0,white,avenueGlass(surface),length/21.6,1,(mid-length/2)/21.6);
+ else panel(mid,4.33,.02,length,8.36,0,white,mirrored(false),length/20.34,1);
  // At the exposed ends, return the reveal into the older masonry facade.
  const end=mid+(west?-1:1)*(length/2-.22);
  box(end,4.37,-.89,.45,8.46,1.81,limestone);
@@ -183,12 +233,23 @@ function lobby(scene,block,west){
  const ay=west?8.91:9.37;
  for(const side of [-1,1]){
   const x=mid+side*(length/2-.24);
-  box(x,6.1,.04,.52,11.9,.52,limestone);
+  const h=west&&side<0?8.28:11.9;
+  box(x,.15+h/2,.04,.52,h,.52,limestone);
   solid(x,-.31,.55,1)
  }
  for(let i=-14;i<=14;i++){
   const x=i*1.8;
   if(x<mid-length/2||x>mid+length/2)continue;
+  if(west){
+   const base=Math.abs(i)<=1||i<=-11?4.19:.19;
+   box(x,(8.31+base)/2,.199,.021,8.31-base,.035,0x293d40);
+   for(const y of [3.88,4.62,5.57,6.47,8.12]){
+    if(y<base)continue;
+    box(x,y,.212,.048,.104,.051,frame);
+    for(const k of [-1,1])box(x+.064*k,y,.21,.08,.034,.048,alloy)
+   }
+   continue
+  }
   if(Math.abs(i)>1)box(x,4.38,.083,.051,8.42,.1,frame);
   else box(x,6.23,.083,.05,4.43,.1,frame);
   for(const y of [2.96,5.59,8.22]){
@@ -206,12 +267,21 @@ function lobby(scene,block,west){
   box(i,ay-.635,span/2-.24,.03,.025,span,0x687478);
   if(i+.71<mid+length/2)box(i+.61,ay-.662,span*.5,.17,.035,.17,0xfffce0)
  }
- box(mid,ay+6.94,.31,length,14.69,.67,0xc1b6aa,masonry(false),5,4);
+ // Stop the opaque upper backing at the atrium jamb. At the shop the
+ // projecting soffit steps back to the tiled podium at world x=-87.816.
+ const backMid=west?11.1:mid,backLength=west?24.3:length;
+ if(west){
+  box(mid,8.58,-1.088,length,.29,1.05,0xc2c6c5);
+  box(mid,8.762,.006,length+.1,.108,3.23,0xbec6c5);
+  box(-.922,15.48,-.83,.23,13.67,1.66,limestone,masonry(false),4,4);
+  box(backMid,22.16,-.817,backLength,.16,1.737,0xa0aab1)
+ }
+ box(backMid,ay+6.94,.31,backLength,14.69,.67,0xe6e6e4,masonry(false),5,4);
  const width=west?22:24.36,center=west?10.3:3.1;
  panel(center,ay+6.34,.696,width,12.98,0,white,mirrored(true),1.3,1);
  for(let j=0;j<17;j++)box(center+(j-8)*width/16,ay+6.39,.757,.127,13,.17,frame);
  for(const y of [ay-.04,ay+6.4,ay+12.84])box(center,y,.73,width,.117,.127,frame);
- for(const y of [ay+.26,ay+13.25])box(mid,y,.69,length,.395,.48,limestone);
+ for(const y of [ay+.26,ay+13.25])box(backMid,y,.69,backLength,.395,.48,limestone);
  // Vestibule glimpsed through separate sets of sliding leaves.
  const hall=interiorView(west);
  panel(0,2.01,.218,5.68,3.68,0,white,hall);
@@ -238,23 +308,8 @@ function lobby(scene,block,west){
    box(a,.17,b,1.118,.016,1.118,0x9fbcc0);
    for(let m=0;m<6;m++)box(a-.46+.185*m,.181,b,.018,.009,1.11,0xc8dad7)
   }
-  // North shop bay has its own glazed double doors and a pale transom.
-  const frost=surface('maru-frost',768,160,(g,w,h,r,R)=>{
-   const c=g.createLinearGradient(0,0,0,h);
-   c.addColorStop(0,'#8baaad');c.addColorStop(.8,'#c2d3cf');c.addColorStop(1,'#afc2c4');
-   r(0,0,w,h,c);
-   for(let j=0;j<102;j++)r(j*7.5,0,1+R()*3,h,j%2?'#294e5514':'#f4ffff21')
-  });
-  panel(-9,5.67,.176,13.72,1.93,0,white,frost);
-  for(let i=-8;i<=-2;i++){
-   box(i*1.8,5.68,.193,.034,1.97,.05,frame);
-   for(const y of [4.82,6.48])box(i*1.8,y,.232,.16,.042,.047,alloy)
-  }
-  box(-8.8,3.98,.19,7,.87,.31,ink);
-  panel(-8.8,3.97,.358,5.11,.82,0,white,label('beams','','BEAMS  HOUSE'));
-  for(let i=0;i<5;i++)box(-8.8+(i-2)*1.34,1.85,.18,.078,3.42,.13,ink);
-  for(const k of [-1,1])box(-8.8+k*.14,1.45,.291,.048,1.21,.134,alloy);
-  for(const h of [1.06,1.12,3.51])box(-8.8,h,.254,5.36,.028,.018,0xbcc9c7);
+  beamsWindow(kit);
+  for(const y of [4.79,6.48])box(mid,y,.12,length,.034,.069,0x849b99);
   // Pair of planters in the strip between the glass return and outer wall.
   for(const b of [1.46,2.29]){
    const a=-4.34;

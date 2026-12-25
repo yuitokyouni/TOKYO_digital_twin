@@ -3,6 +3,7 @@ import {canvasTexture} from '../render/texture.js';
 // Origin is the centre of each lot. Public door faces +Z and sits at z=26.
 import * as T from '../lib/three.js';
 import {shinTower} from './shinTower.js';
+import {maruFacade} from './maruFacade.js';
 import {forum} from './forum.js';
 import {museumGarden} from './museumGarden.js';
 import {frontage} from './frontage.js';
@@ -557,6 +558,10 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
   panel(0,16.21,24.72,1.6,2.11,0,white,museumWindow());
   portal(4.94,stone,0x462e21);
   museumGarden({quad,solid},surface,ground);
+ }else if(kind==='maru'){
+  solid(0,-.56,50.66,50.46);
+  maruFacade({face,pier,quad,panel,box,plaque,surface,lathe,opal});
+  stationEntrance({box,beam,panel,solid,opal});
  }else{
   const stone=kit?0xe9e7dd:shin?0x554e4a:0xc8a586;
   const trim=kit?0xbfc1bc:shin?0x302e29:0x967758;
@@ -566,7 +571,7 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
   // podium. The front piers and physical walls are registered by shinNorth.
   const cut=shin?6:0;
   solid(-cut/2,-.56,50.66-cut,50.46);
-  const merchandising=kind==='maru'?(side,point,k)=>side===0&&abs(point[0])<10?2:(k*3+side)%5:kit?1:shin?2:0;
+  const merchandising=kit?1:shin?2:0;
   // East/west faces are drawn by shinFront; the north face belongs to
   // shinNorth. Preserve the six-unit recess introduced in v28 AND the
   // southern offset of the public east–west passage introduced in v27.
@@ -579,9 +584,8 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
    const centre=n%2?25:n===0?24.25:25.37;
    for(let i=-5;i<=5;i++){
     const u=i*4.48;
-    // The Maru Building has a separate set of ground-level piers on this face.
     const arcade=shin&&(n===1||n===0&&i===5||n===2&&i===-5);
-    if(!arcade&&(n!==0||shin||(abs(i)>0&&kind!=='maru'))){
+    if(!arcade&&(n!==0||shin||abs(i)>0)){
      const X=u*cos(n*H)+(centre-.096)*sin(n*H),Z=(centre-.096)*cos(n*H)-u*sin(n*H);
      if(!shin&&n===0&&abs(i)===1)continue;
      if(shin&&n%2===0&&i===(n===0?-2:2))continue;
@@ -627,12 +631,6 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
      for(let j=-21;j<=21;j++)pier(n,j*1.12,y,centre+.551,.045,.391,.134,trim)
     }
     shinFront(n,centre)
-   }else if(n%2&&kind==='maru'){
-    // Fit a single nameplate between the piers, below the horizontal
-    // stone course. Keep the south-west approach to Marucube clear.
-    const u=n===1?-2.24:2.24;
-    pier(n,u,4.92,centre+.016,3.68,.78,.62,trim);
-    face(n,u,4.92,centre+.344,3.52,.69,white,plaque(kind))
    }else if(n%2){
     pier(n,0,5.43,centre+.12,9.82,1.91,.69,trim);
     face(n,0,5.43,centre+.483,9.45,1.88,white,plaque(kind))
@@ -661,12 +659,11 @@ export function marunouchi(scene,block,kind,x,z,rotation=0,ground=.155){
      slab(q,4.86,24.42,3.83,.31,2.28,.43,trim,plain,5,1);
      box(q,4.69,24.58,3.36,.063,1.67,white,opal)
     }else{
-     if(kind!=="maru"||j>0)box(q,5.49,24.52,4.1,.16,.79,gold)
+     box(q,5.49,24.52,4.1,.16,.79,gold)
     }
    }
   }
-  if(kind==='maru')stationEntrance({box,beam,panel,solid,opal});
-  else if(!shin)portal(5.47,kit?0xb4bab9:gold,trim);
+  if(!shin)portal(5.47,kit?0xb4bab9:gold,trim);
   if(shin)shinTower({box,panel,surface},low);
   else{
    const top=kit?113:114,W=kit?42:39.4,D=kit?36:34,dz=kit?-5.7:-2.8;
