@@ -24,7 +24,6 @@ import {routeViews as parkViews} from './world/brickWay.js';
 import {parkBelt,parkRise,parkLanding,parkPier} from './world/parkCafe.js';
 import {oazoRooms,stackOazo} from './world/oazo.js';
 import {oazoViews} from './world/oazoLayout.js';
-import {railRoom} from './world/railHall.js';
 import {railViews,railName,railFloor} from './sim/rail.js';
 const routeViews={...parkViews,...oazoViews,...railViews};
 import {restoreYasuda,yasudaPosition} from './world/yasudaLink.js';
@@ -47,6 +46,7 @@ import {hibName,flights as hibFlights} from './sim/hibiya.js';
 import {stairsRise,roomStart,roomLimit,crossing,endId,b1Floor,actionAt,transfer,undergroundViews} from './sim/access.js';
 import {saves} from './data/progress.js';
 import {mapPosition,mapped} from './sim/undergroundAtlas.js';
+import * as scenes from './sim/scenes.js';
 import {hasPlan,indoorMap} from './ui/indoorMap.js';
 import {inBrickPlan} from './ui/brickMap.js';
 import {drawMap,pickPoint} from './ui/realnav.js';
@@ -71,7 +71,8 @@ const human={x:0,z:0,yaw:0,v:0,walk:0},actor=human;
 let terraceView=null;
 let mode=2,camYaw=0,camPitch=0,camDist=0,openingTilt=0,easeView=false,inspect=false;
 const chase=walkCamera(),tiltPref='otemachi.look.vertical';
-const levels={brickWay,...oazoRooms,...maruRooms,...keiyoRooms,...tokyoRooms,tokyoSouth:southRoom,southDome:domeRoom,jrSouth:jrSouthRoom,...kitteRooms,...shinmaruRooms,...stationRooms,tokyoOte:railRoom};
+// Scene map and extra B1 links come from the shared registry (client/sim/scenes.js).
+const {levels,b1Links}=scenes;
 let vertical=-1,pace=3.45,wide=1;
 const speeds=[2.24,3.45,5.6];
 const restoreChoice=(id,options,fallback)=>{
@@ -112,9 +113,6 @@ function registeredPose(){
 }
 const nearbyDoor=()=>!room&&allDoors.find(p=>distance(actor,p)<(p.metro?3.65:p.id==='maru'?5.1:p.id==='kitte'?1.75:4.4));
 const outdoorsAt=()=>room?.metro?entrances[endId(actor.z)]:room;
-const b1Links=[...passageLinks,
- {x:0,z:-399.2,yaw:0,width:5.9,to:'tokyoOte',arrive:[-209,-124,0],label:'三田線 大手町駅・東西線方面'},
- {x:222.8,z:-288,yaw:PI/2,width:5.8,to:'tokyoB1',arrive:[-8,-18,PI],label:'東京駅・丸ノ内線へ'}];
 const maruViews={
  maruCube:['丸ビル 1F 吹き抜け',-8.2,-8.45,PI],
  maruBeams:['ビームス ハウスと階段',0,-4.5,1.98],

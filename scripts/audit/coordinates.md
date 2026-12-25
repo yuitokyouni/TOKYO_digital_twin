@@ -1,75 +1,85 @@
 # 座標系の棚卸しと接続誤差の監査（A）
 
-地上・地下・建物内部の座標を PLATEAU の街区グリッド（[survey.js](../../client/sim/survey.js) の14°回転、x東・z南、平面直角座標系IX / EPSG:6677）に統一した状態を点検する。描画・歩行判定・現在地・案内図は同じグリッドを参照する。本監査は読み取り専用で、座標を編集しない。レンダラも起動しない。比較に使う座標はすべてモデル定義（各 scene の `links`、`passageLinks`、`streetLinks`、`metroExits`、`maruFrame`）から取得する。
+地上・地下・建物内部の座標を PLATEAU の街区グリッド（[survey.js](../../client/sim/survey.js) の14°回転、x東・z南、平面直角座標系IX / EPSG:6677）に統一した状態を点検する。描画・歩行判定・現在地・案内図は同じグリッドを参照する。本監査は読み取り専用で、座標を編集しない。レンダラも起動しない。比較座標はすべてモデル定義から取得する。
 
 ```sh
 node scripts/audit/coordinate-inventory.mjs   # 一覧をJSONで出力
-node tests/coordinates.mjs                     # 3種の誤差・接続台帳・分類を検査（npm test に含む）
+node tests/coordinates.mjs                     # 完全性・ID対応・誤差・10m検知を検査（npm test に含む）
 ```
 
-## 接続誤差の測り方（重要な修正）
+## 場面一覧は共通定義から取得（B0）
 
-旧版は到着位置 `arrive` を目的側として使っていた。`arrive` は移動後に内側へ立たせるインセットで、接続判定の中心ではない。本版は [tests/underground.mjs](../../tests/underground.mjs) 52〜75行目と同じく、**逆方向リンクの接続中心**どうしを各自の座標系で写して比較する。例：
+場面の集合は [client/sim/scenes.js](../../client/sim/scenes.js) の `levels`（＝game.js が使う定義）と `b1Links` から列挙する。以前の手書き部分集合でオアゾ全5階・southDome・jrSouth・tokyoOte・stationConcourse が漏れていた問題を解消。現在28場面＋地上グリッドを対象。
 
-- 丸ビルB1 ↔ 東京駅地下中央口（`niju3↔tokyoB1`）= **0 m**
-- 行幸地下通路 ↔ 新丸ビルB1（`niju3↔shinmaruB1`）= **0.00017 m**
-- 新丸ビルB1 ↔ 東京駅地下北側（`shinmaruB1↔stationNorthB1`）= **0.60 m**
+## 接続のペアは距離に依存しない固有IDで対応
 
-接続位置を故意に10 m動かすと該当境界の閉合が約10 m変化し、`tests/coordinates.mjs` が失敗する（検知を回帰で担保）。
+逆方向リンクは「同じ frame ペアで互いの場面を指し、各自の接続中心（`arrive`）が相手の扉に一致する」構造条件で対応付ける。1対1の frame ペアは一意、複数（エスカレーター束）は `arrive` で特定する。座標が大きくずれても対応は保たれ、閉合が増えるだけで未検証へは落ちない。`tests/underground.mjs` 52〜75行と同じ両側接続中心の比較。
 
-## 3種類の誤差を分離する
+10mずらす実験（`tests/coordinates.mjs` で回帰）：
+- 東京駅地下北側 ↔ 大手町連絡通路（stationNorthB1↔tokyoB1）→ 最大シーム **10.0 m** に増加、検知成功。
+- 丸ビルB1 ↔ 東京駅地下中央口（tokyoB1↔maruB1）→ 最大シーム **19.9 m** に増加、検知成功（以前は未検証へ逃げて合格していた）。
 
-混同しない。性質も基準も異なる。
+重複と欠落の修正：
+- 京葉線関係（keiyo:true）とオアゾ（oazo:true）の別名リンクを二重計上しない。
+- オアゾ全5階・southDome・jrSouth・stationConcourse を収録。
+- `tokyoSouth` は brickWay フレームの別名として扱い、重複計上しない。
 
-1. **PLATEAU年度間の位置合わせ誤差（yearRegistrationM）**。2023年度床→2025年度床の剛体位置合わせ残差。八重洲側の共通床縁の最近点距離 p10/p30/p40/p50 = 0.12 / 0.27 / 0.56 / **2.4951 m**。[register_rail](../../scripts/plateau/register_rail.md) の一回限りの計算。同一資料内の再現性で、現地精度ではない。
-2. **現在の模型と原典の誤差（sourceDeviationM）**。実在床のある `tokyoOte` のみ。位置合わせに使わなかった M12 候補と第37版開口の差 = **4.411 m**（独立検証点）。高さは**未検証**（`heightM:null`。相対高と原典高の基準が未照合）。
-3. **模型内部の接続誤差（modelClosureM）**。一つの境界を両側が各自の座標系と逆方向接続中心で登録した距離。最大の場面間シームは `shinmaruB1↔stationNorthB1` の **0.60 m**。丸ビル内部19継ぎ目は [landing-report](landing-report.mjs) が別に厳密評価（境界中心の閉合ほぼ0、到着インセット最大0.11 m）。
-
-## フレーム登録（推定・実測の基準）
-
-独立性や分類は**座標の一致では判定しない**。フレームの evidence（位置付けの根拠）で判定する。
-
-| evidence | 意味 | status | 高さ |
-|---|---|---|---|
-| `plateau-ground` | 地上グリッド（建物輪郭・道路面） | reference | ground-datum |
-| `plateau-floor` | 原典の地下床を抽出し水平合わせ（`tokyoOte`） | review | unverified |
-| `control-fit` | 相似変換＋保留点検査（丸ビル各階） | floor の validation | estimated |
-| `atlas-interp` | 手調整の区分線形（区間長は実測でない） | **estimated** | estimated |
-
-現状20フレーム。実測由来（ground/floor/fit）7、推定（atlas）13。シームの surveyed/estimated/mixed も両側の evidence から決める（片側でも atlas なら estimated、原典床×atlas は mixed）。
-
-## 接続の台帳（全数・監査済み・未検証）
-
-モデル定義から全リンクを列挙し、逆方向で対にする。
+## 接続台帳（全数・監査済み・未検証）
 
 | 区分 | 数 |
 |---|---|
-| 宣言されたリンク総数 | 143 |
-| 物理境界（重複排除後） | 90 |
-| 監査済み | 80 |
-| ├ 場面間シーム | 65 |
-| ├ 地上扉（地上入口と地下扉の距離） | 15 |
+| 宣言リンク総数 | 189 |
+| 物理境界（重複排除後） | 94 |
+| 監査済み | 88 |
+| ├ 場面間シーム | 71 |
+| ├ 地上出口（地上出口と地下扉の距離） | 17 |
 | └ 丸ビル内部（landing-report が担当） | 19 |
-| 未検証 | 10 |
+| 未検証 | 6 |
 
-地上扉と地下扉の距離は全件掲載し、大小で分類しない（最大 `stationNorthB1→stationM9` 66.98 m、最小 `maruB1→maruDown` 0.04 m）。大きい値は地上出口と地下扉の登録差であり、インセットではない。
-
-### 未検証10件（監査対象から漏れていた接続を含む）
+### 未検証6件と理由
 
 | 境界 | 理由 |
 |---|---|
-| tokyoMetro↔tokyoB1（2方向） | ホームが水平投影を持たない場面 |
-| tokyoB1→niju7 / →maruB1 | 逆方向接続中心が未登録（maruB1 側は landing-report） |
-| stationConcourse→jrSouth | 逆方向接続中心が未登録 |
-| stationNorthB1→oazoB1 / →tokyoOte | 逆方向接続中心が未登録 |
-| tokyoSouth→southDome | 逆方向接続中心が未登録 |
+| tokyoMetro↔tokyoB1（2方向×2） | ホームが水平投影を持たない場面 |
+| brickWay→niju3 | 八重洲地下街側の別名境界（相互の逆リンクが別frameペア） |
+| brickWay→forumB1 | 片側のみ（forumB1 からの逆リンク未登録） |
+
+## 位置差・方位差のランキング（上位）
+
+地上出口は `streetReturn()` の復帰インセットを除外し、生の歩道座標と比較。M9・M10・M11 は同じ階段断面で位置と方位を比較する。
+
+| 境界 | 位置差 | 方位差 | 種別 |
+|---|---:|---:|---|
+| stationNorthB1→stationM9 | **66.46 m** | 180° | 地上出口 |
+| stationNorthB1→stationM10 | **42.84 m** | 180° | 地上出口 |
+| stationNorthB1→stationM11 | **13.86 m** | 90° | 地上出口 |
+| southDome→stationDoor（丸の内南口↔JR） | 3.17 m | 90° | 地上出口 |
+| stationNorthB1→stationM8 | 3.09 m | 180° | 地上出口 |
+| brickWay→southDome | 2.65 m | 0° | 場面間 |
+| kitte→kitteEntry | 2.24 m | 180° | 地上出口 |
+| southDome→jrSouth | 1.61 m | 0° | 場面間 |
+| stationNorthB1→stationM12 | 0.90 m | 180° | 地上出口 |
+| shinmaruB1→stationNorthB1 | 0.60 m | 0° | 場面間 |
+| stationNorthB1→tokyoOte（大手町連絡通路） | 0.40 m | 0° | 場面間(原典床) |
+| stationNorthB1↔oazoB1 | 0 m | — | 場面間 |
+
+**M9〜M11 の数十mが最優先**。地下通路を圧縮したため地上出口と地下扉が大きく離れ、地下から地上へ出た瞬間に現在地が飛ぶ。南口の 3.17 m は改札奥行き・階段長を含む可能性があり個別確認要。
+
+## 3種類の誤差を分離
+
+1. **PLATEAU年度間の位置合わせ誤差**（yearRegistrationM）。2023→2025 床の剛体位置合わせ残差。八重洲 p50 = **2.4951 m**。同一資料内の再現性。
+2. **現在の模型と原典の誤差**（sourceDeviationM）。`tokyoOte` のみ。現模型と原典床から再計算する独立検証点は**未実装**（`recomputedM:null`）。高さは**未検証**。
+3. **第37版の比較記録**（legacyV37M）。M12候補と第37版開口の差 **4.411 m**。歴史的記録で、2と混同しない。
+4. **模型内部の接続誤差**（modelClosureM）。最大の場面間シーム **2.65 m**（brickWay↔southDome）。
+
+## フレーム分類（独立性は座標一致で判定しない）
+
+evidence で判定。`control-fit` でも独立検証点が0件なら **unverified**。丸ビル各階は held-out 検査が0件のため現状 unverified。実測由来（surveyed）は地上グリッドと tokyoOte の2件。
 
 ## 推定で補った通路・改札
 
-改札10か所（[gates.json](../../scripts/plateau/gates.json)）はすべて推定。PLATEAU に改札属性はない。`atlas-interp` の通路は区間長が実測でない（README §3 "spans are NOT measured"）。
+改札10か所はすべて推定（PLATEAUに改札属性なし）。`atlas-interp` の通路は区間長が実測でない。
 
-## 次への申し送り
+## B1以降の移行順（再提出）
 
-- 本監査は水平のみ。鉛直の継ぎ目は `tokyoOte` で未検証。基準面を決めるまで誤差予算を設けない。
-- 未検証10件のうち、ホーム（tokyoMetro）以外は逆方向接続中心を宣言すれば監査対象に入る。
-- B の移行計画は [coordinates-migration.md](coordinates-migration.md)。再集計値を反映済み。
+[coordinates-migration.md](coordinates-migration.md) 参照。最優先は **M9〜M11 の地上出口と地下扉の約66m不連続**（現在地が飛ぶ問題に直結）。次に未検証6件の解消、鉛直基準の照合。0.60m級のシームは後回し。

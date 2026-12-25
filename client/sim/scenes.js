@@ -1,0 +1,50 @@
+// Central scene registry (B0). One source of truth for the set of walkable
+// scenes and the extra B1 passage links, shared by the game loop (game.js) and
+// the coordinate audit (scripts/audit/coordinate-inventory.mjs). Extracting it
+// here does not change any coordinate; it only removes the duplicated, partial
+// scene lists that let facilities (oazo, southDome, jrSouth, tokyoOte) and
+// links fall out of the audit.
+import {maruRooms} from '../world/marucube.js';
+import {district as brickWay} from '../world/southDistrict.js';
+import {oazoRooms} from '../world/oazo.js';
+import {railRoom} from '../world/railHall.js';
+import {keiyoRooms} from '../world/keiyo.js';
+import {southRoom} from '../world/southPassage.js';
+import {jrSouthRoom} from '../world/jrSouth.js';
+import {domeRoom} from '../world/southDome.js';
+import {tokyoRooms} from '../world/tokyoMetro.js';
+import {kitteRooms} from '../world/kitteFloors.js';
+import {shinmaruRooms} from '../world/shinmaruRooms.js';
+import {stationRooms} from '../world/stationRooms.js';
+import {passageLinks} from './links.js';
+
+const PI=Math.PI;
+
+// The authoritative scene map. Identical composition to the former game.js
+// `levels` const; game.js now imports this.
+export const levels={
+ brickWay,...oazoRooms,...maruRooms,...keiyoRooms,...tokyoRooms,
+ tokyoSouth:southRoom,southDome:domeRoom,jrSouth:jrSouthRoom,
+ ...kitteRooms,...shinmaruRooms,...stationRooms,tokyoOte:railRoom
+};
+
+// Extra B1 passage links a metro-concourse walker can use (formerly inline in
+// game.js). Kept with the scene registry so the audit sees the same crossings.
+export const b1Links=[...passageLinks,
+ {x:0,z:-399.2,yaw:0,width:5.9,to:'tokyoOte',arrive:[-209,-124,0],label:'三田線 大手町駅・東西線方面'},
+ {x:222.8,z:-288,yaw:PI/2,width:5.8,to:'tokyoB1',arrive:[-8,-18,PI],label:'東京駅・丸ノ内線へ'}];
+
+// Which source module group each scene belongs to. The audit uses this to map a
+// scene's local coordinates with the correct frame, without re-deriving the
+// grouping from scattered imports.
+export const sceneGroups={
+ maru:new Set(Object.keys(maruRooms)),
+ oazo:new Set(Object.keys(oazoRooms)),
+ keiyo:new Set(Object.keys(keiyoRooms)),
+ tokyo:new Set(Object.keys(tokyoRooms)),
+ kitte:new Set(Object.keys(kitteRooms)),
+ shinmaru:new Set(Object.keys(shinmaruRooms)),
+ station:new Set(Object.keys(stationRooms)),
+ south:new Set(['brickWay','tokyoSouth','southDome','jrSouth']),
+ rail:new Set(['tokyoOte'])
+};
