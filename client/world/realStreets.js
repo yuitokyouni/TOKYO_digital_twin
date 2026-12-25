@@ -160,7 +160,10 @@ export function realStreets(scene,kit){
    const length=len-start-finish, n=Math.max(1,Math.round(length/9));
    for(let i=0;i<n;i++){
     const t=start+length*(i+.5)/n;
-    for(const s of radius>=8?[-3.4,0,3.4]:[0]){
+    // Hibiya-dori, facing south from the D3 crossing. Three lanes.
+    // The divided-road centreline by itself bisected the middle lane.
+    const d3=abs(cx+213)<.5&&abs(cz+121.8)<.5;
+    for(const s of d3?[-1.87,1.87]:radius>=8?[-3.4,0,3.4]:[0]){
      const x=a.x+dx*t-dz*s,z=a.z+dz*t+dx*s,width=length/n*(divided?.48:.94);
      if(paintClear(x,z,width/2+.15))stripe(x,z,width,.138,angle,!divided&&radius>=4.5?yellow:white)
     }
@@ -205,6 +208,8 @@ export function realStreets(scene,kit){
      inst(q,cx-v*.163,.026,cz+u*.163,.63,.266,1,0xffffff,a,drain,-H);
      if(len>33&&abs(cx+106)>11)for(let k=8;k<len-4;k+=13){
       const bx=x+u*k-v*1.06,bz=z+v*k+u*1.06;
+      // No blue paint on the stop line or at the D3 stair landing.
+      if(bx< -205&&bx> -208&&abs(bz+169.54)<9)continue;
       if(onRoad(bx,bz)&&paintClear(bx,bz,.78))inst(q,bx,.03,bz,.69,1.19,1,0xffffff,a-H,cycle,-H)
      }
     }
@@ -227,7 +232,8 @@ export function realStreets(scene,kit){
     // the lamps hang from beams and tall planting cannot clear the deck.
     // The north block of Naka-dori has its own kerb, lamps and canopy.
     const shinRow=px> -97.2&&px< -95&&pz> -171&&pz< -70;
-    if(bridge||shinRow||hypot(px+364.22,pz+399.73)<.5||underRail(px,pz,pz>636&&pz<655?8.6:5.2)){
+    const d3Landing=hypot(px+204.84,pz+167.58)<.6;
+    if(bridge||shinRow||d3Landing||hypot(px+364.22,pz+399.73)<.5||underRail(px,pz,pz>636&&pz<655?8.6:5.2)){
      if(k%4!==3){rand();kit.reserveTree(rand()<.53)}
      continue
     }
@@ -254,6 +260,8 @@ export function realStreets(scene,kit){
      // Same curb and spacing; move the crown away from the line of
      // sight from the station-side crossing to the Oazo entrance.
      if(hypot(px-125.04,pz+200.20)<.45){px=129.3;pz=-204.2}
+     // Keep the opposite curb ramp clear as well.
+     if(hypot(px+233.59,pz+168.48)<.55)pz=-162.37;
      const southRow=px< -246&&px> -380&&abs(pz+371.6)<1;
      tree(px,pz,.145,(.81+rand()*.21)*(southRow?1.44+.17*cos(px):1));
      if(rand()<.53){
@@ -265,6 +273,8 @@ export function realStreets(scene,kit){
    }
   }
  }
+ // Short tactile branch across the landing to the D3 crossing.
+ inst(q,-204.5,.157,-169.54,2.45,.307,1,0xffffff,0,tactile,-H);
  // Tie the paving and plant beds to the avenue at the corner of Naka-dori.
  for(const [x,z,a] of [[-112.94,190,-H],[-101.61,167,H],[-113.17,158,-H]]){
   if(onPaving(x,z)&&safe(x,z)){
@@ -311,7 +321,8 @@ export function realStreets(scene,kit){
  });
  box(-80,.061,-412,7.36,.182,.58,0x44423f);
  box(-80,1.01,-412,7.26,1.72,.5,0x525754);sign(-80,1.01,-411.73,6.97,1.61,0,forest);block(-80,-412,7.36,.58);
- way(-136,-18.5,-H,0);way(-241,76,0,1);way(-205,-120,PI,0);way(-119,-408,-H,3);way(-5,72,0,1);
+ // No overhead direction board on the D3 to Wadakura southbound approach.
+ way(-136,-18.5,-H,0);way(-241,76,0,1);way(-119,-408,-H,3);way(-5,72,0,1);
  // Tokyo International Forum plaza. Keep the main axis and crosswalks clear.
  for(const [x,z] of [[107,431],[108,443],[107,455],[106,467],[104,477],[115,431],[116,443],[115,455],[93,501],[88,513],[85,524],[82,535],[76,556],[73,570],[70,582],[66,601],[66,614]]){
   if(!inside(x,z,.4)){tree(x,z,.13,1.19);if(z%2&&!inside(x,z+2.6,.4))bench(x,z+2.6,H)}
@@ -321,13 +332,34 @@ export function realStreets(scene,kit){
  // clear of branches and keep the original seeded positions elsewhere.
  for(const [x,size] of [[-258,1.23],[-270,1.47],[-283,1.29],[-302,1.42],[-314,1.11],[-331,1.46],[-348,1.14],[-367,1.41]])
   tree(x,-366.7,.145,size);
+ // Shorter trees in the planted islands, away from both crossing ramps.
+ // Use the existing summer crowns. Draw this row after the seeded streets.
+ for(const [x,z] of [[-220.4,-136],[-220.5,-124],[-220.5,-112],[-221.4,-100],[-222.05,-88]]){
+  tree(x,z,.145,.91);
+  for(let k=-4;k<=4;k++)bush(x,z+k*1.07,1.01,.49,H,k%2)
+ }
+ for(const [x,z] of [[-204.8,-157.5],[-204.7,-142.6],[-204.68,-126.8],[-204.67,-109.55],[-204.66,-94.5]]){
+  tree(x,z,.145,1.14);
+  for(let k=-3;k<=3;k++)bush(x,z+k*1.05,1.14,.79,H,k%2)
+ }
  // Site poles last, after the furniture and actual tree positions are known.
- for(const {x,z,u,v,radius,ang,ox,oz,tx,tz,width=3.66} of signalSites(zebras,kit.obstacles)){
+ for(const {arm,x,z,u,v,radius,ang,ox,oz,tx,tz,width=3.66} of signalSites(zebras,kit.obstacles)){
    const stop=width/2+1.55;
    stripe(x+u*stop-v*radius*.47,z+v*stop+u*radius*.47,radius*.88,.32,ang);
    pole(ox,oz,6.45,.18,steel);box(ox+v*2.1,6.03,oz-u*2.1,4.38,.125,.15,steel,ang);
    block(ox,oz,.19,.19);
    box(tx,5.86,tz,1.7,.64,.36,0x273841,ang);
+   if(arm==='wadakuraD3'&&v<0){
+    // Two separate light standards and the high lamp seen above the signal.
+    box(ox,8.25,oz,.128,3.62,.128,0x8a9297);
+    box(ox-1.37,9.99,oz,2.89,.103,.108,0x778186);
+    box(ox-2.79,10.04,oz,.79,.16,.51,0x84898d);
+    box(ox-.97,6.14,oz,1.98,.056,.073,0x363c40);
+    box(ox-.97,5.919,oz,1.92,.051,.058,0x363c40);
+    pole(ox+.61,oz-1.51,5.93,.115,0x343b40);
+    box(ox+.61,5.81,oz-1.51,.167,.39,.159,0x3f4344);
+    block(ox+.61,oz-1.51,.126,.126)
+   }
    // A sign carries a second, outward-facing print on its reverse.
    const name=street(x,z);
    if(name){

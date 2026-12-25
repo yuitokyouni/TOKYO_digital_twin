@@ -44,6 +44,7 @@ const footOnly=new Set([
 export function checkRoutes(blocks,{inside,outside,onRoad}){
  const tracks={
   ...bankWalks,
+  wadakuraD3:[[-203.3,-126],[-203.3,-169.54],[-235,-169.54]],
   oteZebra:[[-208.8,-405],[-240.6,-405]],
   oteCenter:[[-240.6,-481],[-240.6,-449.67],[-263.98,-449.67]],
   eitaiSouth:[[-249,-369.15],[-374,-369.82]],

@@ -30,7 +30,12 @@ const stationArms=[
  ['southNorth',6.48,91.6,-.045,-1,11.53,5.8],
  ['southEast',33.7,111.9,1,.023,11.7,5.8],
  ['kitteBus',73.37,91.21,0,-1,8.93,4.96],
- ['kitteGate',105.7,121.9,1,1,12.45,9.5]
+ ['kitteGate',105.7,121.9,1,1,12.45,9.5],
+ // Two openings through the median along the west of the construction
+ // site. One continuous crossing at each opening, with opposing signals.
+ // The first aligns with the north end of PLATEAU 2023 stair 2236391.
+ ['wadakuraD3',-219.21,-169.54,0,-1,13.3,4.12],
+ ['wadakuraBridge',-218.83,-74,0,-1,13.12,4.58]
 ];
 function stationCrossings(){
  return stationArms.map(([arm,x,z,dx,dz,radius,width])=>{
@@ -58,6 +63,9 @@ export function crossings(){
   for(const [node,dir] of [[a,1],[b,-1]]){
    if(!crossableArm(node,dz)||shinBlock&&node.z< -180)continue;
    const u=dir*dx,v=dir*dz;
+   // Do not draw another pair of half-crossings 14 m down the street.
+   if(abs(v)>.98&&abs(node.x+220)<9&&
+      (abs(node.z+169.8)<.4||abs(node.z+74)<.4))continue;
    // Both northern Hibiya links start well back from Eitai-dori. Register
    // the two half crossings to a common kerb line near the corner.
    const north=v<-.98&&abs(node.z+408.2)<.4&&abs(node.x+224)<8;
@@ -94,7 +102,9 @@ function site(c,all,placed,blocks){
  const offsets=c.arm==='kitteGate'?[1.42,2.5]:[-1.42,1.42,-2.5,2.5];
  for(const t of c.width?offsets.map(d=>d+Math.sign(d)*c.width/2):[-3.35,-4.25,-5.15,-6.1,3.65,4.7]){
   const ax=x+t*u,az=z+t*v;
-  let d=0;
+  // For a full-width crossing the pole line starts on the median. Start
+  // each survey in the near carriageway, still stopping at its first curb.
+  let d=c.arm==='wadakuraD3'||c.arm==='wadakuraBridge'?radius*.5:0;
   while(d<radius+2.7&&onRoad(ax-d*v,az+d*u)&&!onMedian(ax-d*v,az+d*u))d+=.18;
   if(abs(d-radius)>2.55||!onPaving(ax-d*v,az+d*u))continue;
   const ox=ax-(d+.79)*v,oz=az+(d+.79)*u,tx=ox+v*4.15,tz=oz-u*4.15;
@@ -112,7 +122,11 @@ export function signalSites(all,blocks=[]){
  const placed=[];
  for(const c of all){
   const s=site(c,all,placed,blocks);
-  if(s)placed.push(s)
+  if(s)placed.push(s);
+  if(c.arm==='wadakuraD3'||c.arm==='wadakuraBridge'){
+   const reverse=site({...c,u:0,v:1,ang:0},all,placed,blocks);
+   if(reverse)placed.push(reverse)
+  }
  }
  return placed
 }

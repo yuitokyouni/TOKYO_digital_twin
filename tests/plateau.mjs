@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import './wadakura.mjs';
 import {buildings as source} from '../client/data/tokyo.js';
 import {formerMarine,marineSite} from '../client/world/realLayout.js';
 import {Scene} from '../client/lib/three.js';

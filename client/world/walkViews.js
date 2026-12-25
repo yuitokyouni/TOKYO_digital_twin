@@ -9,6 +9,8 @@ const add=(id,label,x,z,yaw,elevation=0)=>views[id]={id,label,x,z,yaw,elevation}
 add('club','日本工業倶楽部会館',-29.6,-176.05,.016,.329);
 add('clubdoor','日本工業倶楽部会館 正面玄関',-29.4,-191.9,.035,.184);
 add('tokioWorks','東京海上 新本店工事・仲通り',-100.35,-118.75,-1.433,.30);
+add('wadakuraD3','日比谷通り 大手町駅D3脇の横断歩道',-209.4,-178,2.80,.13);
+add('wadakuraSouth','日比谷通り 和田倉門方面の歩道',-203.75,-133.1,3.185,.115);
 add('tokioTimber','東京海上 仲通り側 足場',-102,-115,-1.31,.69);
 add('tokioWide','東京海上 行幸通り・日比谷通り',-218,-49,.816,.54);
 add('urban','アーバンネット大手町ビル',53.2,-569.04,2.266617,.37);
@@ -332,6 +334,7 @@ add('towerSE','新丸ビル 行幸通りから塔屋へ',41,-30,-0.768,0.716);
 add('towerFar','新丸ビル 駅前広場から',104,-12,-0.95,0.44);
 add('towerCore','新丸ビル 北側の塔屋',6.8,-180.5,-2.25,0.97);
 export const viewOrder=[
+ 'wadakuraD3','wadakuraSouth',
  'shinArcSky','towerSE','shinRoofSeats','shinRoofView','shinArcUnder','towerFar',
  'stationM9','stationM10','stationM8','stationM11','shinCross','kitteCross','maruCross',
  'parkNortheast','parkBrickGarden','maru2SE','maru2Parking','taiseiClock','taiseiSouth','taiseiAtrium','centerAnnex','centerSouth','mutbNE','mutbNorth','gardenTower','gardenLobby',

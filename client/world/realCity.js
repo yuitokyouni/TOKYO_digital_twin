@@ -11,6 +11,7 @@ import {mizuho} from './mizuho.js';
 import {mizuhoCanopies,mizuhoId} from './mizuhoLayout.js';
 import {smbcMain} from './smbcMain.js';
 import {oteC10} from './oteC10.js';
+import {oteD3} from './oteD3.js';
 import {palaceGrove} from './palaceGrove.js';
 import {squareEast,squareWest,squareHall} from './firstSquareLayout.js';
 import {firstSquare} from './firstSquare.js';
@@ -142,6 +143,7 @@ export function* realCitySteps(scene,block,low){
  shinAvenue(scene,block);yield
  wadakuraStreet(scene,block);yield
  oteC10(scene,block);yield
+ oteD3(scene,block);yield
  palaceGrove(scene,block);yield
  eitai(scene,block);yield
  yurakucho(scene,block);yield
