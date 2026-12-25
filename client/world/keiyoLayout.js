@@ -20,9 +20,10 @@ function bank(lower,x,z,dir,belts){
  const bottom=side(x,dir),top=side(x+dx+dir*run,-dir);
  flights.push({lower,upper,z,lanes,left,right,bottom,top})
 }
+// Keep the pair of eastern flights west of the shopfront turn.
 // The uninterrupted middle floor distributes people from either island to
 // both gates. Avoid two overlapping shafts, or a west-end-only interchange.
-for(const [x,dir] of [[-10.8,-1],[33,1],[76,1],[117,1],[146,-1]])bank(3,x,0,dir,[-1,1]);
+for(const [x,dir] of [[-10.8,-1],[33,1],[76,1],[110,-1],[117,1]])bank(3,x,0,dir,[-1,1]);
 for(const z of islands)for(const [x,dir,belt] of [[-78,-1,1],[-47,1,-1],[9,1,1],[50,-1,-1],[92,-1,0]])
  bank(4,x,z,dir,belt?[Math.sign(z)*belt]:[]);
 export const decks={};
@@ -59,12 +60,19 @@ for(const n of [2,3,4]){
  }
  decks[n]={wells,links,incline,free}
 }
-export const eastGate=181,northEnd=62,paidWidth=8,sideWidth=14,passage=11;
+export const northEnd=62,paidWidth=8,sideWidth=14,passage=11;
+// The pharmacy, shutter and ticket recess terminate the paid hall. The
+// gate cuts across its SE corner. u runs along the line, v points outside.
+export const shops={x:168,end:3.25,back:181};
+const half=(paidWidth-shops.end)/2;
+export const yaesu={x:shops.x-half,z:shops.end+half,span:half*Math.SQRT2,pitch:1.39};
+export const gatePoint=(u,v=0)=>[yaesu.x+(v-u)*Math.SQRT1_2,yaesu.z+(v+u)*Math.SQRT1_2];
 // B2 paid transfer to the south passage. The portal is east of the end
 // of the public north aisle. Its position and width are model estimates.
-export const transferDoor={x:160,z:-8,half:2.6};
+export const transferDoor={x:160,z:-8,half:4.8};
 const inTransfer=(x,z)=>abs(x-transferDoor.x)<=transferDoor.half&&z<=transferDoor.z&&z>=transferDoor.z-1;
 export function concourse(x,z){
+ if(x>=shops.x&&x<=shops.back&&z<=shops.end)return false;
  if(x>=-19&&x<=194&&abs(z)<=8)return true;
  if(inTransfer(x,z))return true;
  if(x>=-11.75&&x<=194&&z>=8&&z<=sideWidth)return true;
@@ -72,12 +80,12 @@ export function concourse(x,z){
  return abs(x+14)<2.25&&z> -20.5&&z<14.5
 }
 export function gateZone(x,z){
- if(inTransfer(x,z))return '京葉線　改札内 B2　南通路・在来線のりかえ';
+ if(inTransfer(x,z))return '京葉線　改札内 B2　連絡通路';
  if(x< -11.75&&z< -8)return z<=-14.8?'11　東京ビル方面　B1':'11　東京ビル TOKIA方面';
  if(x< -11.75&&z>=8)return '4　国際フォーラム方面';
  if(z<=-8)return '改札外　丸の内三丁目方面';
- if(z>=8&&x<eastGate)return '改札外　八重洲・国際フォーラム方面';
- if(x>eastGate)return '京葉地下八重洲口　B2';
+ if(z>=paidWidth&&x<yaesu.x)return '改札外　八重洲・国際フォーラム方面';
+ if(x>shops.back||x+z>yaesu.x+yaesu.z)return '京葉地下八重洲口　B2';
  return x>jr.gate?'京葉線　改札内 B2':'京葉地下丸の内口　B2'
 }
 

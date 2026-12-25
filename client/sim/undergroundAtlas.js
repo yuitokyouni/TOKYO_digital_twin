@@ -11,7 +11,7 @@ import {maruLinks,onNaka,onSecond} from './maruLinks.js';
 // See scripts/audit/underground.md for the evidence and the regression checks.
 import {b5,streetLinks,passageLinks} from './links.js';
 import {metroExits} from '../world/nijubashi.js';
-import {stationOffsets,eastGate,northEnd,passage} from '../world/keiyoLayout.js';
+import {stationOffsets,shops,gatePoint,transferDoor,northEnd,passage} from '../world/keiyoLayout.js';
 import {art,jr,toSouth} from '../world/southFrame.js';
 import {yasudaWing,fromYasuda} from '../world/yasudaLink.js';
 import {kitteGrid} from '../world/kitteFloors.js';
@@ -52,7 +52,7 @@ const sx=fit([[b5.building.x,xWest+b5.metro.x],[-157,-191],[-151.5,-178],[-126,-
  [-90,-84],[-56,-48],[-34,-27],[-18,-6],[art.x,0],[jr.west,93],[jr.x+jr.axis,elevenX],[47,123],[63,155],
  // East of the original station diagram, compress the extended platforms
  // and public passages as one unit on the overview.
- [jr.x+eastGate,300],[271,339]]);
+ [jr.x+shops.back,300],[271,339]]);
 const sy=fit([[art.z+.7,stationZ(14.5)],[-109.5,99],[-76.5,160],[-69.9,172],[yasudaWing.z,zWest+c10.z],
  [-39,279],[-32,288],[-28,293],[-20,317],[-14,337],[-7,366],[-3,387],[0,393],[3,399],
  [7,405],[14,416],[b5.building.z,zWest+b5.metro.z],[26,443],[42,478]]);
@@ -145,6 +145,12 @@ export function mapPosition(place,point,yaw){
 // Model centre-lines. Vertices use the SAME room metres as the walker.
 // Retain both sides of a junction, even where two landings are very close.
 const south=(level,...points)=>['brickWay',level,points];
+// Use the centre passage through the diagonal ticket line, not its cabinets.
+const yaesuLane=v=>{
+ const [x,z]=gatePoint(0,v);
+ return [jr.x+x,z]
+};
+const outsideYaesu=yaesuLane(2);
 const west=(level,...points)=>['niju3',level,points];
 // Change the line colour at the same stair height as the floor readout.
 const crossingHeight=f=>f.start+(hibB2-f.y)*(f.step??.32)/((f.rise??.16)*f.s);
@@ -156,9 +162,12 @@ export const paths=[
  south(2,[-30.5,-28],[art.x,-28]),south(2,[art.x,0],[art.x,-73]),
  south(1,[art.x,art.z+kLink.z],[art.x+kLink.x,art.z+kLink.z]),
  south(1,[art.x,-73],[art.x,art.z+.7]),south(1,[art.x,-109.5],[art.x+6.96,-109.5]),
- south(2,[32,0],[47,0]),south(3,[47,0],[51,0],[51,4.2],[jr.x+eastGate-3,4.2],[jr.x+eastGate-3,.63],[jr.x+eastGate,.63]),
+ south(2,[32,0],[47,0]),
+ south(3,[47,0],[jr.x,0],[jr.x,4.2],[jr.x+transferDoor.x,4.2],[jr.x+transferDoor.x,transferDoor.z]),
+ south(3,[jr.x+transferDoor.x,4.2],yaesuLane(-2),yaesuLane(0)),
  south(2,[37,-passage],[jr.x+northEnd-.5,-passage]),
- south(2,[37,passage],[jr.x+189,passage],[jr.x+189,.63],[jr.x+eastGate,.63]),
+ south(2,[37,passage],[jr.x+187,passage],[jr.x+187,0]),
+ south(2,yaesuLane(0),outsideYaesu,[outsideYaesu[0],passage]),
  south(2,[37,13.6],[37,-12]),south(1,[37,-12],[37,-19.6]),
  south(1,[-90,7],[-90,26],[-106.5,26]),south(2,[-106.5,26],[-119.5,26]),
  south(1,[-119.5,26],[-151.5,26],[-151.5,41]),south(1,[-151.5,26],[-151.5,19],[-160.5,19]),

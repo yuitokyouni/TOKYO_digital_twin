@@ -1,7 +1,7 @@
 // Look in from Marunouchi: east along +x is up. This leaves the TOKIA
 // branch on the left and the Forum branch on the right. Only the length
 // of the station is compressed. Use the same projection for the gaze.
-import {transferDoor,decks,eastGate,northEnd,islands,paidWidth,sideWidth,passage} from '../world/keiyoLayout.js';
+import {transferDoor,decks,yaesu,shops,gatePoint,northEnd,islands,paidWidth,sideWidth,passage} from '../world/keiyoLayout.js';
 import {jr} from '../world/southFrame.js';
 export const keiyoLevel={keiyoGate:2,keiyoB3:3,keiyoB4:4};
 const bounds={2:[-19,194,'改札階'],3:[-23,185,'中間階'],4:[-102,102,'ホーム']};
@@ -36,37 +36,52 @@ export function keiyoMap(c,n,x,z,yaw,zoom,{line,text,dot,marker,water,ink,gold,p
   band(-16.25,-11.75,-20.5,14.5,outside);
   band(-11.75,northEnd,-sideWidth,-paidWidth,outside);
   band(-11.75,east,paidWidth,sideWidth,outside);
-  band(jr.gate,eastGate,-paidWidth,paidWidth,paid);
+  band(jr.gate,shops.x,-paidWidth,paidWidth,paid);
+  // The blue shutter, pharmacy and ticket machines close the east end.
+  band(shops.x,shops.back,-paidWidth,shops.end,ink);
+  const gate=(a,b=0)=>{
+   const [x,z]=gatePoint(a,b);return [u(z),v(x)]
+  };
+  const {span,pitch}=yaesu;
+  c.beginPath();c.moveTo(...gate(-span));c.lineTo(...gate(span));
+  c.lineTo(u(paidWidth),v(shops.x));c.closePath();c.fillStyle=outside;c.fill();
+  stroke(jr.gate,shops.x,-paidWidth,ink,5);
+  stroke(jr.gate,gatePoint(span)[0],paidWidth,ink,5);
   for(const s of [-1,1]){
-   stroke(jr.gate,eastGate,paidWidth*s,ink,5);
-   stroke(-10,s<0?northEnd-2:east-5,passage*s,water,4);
+   stroke(-10,s<0?northEnd-2:187,passage*s,water,4);
    across(-10,0,passage*s,water,4)
   }
-  const {x:join,z:lip,half}=transferDoor;
-  band(join-half,join+half,lip-3,lip+1,paid);
-  across(join,lip-3,lip+1,gold,5);
-  label(join,lip-3,'南通路','在来線のりかえ',gold,43);
   across(jr.axis,-19.6,13.6,water,4);
   stroke(west,-10,0,water,4);
-  across(east-5,.63,passage,water,4);
-  stroke(eastGate,east-5,.63,water,4);
-  for(const a of [jr.gate,eastGate]){
-   // The six western machines leave z=0 open. On the Yaesu end
-   // one of the five machines occupies the centre of the ticket line.
-   const westGate=a===jr.gate;
-   const gates=westGate?[-1.5,-.5,.5,1.5,2.5,3.5].map(i=>i*1.41):[-2.52,-1.26,0,1.26,2.52];
-   across(a,-paidWidth,paidWidth,ink,7);across(a,gates[0],gates[gates.length-1],rose,9);
-   for(const z of gates)stroke(a-1,a+1,z,paper,3);
-   label(a,gates[0],westGate?'丸の内口':'八重洲口',westGate?'中央改札':'改札',rose,westGate?-63:17)
-  }
+  across(187,0,passage,water,4);
+  const exit=gate(0,2);
+  line(water,4,gate(0),exit,[u(passage),exit[1]]);
+  // Follow the turn left at the top of the last B3 escalator.
+  const {x:join,z:lip,half}=transferDoor;
+  band(join-half,join+half,lip-3,lip+1,paid);
+  const turn=join+2.46;
+  line(gold,5,[u(0),v(join-5)],[u(0),v(turn-2.06)],[u(-2.06),v(turn)],[u(lip-3),v(turn)]);
+  line(gold,4,[u(lip-2),v(turn)-8],[u(lip-3),v(turn)],[u(lip-2),v(turn)+8]);
+  across(shops.x,-3.68,1.1,'#589af8',7);
+  label(shops.x,-1.3,'Fantasy Shop','薬局・券売機',blue,-43);
+  label(turn,lip-3,'連絡通路','出口・のりかえ',gold,25);
+  label(143.1,-7,'トイレ','WC',paper,45);
+  line(ink,7,gate(-span),gate(span));
+  line(rose,8,gate(-1.5*pitch),gate(1.5*pitch));
+  for(const i of [-1.5,-.5,.5,1.5])line(paper,3,gate(pitch*i,-1),gate(pitch*i,1));
+  label(yaesu.x,yaesu.z,'八重洲口','改札',rose,29);
+  across(jr.gate,-paidWidth,paidWidth,ink,7);
+  across(jr.gate,-1.5*1.41,3.5*1.41,rose,9);
+  for(const i of [-1.5,-.5,.5,1.5,2.5,3.5])stroke(jr.gate-1,jr.gate+1,i*1.41,paper,3);
+  label(jr.gate,-1.5*1.41,'丸の内口','中央改札',rose,-63);
   label(northEnd,-passage,'改札外通路','③ 丸の内三丁目方面',water,-20);
   label(jr.axis,-19.6,'⑪ 東京ビル','TOKIA',water,-4);
   label(jr.axis,13.6,'④ 東京国際','フォーラム B1',water);
   // Keep route names in view while panning through a long stretch.
   const mid=high-(bottom-top)/height/2;
-  label(mid,passage,'改札外通路','八重洲口へ',water);
+  if(Math.abs(v(yaesu.x)+29-v(mid))>86)label(mid,passage,'改札外通路','八重洲口へ',water);
   if(v(northEnd)<top-1)label(mid,-passage,'改札外通路','③ 方面',water);
-  label(east-5,passage,'①・② 方面','八重洲・鍛冶橋',water,18)
+  label(187,passage,'①・② 方面','八重洲・鍛冶橋',water,18)
  }else{
   if(n===3)band(west,east,-16,16,paid);
   if(n===4){

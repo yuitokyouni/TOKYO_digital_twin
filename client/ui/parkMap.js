@@ -6,7 +6,7 @@ import {inBrickPlan,brickMap} from './brickMap.js';
 import {yasudaMap} from './yasudaMap.js';
 import {grid,paths,samples,mapped} from '../sim/undergroundAtlas.js';
 import {buildings,bearing} from '../world/realLayout.js';
-import {eastGate,northEnd,passage,islands} from '../world/keiyoLayout.js';
+import {yaesu,northEnd,passage,islands} from '../world/keiyoLayout.js';
 import {parkSeat,parkRails} from '../world/parkCafe.js';
 import {jr,stores} from '../world/southFrame.js';
 import {district} from '../world/southDistrict.js';
@@ -71,7 +71,7 @@ function floorMask(){
 const B='brickWay',M='niju3',T='tokyoB1',F='forumB1';
 const stops=[
  [B,-67.8,-29.24,'1F 踊り場','n',3],[B,...parkSeat[16],'ベンチ','w',3],
- [B,jr.x+eastGate,.63,'京葉地下八重洲口','e',1],[B,jr.x+northEnd,-passage,'3  丸の内三丁目方面','n',2],
+ [B,jr.x+yaesu.x,yaesu.z,'京葉地下八重洲口','e',1],[B,jr.x+northEnd,-passage,'3  丸の内三丁目方面','n',2],
  [B,47,0,'京葉地下丸の内口','e',1],[B,-13.75,-28,'12  パークビル','e',1],
  [B,-90,0,'馬場先通り','e',1],[B,-125,-43.3,'明治安田生命','n',1],
  [M,0,-52.6,'二重橋前駅  3','n',1],[M,0,100,'B5','w',1],

@@ -6,15 +6,21 @@ export const southEnd={x:137.9822485207101,z:279.12};
 const {x:X,z:end}=southEnd;
 export const descents=[21,254],walkways=[49,112,175];
 export const walkLength=53;
-const length=walkLength,width=4.8;
+const length=walkLength,width=transferDoor.half;
 const banks=[...descents.map(a=>[a,a+run,true]),...walkways.map(a=>[a,a+length,false])];
 const lanes=[{offset:0,speed:1},{offset:-1.84,speed:-1},{offset:1.84,speed:1}];
-const railOffsets=[-2.76,-.92,.92];
-export const connection={x:X,z:end,yaw:PI,width:4.95,to:'keiyoGate',transfer:true,
+// The north bank lines up with the three moving walks. Its west side
+// ends at a tiled wall. Only the east side continues as a fixed stair.
+const firstRails=[-2.76,-.92,.92,2.76],westFace=-2.94;
+// At the final descent the west wall carries the glass. From east
+// to west there are stairs and three belts. Operation is illustrative.
+export const lastRails=[-4.6,-2.76,-.92,.92];
+const lastLanes=[...lanes.slice(0,2),{offset:-3.68,speed:-1}];
+export const connection={x:X,z:end,yaw:PI,width:2*width-.25,to:'keiyoGate',transfer:true,
  arrive:[transferDoor.x,transferDoor.z+.82,PI],label:'京葉線のりば　B2'};
 export function transferContains(x,z){
  return x>=53&&x<150&&z<=-9&&z>=-27||
-  z>=-9&&z<=end+1&&abs(x-X)<=(z<end-6?width:transferDoor.half)
+  z>=-9&&z<=end+1&&abs(x-X)<=width
 }
 export function transferFloor(x,z){
  if(abs(x-X)>width)return 0;
@@ -23,7 +29,7 @@ export function transferFloor(x,z){
 export function transferBelt(x,z){
  const bank=banks.find(([a,b])=>z>=a&&z<b);
  if(!bank)return null;
- const lane=lanes.find(l=>(!bank[2]||l.offset<=0)&&abs(x-X-l.offset)<.84);
+ const lane=(bank[0]===descents[1]?lastLanes:lanes).find(l=>abs(x-X-l.offset)<.84);
  return lane?[0,lane.speed*(bank[2]?.61:.86)]:null
 }
 export function routeName(x,z){
@@ -35,17 +41,60 @@ export function routeName(x,z){
  return i<0?'京葉線連絡通路　B1':'京葉線連絡通路　動く歩道 '+(i+1)+'/3'
 }
 
+// The two faces of the Keiyo Street flight. Positions and lettering from
+// https://1rankup.jp/img/t-ke-s-13.jpg and https://1rankup.jp/img/t-ke-s-14.jpg
+// The split LED board is a static example, not a timetable.
+function shinkansen(ink){
+ return ink(1664,208,(g,r,t)=>{
+  r(0,0,1664,208,'#222626');
+  for(let i=0;i<2;i++){
+   const x=i*832;
+   r(x+4,4,824,200,'#565c60');r(x+8,8,816,50,'#26303c');
+   r(x+25,20,6,26,'#ffda89');
+   t(i?'上越・北陸（長野経由）新幹線':'東北・山形・秋田・北海道新幹線',x+227,33,28,364,'#fff');
+   t(i?'Joetsu / Hokuriku (via Nagano) Shinkansen':'Tohoku / Yamagata / Akita / Hokkaido Shinkansen',x+619,33,18,372,'#fff');
+   for(const [p,s] of [[160,'列車名  Train'],[360,'時刻  Time'],[502,'行先  Destination'],[638,'番線  Track'],[752,'編成  Cars']])
+    t(s,x+p,74,17,116,'#e5dfce');
+   r(x+9,87,814,57,'#111720');r(x+9,147,814,52,'#121624');
+   const values=i?['TOKI','--:--','NIIGATA','–','–']:['やまびこ','--:--','盛岡','–','–'];
+   values.forEach((s,j)=>t(s,x+[160,361,503,638,750][j],116,37,[259,116,147,76,129][j],j===0?(i?'#ffa19d':'#92e5ae'):'#ffefed'));
+   t(i?'行先表示例　　Destinations':'東北・山形・秋田・北海道・上越・北陸新幹線',x+415,173,30,761,'#f0ddf8');
+   for(let y=88;y<198;y+=4)r(x+9,y,814,1,'#0004')
+  }
+ })
+}
+function keiyoStreetBoard(ink){
+ return ink(1664,196,(g,r,t)=>{
+  r(0,0,1664,196,'#fbfaf4');t('↑',68,96,105,109);
+  for(const [x,w,c,n,jp,en] of [
+   [120,150,'#ef7922','1・2','中央線','Chuo Line'],[270,159,'#2899ce','3・6','京浜東北線','Keihin-Tohoku Line'],
+   [429,145,'#82bc37','4・5','山手線','Yamanote Line'],[574,311,'#ed8827','7〜10','東海道線・上野東京ライン','Tokaido / Ueno-Tokyo Line'],
+   [885,224,'#26915d','14〜23','新幹線','Shinkansen']
+  ]){
+   r(x,16,16,164,c);t(n,x+w/2+8,57,62,w-32);
+   t(jp,x+w/2+7,118,31,w-27);t(en,x+w/2+7,159,19,w-30)
+  }
+  r(1114,0,11,196,'#26282b');t('60 m ↑',1227,49,36,172);
+  for(const i of [0,1]){
+   const x=1194+i*67,c=i?'#214592':'#c42543';
+   g.fillStyle=c;g.beginPath();g.arc(x,92,11,0,2*PI);g.fill();
+   r(x-14,106,28,36,c);if(!i)r(x-19,130,38,12,c);
+   for(const s of [-1,1])r(x+s*8-5,142,10,31,c)
+  }
+  r(1320,0,344,196,'#ffd523');t('八重洲南口',1453,71,45,235);
+  t('Yaesu South Exit',1453,128,27,235);t('↑',1613,95,107,98)
+ })
+}
+
 // Reuse the marble, floor, ceiling, paving and signs of the adjoining passage.
 export function transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post,hang,
  horizontal,shell,lamp,tactile,pad,floor,ceiling,greyTile,lit,white,black,steel}){
- const red=0xc92139,way='#cc173b',up=board('在来線のりかえ　南通路','JR Lines   /   South Passage','↑',false,'#288651');
- const onward=board('京葉線　武蔵野線','Keiyō Line   /   Musashino Line','↑',false,way);
+ const red=0xc92139,way='#cc173b',up=board('出口・のりかえ　連絡通路','Passageway to Exit & Transfer','↑',false,'#288651');
+ const onward=board('京葉線（武蔵野線）','Keiyō Line   /   Musashino Line','↑',false,way);
  const mai=board('京葉線　舞浜・蘇我方面','Keiyō Line   for Maihama & Soga','↑',false,way);
  const down=board('京葉線のりば　武蔵野線','Keiyō Line   /   Musashino Line','↘',false,way);
- const right=board('京葉線　1〜4番線','Keiyō Line   Tracks 1–4','→',false,way);
  const turn=board('京葉線　舞浜方面','Keiyō Line   for Maihama','→',false,way);
  const west=board('丸の内南口・中央通路','Marunouchi South / Central Passage','↑',true);
- const T=transferDoor.half;
  shell(87,151,-27,-9);
  wall(87,-27,151,-27);wall(87,-9,X-width,-9);wall(X+width,-9,151,-9);wall(151,-27,151,-9);
  for(let x=84.44;x<150;x+=2.78)for(let z=-11;z> -27;z-=3.35)lamp(x,z);
@@ -74,18 +123,37 @@ export function transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post
   if(n<4)box(150,.6,z+.7,.09,.39,1.1,0x334039)
  }
  // Wide tiled gallery, two down flights, three independent moving walks.
- const y=z=>transferFloor(X,z);
+ const y=z=>transferFloor(X,z),first=descents[0],foot=first+run;
+ const tiles=ink(384,384,(g,r,t,R)=>{
+  r(0,0,384,384,'#908976');
+  for(let i=0;i<24;i++)for(let j=0;j<12;j++){
+   const f=189+Math.floor(R()*12);
+   r(i*16+.6,j*32+.5,15.1,31,'rgb('+f+','+(f-5)+','+(f-20)+')');
+   r(i*16+.6,j*32+.5,1,30,'#fffbdd45')
+  }
+ });
+ const streetFloor=ink(512,512,(g,r,t,R)=>{
+  r(0,0,512,512,'#92795c');
+  for(let j=0;j<16;j++)for(let i=-1;i<8;i++){
+   const n=202+Math.floor(R()*19);
+   r(i*64+(j%2)*32,j*32,63,31,'rgb('+n+','+(n-25)+','+(n-57)+')')
+  }
+ });
  function span(a,b,w){
   const A=y(a),B=y(b),d=b-a;
   function strip(l,r,h,col,mat=lit,u=1,v=1){
    quad([X+l,B+h,b],[X+r,B+h,b],[X+r,A+h,a],[X+l,A+h,a],col,mat,u,v)
   }
-  if(A===B)strip(-w,w,0,white,floor,2*w/5.6,d/5.6);
+  if(A===B){
+   if(b===first)strip(-w,w,0,white,streetFloor,2*w/3.9,d/3.9);
+   else strip(-w,w,0,white,floor,2*w/5.6,d/5.6)
+  }
   strip(-w,w,3.57,white,ceiling,2*w/3.6,d/3.6);
   for(const s of [-1,1]){
-   const u=X+w*s;
-   quad([u,A,a],[u,B,b],[u,B+3.57,b],[u,A+3.57,a],white,greyTile,d/4,1);
-   for(const [h,c,t] of [[.12,black,.21],[2.52,red,.105],[2.4,0xe79434,.041],[3.2,steel,.07]]){
+   const u=X+(a===first&&s<0?westFace:w*s);
+   const skirt=a===first?.14:0;
+   quad([u,A-skirt,a],[u,B-skirt,b],[u,B+3.57,b],[u,A+3.57,a],white,a===first?tiles:greyTile,d/4,1);
+   if(a!==first)for(const [h,c,t] of [[.12,black,.21],[2.52,red,.105],[2.4,0xe79434,.041],[3.2,steel,.07]]){
     const p=u-s*.018;
     quad([p,A+h,a],[p,B+h,b],[p,B+h+t,b],[p,A+h+t,a],c,lit)
    }
@@ -97,24 +165,28 @@ export function transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post
    }
   }
   if(A===B){
-   if(b===end-6){
-    strip(1.84,2.03,.021,red);
-    tactile(X+2.46,a,X+2.46,b-5,.32,A+.012);
-    tactile(X+2.46,b-5,X,b-2,.32,A+.012);
-    tactile(X,b-2,X,b,.32,A+.012)
-   }else if(a===descents[0]+run){
+   if(a===foot){
     const t=(u,v,l,r)=>tactile(X+u,v,X+l,r,.32,A+.012);
-    t(2.46,a,3.44,a+3);t(3.44,a+3,3.44,b-3);t(3.44,b-3,2.46,b)
+    t(3.65,a,3.44,a+3);t(3.44,a+3,3.44,b-3);t(3.44,b-3,2.46,b)
+   }else if(b===first){
+    strip(1.84,2.03,.021,red);tactile(X+2.46,a,X+2.46,b-3);
+    tactile(X+2.46,b-3,X+3.65,b-1.1);tactile(X+3.65,b-1.1,X+3.65,b)
    }else{
-    const u=b===end?0:2.46;
-    if(u)strip(1.84,2.03,.021,red);
-    tactile(X+u,a,X+u,b,.32,A+.012)
+    strip(1.84,2.03,.021,red);
+    tactile(X+2.46,a,X+2.46,b,.32,A+.012)
    }
   }
  }
- const breaks=[-9,...descents.flatMap(a=>[a,a+run]),end-6,end];
- for(let i=1;i<breaks.length;i++)span(breaks[i-1],breaks[i],i===breaks.length-1?T:width);
- for(const s of [-1,1])side(X+s*(T+width)/2,y(end)+1.78,end-6,width-T,3.58,PI,white,greyTile);
+ // Both scenes draw the same lower flight and landing past this cut.
+ const breaks=[-9,descents[0],descents[0]+run,descents[1]];
+ for(let i=1;i<breaks.length;i++)span(breaks[i-1],breaks[i],width);
+ // The west wall closes the former second stair, including both ends.
+ block(X+(westFace-width)/2,(first+foot)/2,width+westFace,run);
+ for(const z of [first,foot]){
+  const x=X+(westFace-width)/2;
+  side(x,y(z)+1.785,z,width+westFace,3.57,z===first?PI:0,white,tiles)
+ }
+ for(const dx of lastRails)block(X+dx,descents[1]+run/2,.15,run+.52);
  const info=(z,sign,back=up,w=4.68)=>{
   const h=y(z)+2.83;
   box(X,h,z,w+.08,.19*w+.06,.12,black);
@@ -123,7 +195,14 @@ export function transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post
    box(X+s*w*.4,h+.45,z,.036,.57,.035,steel)
   }
  };
- for(const z of [-4,16,42,106,169,242,268])info(z,z===-4?mai:z===268?right:z===242?down:onward);
+ for(const z of [-4,106,169,242])info(z,z===-4?mai:z===242?down:onward);
+ for(const [z,w,b,m] of [[foot+4,7.94,1.01,shinkansen(ink)],[first-4.4,6.61,.78,keiyoStreetBoard(ink)]]){
+  const h=y(z)+2.96;
+  box(X,h,z,w+.10,b+.09,.19,black);
+  side(X,h,z+.103,w,b,0,white,m);
+  side(X,h,z-.103,w,b,PI,white,mai);
+  for(const s of [-1,1])box(X+s*w*.406,y(z)+3.43,z,.055,.28,.052,steel)
+ }
  const street=ink(768,144,(g,r,t)=>{
   r(0,0,768,144,'#232d38');t('KEIYO STREET',384,54,66,690,'#f5ebdb');
   t('京 葉 ス ト リ ー ト',384,114,22,460,'#ffc37e')
@@ -136,9 +215,45 @@ export function transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post
    for(let i=0;i<3;i++)r(128,106+j*72+14*i,145-i*26,8,'#787672')
   }
  });
+ const ecute=ink(768,992,(g,r,t,R)=>{
+  r(0,0,768,992,'#c3a27b');
+  for(let i=0;i<1300;i++){
+   const p=R()*1430;
+   g.strokeStyle=i%2?'#694b2421':'#fff3c530';g.lineWidth=R()*4;
+   g.beginPath();g.moveTo(0,p-391);g.lineTo(384,p);g.lineTo(768,p-391);g.stroke()
+  }
+  const shade=g.createLinearGradient(0,0,0,992);
+  shade.addColorStop(0,'#5039209c');shade.addColorStop(.34,'#fffff018');shade.addColorStop(1,'#4734294b');
+  r(0,0,768,992,shade);
+  g.textBaseline='middle';g.textAlign='left';
+  for(const [label,x,sz,limit,style] of [['ecute',24,64,158,'italic bold '],['KeiyoStreet',187,102,552,'bold ']]){
+   g.font=style+sz+'px Georgia,serif';
+   g.fillStyle='#60462c';g.fillText(label,x+5,299,limit);
+   g.fillStyle='#fffdf9';g.fillText(label,x,291,limit)
+  }
+  r(174,418,410,284,'#5b4e42');r(182,426,394,268,'#303837');
+  for(const x of [26,592]){
+   r(x,405,152,362,'#716151');r(x+5,410,142,352,'#efe5cc');
+   t(x===26?'フロアガイド':'ショップ案内',x+76,443,22,132);
+   for(let j=0;j<7;j++){
+    r(x+14,474+39*j,47,30,['#af6154','#8ca384','#ac8549'][j%3]);
+    for(let i=0;i<3;i++)r(x+67,479+39*j+6*i,68-i*7,3,'#796450')
+   }
+  }
+ });
+ // A shallow wood return on the left, with enough room to continue
+ // straight ahead from any of the three belts.
+ const shopWidth=width-2.34,shopX=X-width+shopWidth/2;
+ box(shopX,1.775,13.04,shopWidth,3.55,4.0,0xb09170,lit);
+ block(shopX,13.04,shopWidth,4);
+ side(shopX,1.775,15.052,shopWidth,3.55,0,white,ecute);
+ box(shopX,.04,15.056,shopWidth,.08,.02,steel);
+ side(X-2.329,1.63,13.04,3.83,2.41,H,0x5a4639);
+ for(const z of [12.27,13.82])side(X-2.315,1.63,z,1.17,1.69,H,white,ad);
  for(const s of [-1,1]){
   const a=X+s*(width-.15);
   for(const z of [-4,7,15]){
+   if(z===15&&s<0)continue;
    side(a,1.72,z,7.9,3.44,-H*s,0xae936f);
    for(let j=-12;j<=12;j++)side(a-.018*s,1.63,z+.31*j,.026,3.24,-H*s,0x827258);
    side(a-.03*s,2.83,z,5.5,.73,-H*s,white,street);
@@ -151,12 +266,15 @@ export function transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post
     }
    }
   }
-  for(const z of [.45,10.92,18.85]){
+  for(const z of [.45,10.92]){
+   if(z===10.92&&s<0)continue;
    const x=X+s*3.74;
    post(x,z,.43);
-   if(z===18.85)continue;
-   box(x,1.52,z,1.03,3.04,1.03,black);block(x,z,1.03,1.03);
-   for(const k of [-1,1])side(x,1.41,z+.523*k,.88,1.37,k===1?0:PI,white,ad)
+   box(x,1.78,z,1.14,3.56,1.14,0xa6835d,lit);block(x,z,1.14,1.14);
+   for(const k of [-1,1]){
+    box(x,1.64,z+.58*k,1.16,2.79,.07,black);
+    side(x,1.64,z+.623*k,.89,1.48,k===1?0:PI,white,ad)
+   }
   }
  }
  // Backlit poster cases, pilasters and close-spaced soffit lamps.
@@ -192,34 +310,61 @@ export function transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post
   else t(mark,72,42,71,116,'#d4f343')
  }));
  for(const [a,b,stairs] of banks){
-  for(const off of stairs?railOffsets:[...railOffsets,2.76]){
+  if(a===descents[1])continue;
+  for(const off of firstRails){
    const x=X+off;
-   block(x,(a+b)/2,.15,b-a+.52);
+   block(x,(a+b)/2,stairs?.225:.15,b-a+(stairs?1:.52));
    for(const s of [-1,1]){
     const u=x+s*.07;
     quad([u,y(a)+.08,a],[u,y(b)+.08,b],[u,y(b)+.92,b],[u,y(a)+.92,a],0x515860,lit);
     for(const v of [.24,.78,.91])beam([u,y(a)+v,a],[u,y(b)+v,b],.014,steel)
    }
    for(const [h,size,col] of [[.13,.17,steel],[.928,.154,0xb6c3c5],[1,.11,0x1b3a7e]]){
-    beam([x,y(a)+h,a-.21],[x,y(b)+h,b+.21],size,col)
+    const tip=stairs?0:.21;
+    beam([x,y(a)+h,a-tip],[x,y(b)+h,b+tip],size,col)
    }
    for(const z of [a,b]){
+    if(stairs){
+     // Stainless return ends. A blue handrail curls down to the sill.
+     const s=z===b?1:-1,Y=y(z);
+     box(x,Y+.44,z+.158*s,.221,.85,.38,steel,lit);
+     box(x,Y+.56,z+.355*s,.172,.41,.021,0x525b64,lit);
+     box(x,Y+.71,z+.37*s,.145,.071,.012,0xf1c353,lit);
+     const curve=(dx,i)=>[x+dx,Y+.61+.392*Math.cos(i*PI/11),z+s*(.124+.385*Math.sin(i*PI/11))];
+     for(let j=0;j<11;j++){
+      quad(curve(-.087,j),curve(.087,j),curve(.087,j+1),curve(-.087,j+1),j<8?0x193d87:0x293342,lit);
+      for(const d of [-1,1])quad([x+d*.085,Y+.61,z],curve(d*.085,j),curve(d*.085,j+1),[x+d*.085,Y+.61,z],steel,lit)
+     }
+     beam([x,Y+1,z],[x,Y+1,z+.137*s],.134,0x1b3a7e);
+     continue
+    }
     box(x,y(z)+.47,z,.19,.92,.41,steel);
     box(x,y(z)+.63,z,.205,.23,.413,0x252f33);
     box(x,y(z)+.68,z,.09,.065,.428,0x67e78e)
    }
   }
   if(stairs){
+   const edge=X+2.86,right=X+width;
+   quad([X+westFace,y(b)-.11,b],[edge,y(b)-.11,b],[edge,y(a)-.11,a],[X+westFace,y(a)-.11,a],0x47505c,lit);
    for(let i=0;i<32;i++){
-    const z=a+(i+.5)*run/32,h=y(z);
-    box(X,h-.102,z,width*2,.202,run/32+.003,0xaaa29a);
-    for(const {offset} of lanes.slice(0,2))box(X+offset,h-.081,z,1.78,.172,run/32+.004,0x373d40);
-    horizontal(X-width,X+width,z+.12,z+.15,h+.01,0xe3bd54)
+    const z=a+(i+.5)*run/32,h=y(z),tip=z+run/64;
+    box((edge+right)/2,h-.102,z,right-edge,.204,run/32+.002,0xa09a82,lit);
+    horizontal(edge,right,z-run/64,tip,h+.003,0xe5dbbe);
+    horizontal(edge,right,tip-.066,tip-.01,h+.006,0x625d53);
+    for(const {offset} of lanes){
+     const x=X+offset;
+     box(x,h-.10,z,1.79,.2,run/32+.003,0x222627,lit);
+     horizontal(x-.865,x+.865,z-run/64,tip,h+.006,white,rib[0]);
+     horizontal(x-.856,x+.856,tip-.023,tip,h+.009,0xdec354)
+    }
    }
-   for(const z of [a-.55,b+.55])horizontal(X+1.15,X+4.5,z-.29,z+.29,y(z)+.025,0xedd06a,lit);
-   for(const s of [-1,1]){
-    const x=X+s*4.61;beam([x,y(a)+.92,a],[x,y(b)+.92,b],.08,steel)
+   for(const z of [a,b]){
+    const s=z===a?-1:1,m=z+s*.94;
+    horizontal(X-2.88,X+2.88,z,z+s*.73,y(z)+.018,steel);
+    for(const {offset} of lanes)horizontal(X+offset-.79,X+offset+.79,z,z+s*.72,y(z)+.024,0x85898b);
+    horizontal(X-2.88,right-.10,m-.19,m+.19,y(z)+.028,0xe3b931)
    }
+   beam([right-.12,y(a)+.92,a],[right-.12,y(b)+.92,b],.064,steel)
   }else{
    for(const z of [a-.72,b+.72])horizontal(X-2.85,X+2.85,z-.17,z+.17,y(a)+.018,0xebc541);
    for(let i=0;i<3;i++){
@@ -235,14 +380,4 @@ export function transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post
    }
   }
  }
- // A shallow view across the B2 concourse beyond the collision switch.
- const h=y(end);
- horizontal(X-20,X+20,end,end+16,h,white,floor,8,3);
- horizontal(X-20,X+20,end,end+16,h+3.57,white,ceiling,8,3);
- side(X,h+1.78,end+16,40,3.58,PI,white,greyTile);
- for(const s of [-1,1]){
-  side(X+s*20,h+1.78,end+8,16,3.58,-s*H,white,greyTile);
-  box(X+s*4.6,h+1.77,end+7,.79,3.54,.79,steel)
- }
- info(end+4,right);
 }
