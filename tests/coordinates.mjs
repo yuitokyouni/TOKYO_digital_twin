@@ -36,19 +36,23 @@ assert.equal(c.audited+c.unverified,c.boundaries,'boundaries not fully classifie
 assert.ok(c.total>=185,'connection total too small: '+c.total);
 assert.ok(c.sceneSeams>=60&&c.groundExits>=15&&c.maruJoints===19,JSON.stringify(c));
 
-// 5. The M9/M10/M11 ground discontinuities are the top position-ranked items,
-// with both distance and heading reported at the door.
-const top=c.positionRanking.slice(0,3).map(x=>x.boundary);
-for(const m of ['stationNorthB1→stationM9','stationNorthB1→stationM10','stationNorthB1→stationM11'])
- assert.ok(top.includes(m),m+' not in top-3 position ranking');
-const m9=c.positionRanking.find(x=>x.boundary==='stationNorthB1→stationM9');
-assert.ok(Math.abs(m9.distanceM-66.46)<0.1&&m9.headingDeg!=null,'M9 ranking wrong: '+JSON.stringify(m9));
-
-// Named seams hold their values (compared with the raw sidewalk, no inset).
-const seam=name=>c.records.find(x=>x.boundary===name);
-assert.ok(Math.abs(seam('stationNorthB1→stationM9').offsetM-66.4555)<0.01);
-assert.equal(seam('shinmaruB1→stationNorthB1').closureM,0.6);
-assert.equal(seam('stationNorthB1→tokyoOte').closureM,0.4);
+// 5. Every north B1 port must close on its independently enumerated partner.
+const north=c.records.filter(r=>[r.aScene,r.bScene].includes('stationNorthB1'));
+assert.equal(north.length,9);
+for(const row of north){
+ assert.equal(row.closureM??row.offsetM,0,row.boundary);
+ assert.equal(row.headingDeg,0,row.boundary);
+}
+for(const n of [8,9,10,11,12]){
+ const name='stationNorthB1→stationM'+n;
+ const link=stationRooms.stationNorthB1.links.find(p=>p.to==='stationM'+n);
+ const old=link.z;
+ try{
+  link.z+=10;
+  const ranked=inventory().connections.positionRanking.find(p=>p.boundary===name);
+  assert.equal(ranked?.distanceM,10,name);
+ }finally{link.z=old}
+}
 
 // 6. Three families, separated. The legacy v37 record is apart from a
 // recomputed source deviation (not yet implemented → null). Height unverified.

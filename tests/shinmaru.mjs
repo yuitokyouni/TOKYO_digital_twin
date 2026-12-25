@@ -41,9 +41,21 @@ for(const z of shinEsc.lanes){
  assert(Math.abs(one.floor(down.x,z)-b.floor(...down.arrive.slice(0,2)))<.04);
  assert(Math.abs(b.floor(up.x,z)-one.floor(...up.arrive.slice(0,2)))<.04);
  walkBoth(b,[shinEsc.mid-.05,z],[-35.7,z],[-40,z]);
- walkBoth(b,[-35.7,z],[-38,z],[-38,-97],[-29,-97],[-20.8,-97],[-20.8,-88],[-23,-88],[7.5,-88]);
+ walkBoth(b,[-35.7,z],[-38,z],[-38,-97],[-29,-97],[-20.8,-97],[-20.8,-88],[-23,-88],[-10.7,-88]);
  walkBoth(b,[-23,-88],[-23,-1]);
 }
+const east=b.links.find(g=>g.to==='stationNorthB1');
+assert.deepEqual([east.x,east.z,east.yaw,east.width],[-10.05,-88,H,4]);
+assert.deepEqual(east.arrive,[-9.4,-88,H]);
+for(const offset of [-1.95,0,1.95]){
+ const z=east.z+offset;
+ walkBoth(b,[-10.7,z],[east.x+.11,z]);
+ const before={x:east.x-.06,z},after={x:east.x+.06,z};
+ assert.equal(nearbyLink(b.links,before,after),east);
+ assert(!nearbyLink(b.links,after,before));
+}
+assert(!b.contains(east.x,east.z+2,r)&&!b.contains(east.x,east.z-2,r),'door jamb clearance');
+assert(!b.contains(7.5,-88,0),'the preview belongs to stationNorthB1');
 walkBoth(b,[-76,-93.3],[-38,-93.3]);
 walkBoth(b,[-73.5,-93.3],[-73.5,-160]);
 assert(!one.contains(-30,-92.1,r),'centre rail not walkable');

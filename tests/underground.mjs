@@ -67,7 +67,7 @@ assert(at(F,link(F,K))[1]>gateZ&&at(K,link(K,'tokia7'))[1]<gateZ);
 for(const [a,x,z,b,u,v,tol] of [
  ['kitteB1',4.3,11.6,'tokyoSouth',9.6,42,.001],
  ['shinmaruB1',-23,.543,M,176.66,-294.4,.001],
- ['shinmaruB1',9.7,-88,'stationNorthB1',10.3,-88,.7],
+ ['shinmaruB1',-10.05,-88,'stationNorthB1',-10.05,-88,.001],
  ['stationNorthB1',39.2,-10.1,T,7,-25.4,.001],
  ['stationNorth',9.22,0,'stationConcourse',148.3,-116.88,.001],
  ['stationCentral',9.4,0,'stationConcourse',148.3,-36.26,.001],

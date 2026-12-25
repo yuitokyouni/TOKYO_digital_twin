@@ -13,7 +13,7 @@ export const streetLinks=[
  {x:-10,z:-102.1176,yaw:-H,width:6.5,to:'shinmaru',arrive:[-12.5,-102.1176,-H],key:'shinmaruEast',label:'新丸ビル 東口 1Fへ'},
  {x:-86,z:-102.1176,yaw:H,width:6.5,to:'shinmaru',arrive:[-83.2,-102.1176,H],key:'shinmaruWest',label:'新丸ビル 西口 1Fへ'},
  {x:123.38,z:-116.88,yaw:H,width:2.56,to:'stationNorth',arrive:[-9,0,H],key:'stationNorthDoor',label:'東京駅 丸の内北口へ'},
- {x:105.2,z:-143,yaw:-H,width:2.6,to:'stationNorthB1',arrive:[103,-143,-H],inset:.55,exitYaw:H,key:'stationM12',label:'東京駅 M12 地下通路へ'},
+ {x:105.2,z:-143,yaw:-H,width:2.6,to:'stationNorthB1',arrive:[103,-143,-H],inset:.55,key:'stationM12',label:'東京駅 M12 地下通路へ'},
  {x:128.25,z:-36.26,yaw:H,width:3.3,to:'stationCentral',arrive:[-8,0,H],key:'stationCentralDoor',label:'東京駅 丸の内中央口へ'},
  {x:122.05,z:98.88,yaw:H,width:2.56,to:'southDome',key:'stationDoor',label:'東京駅 丸の内南口へ'},
  {x:103,z:359.6,yaw:0,width:3.5,to:'keiyoGate',arrive:[-14,-18,PI],key:'tokia7',label:'京葉線 地下連絡通路へ'},

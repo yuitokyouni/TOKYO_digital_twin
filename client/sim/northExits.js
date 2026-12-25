@@ -1,25 +1,28 @@
-// M8–M11. A single local coordinate runs from the lip on the street to
-// the underground landing. The B1 hall is compressed in the game.
-// https://www.tokyometro.jp/station/toppdf/tokyo.pdf#page=3
-// https://www.ekimeguri.com/lines/jr-e/sobu/2.html
+// Plaza lips stay fixed. Each lower threshold is calculated once along the
+// street flight and used by the street, B1, collision and the indoor plan.
+// Numbering / branch evidence and limitations: scripts/audit/north-network.md
 const rise=3.8;
-function well(n,x,z,axis,sign,width,length,top,bx,bz,label){
+function well(n,x,z,axis,sign,width,length,top,label){
  const key='stationM'+n,yaw=axis==='x'?sign*Math.PI/2:sign===1?Math.PI:0;
  const foot=length-1.52,run=(foot-.61-1.04)/2;
  const flights=[.61,foot-run].map((a,j)=>({a,b:a+run,start:j*rise/2}));
  const at=d=>axis==='x'?[x+sign*d,z]:[x,z+sign*d];
- const [tx,tz]=at(length-.49);
- const half=width/2;
- const street={x:tx,z:tz,yaw,width:width-.29,to:'stationNorthB1',arrive:[bx,bz+1.17,Math.PI],inset:.57,key,label:'M'+n+'　東京駅 地下北通路へ'};
- const hall={x:bx,z:bz,yaw:0,width:width-.18,to:key,label:'M'+n+'　'+label+'へ'};
- return {n,x,z,axis,sign,width,length,top,key,yaw,flights,at,foot,street,hall,label,
-  recess:[bx-half,bx+half,bz-2.65,bz+1.11]}
+ const seam=length-.49;
+ const [tx,tz]=at(seam);
+ const street={x:tx,z:tz,yaw,width:width-.7,to:'stationNorthB1',arrive:[...at(seam+.6),yaw],inset:.57,key,label:'M'+n+'　東京駅 地下北通路へ'};
+ const hall={x:tx,z:tz,yaw:yaw===Math.PI?0:yaw+Math.PI,width:street.width,to:key,label:'M'+n+'　'+label+'へ'};
+ const span=(a,b,half=width/2)=>{
+  const [u,v]=at(a),[s,t]=at(b);
+  return axis==='x'?[Math.min(u,s),Math.max(u,s),z-half,z+half]:
+    [x-half,x+half,Math.min(v,t),Math.max(v,t)]
+ };
+ return {n,x,z,axis,sign,width,length,top,key,yaw,flights,at,foot,seam,span,street,hall,label}
 }
 export const northExits=[
- well(8,29.4,-139.8,'z',1,3.45,9.75,.005,29.4,-127.45,'丸の内駅前広場'),
- well(9,-6.53,-163.5,'z',1,3.28,9.93,.005,19.7,-93,'新丸ビル前'),
- well(10,24.45,-191.8,'z',1,3.56,9.34,.152,38.4,-142.45,'丸の内オアゾ前'),
- well(11,55.6,-144,'x',-1,3.5,11.46,.005,58.4,-142.45,'丸の内北口広場')
+ well(8,29.4,-139.8,'z',1,3.45,9.75,.005,'北口バスのりば'),
+ well(9,-6.53,-163.5,'z',1,3.28,9.93,.005,'新丸ビル前'),
+ well(10,24.45,-191.8,'z',1,3.56,9.34,.152,'丸の内オアゾ前'),
+ well(11,55.6,-144,'x',-1,3.5,11.46,.005,'北口バスのりば')
 ];
 export function exitHeight(w,d){
  for(const {a,b,start} of w.flights){

@@ -17,7 +17,7 @@ const entry=streetLinks.find(p=>p.key==='stationM12');
 const exit=stationRooms.stationNorthB1.links.find(p=>p.to==='stationM12');
 const back=streetReturn('stationM12');
 assert.equal(entry.yaw,-H);assert.equal(exit.yaw,H);
-assert.equal(back.yaw,H);assert(!blocked(back.x,back.z));assert(entry.x<106.05);
+assert.equal(back.yaw,-H);assert(!blocked(back.x,back.z));assert(entry.x<106.05);
 close(m12StreetY(entry.x,entry.z),-.0-3.795);
 close(m12StreetY(116.3,-143),.005);
 close(m12StreetY(110.9,-143),-1.895);

@@ -27,7 +27,7 @@ globalThis.history={replaceState(o,t,url){globalThis.location=url}};
 
 // Evaluated in game.js scope below. Only the renderer, moving traffic and
 // unrelated village door are stubbed. The indoor meshes build their own blocks.
-function probe(exit,blocks){
+function prepareGame(blocks){
  scene=new T.Scene();camera=new T.PerspectiveCamera(57,1,.11,660);
  sun=new T.DirectionalLight(0xfff1d4,2.1);
  streets={update(){}};
@@ -37,6 +37,8 @@ function probe(exit,blocks){
  villageDoor={blocked(){return false},update(){}};
  if(blocks)for(const b of blocks)obstacles.push(b); // already half-extents
 
+}
+function probe(exit,obstacleCount){
  const well=northExits.find(w=>w.key===exit);
  const link=well?.street||streetLinks.find(s=>s.key===exit);
  const lip=well||m12Cut;
@@ -130,30 +132,39 @@ function probe(exit,blocks){
    finish={extraFrames:frames,end:sample()};
   }
  }
- const report={exit,hz,paceMps:pace,nominalStepM:pace/hz,obstacleCount:blocks?.length??null,
+ const report={exit,hz,paceMps:pace,nominalStepM:pace/hz,obstacleCount,
   lip:{x:lip.x,z:lip.z},heightVerified:false,
   note:'W only. Angles in radians except *Deg. y and maxHeightStepM use scene-local origins. Cross-scene heights are unverified.',
   descend,ascend,topReached,finish};
  if(!ascend)report.ascendUnavailable=setup.reached?'missing reverse link':'B1 not reached';
- console.log(JSON.stringify(report,null,2));
- globalThis.__continuity=report;
+ return report;
 }
 
-const [exit='stationM9',path]=process.argv.slice(2);
-if(!/^stationM(8|9|10|11|12)$/.test(exit))throw Error('Expected stationM8 through stationM12');
-const blocks=path?JSON.parse(readFileSync(path,'utf8')):null;
-if(path&&(!Array.isArray(blocks)||!blocks.length||blocks.some(b=>![b.x,b.z,b.w,b.d].every(Number.isFinite))))
- throw Error('Expected an array of {x,z,w,d} street blocks');
-let app=readFileSync('client/game.js','utf8').split('\ninit().catch')[0]
- .replaceAll("from './","from '"+pathToFileURL(cwd+'/client/')+'');
-app=app.replace('disposeHall(scene);','disposeHall(scene);globalThis.gc?.();');
-app+="\nimport {m12Cut} from '"+pathToFileURL(cwd+'/client/world/stationM12.js')+"';\n";
-app+='export default '+probe.toString();
-try{
- const game=await import('data:text/javascript;base64,'+Buffer.from(app).toString('base64'));
- game.default(exit,blocks);
+// Each audit runs in the same game.js scope as the browser, with one isolated
+// game instance per invocation. External paths and arguments stay outside the
+// generated module. Only the local probe and scene setup are evaluated in it.
+let run=0;
+export async function runProbe(test,path,...args){
+ const blocks=path?JSON.parse(readFileSync(path,'utf8')):null;
+ if(path&&(!Array.isArray(blocks)||!blocks.length||blocks.some(b=>![b.x,b.z,b.w,b.d].every(Number.isFinite))))
+  throw Error('Expected an array of {x,z,w,d} street blocks');
+ let app=readFileSync('client/game.js','utf8').split('\ninit().catch')[0]
+  .replaceAll("from './","from '"+pathToFileURL(cwd+'/client/')+'');
+ app=app.replace('disposeHall(scene);','disposeHall(scene);globalThis.gc?.();');
+ app+="\nimport {m12Cut} from '"+pathToFileURL(cwd+'/client/world/stationM12.js')+"';\n";
+ app+='export '+prepareGame.toString()+'\nexport default '+test.toString();
+ try{
+  const game=await import('data:text/javascript;base64,'+Buffer.from(app).toString('base64')+'#'+(++run));
+  game.prepareGame(blocks);
+  return game.default(...args,blocks?.length??null);
+ }catch(e){
+  e.stack=String(e.stack).replace(/data:text\/javascript;base64,[\w+/=]+/g,'game.js');
+  throw e;
+ }
 }
-catch(e){
- console.error(String(e.stack).replace(/data:text\/javascript;base64,[\w+/=]+/g,'game.js'));
- process.exitCode=1;
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+ const [exit='stationM9',path]=process.argv.slice(2);
+ if(!/^stationM(8|9|10|11|12)$/.test(exit))throw Error('Expected stationM8 through stationM12');
+ globalThis.__continuity=await runProbe(probe,path,exit);
+ console.log(JSON.stringify(globalThis.__continuity,null,2));
 }

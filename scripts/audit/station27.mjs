@@ -1,3 +1,4 @@
+import {northPaths} from '../../client/sim/northPlan.js';
 // Dedicated station room assertions and fixed camera screenshots.
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -20,7 +21,12 @@ const poses={
  stationNorth:[['gate',0,0,H],['dome',0,0,H,1.16],['gallery',0,0,0],['exit',0,0,-H]],
  stationCentral:[['entry',-7,0,H],['gate',3,0,H],['return',3,0,-H]],
  stationConcourse:[['north',151,-116.88,H],['northwest',172,-116.88,-H],['turn',158,-111,PI],['central',151,-36.26,H],['south',149.5,57,PI]],
- stationNorthB1:[['shinmaru',13,-88,H],['junction',39.2,-88,0],['m12Turn',39.2,-138.4,H],['m12Bottom',103.5,-143,H],['m12Up',111,-143,H,.13],['m12Down',115.3,-143,-H,-.2],['central',39.2,-20,PI]],
+ stationNorthB1:[['shinmaru',-1,-88,-H],['junction',7.6,-95,PI],['m12Turn',90,-138.2,H],
+ ['m12Bottom',101,-143,H],['central',39.2,-16,PI],['spine',7.6,-28,PI],['west',-2.1,-102,0],
+ ['m8',29.4,-124,0],['m9',-6.53,-149,0],['m10',24.45,-177.2,0],['m11',41.74,-144,H,.12],
+ ['m11corner',41.74,-148.3,PI],['m11Down',44.4,-144,-H],['m10Down',24.45,-182,PI],
+ ['m9Down',-6.53,-153.8,PI],['gallery',53,-168,H],['toMaru',7.6,-150,PI],['westGate',7.6,-155,0],
+ ['m8Down',29.4,-130,PI],['m12Down',104.93,-143,-H],['oazo',100.5,-139,0]],
  tokyoB1:[['north',7,-21,0]],
  jrSouth:[['north',5.5,-34,0]]
 };
@@ -47,8 +53,7 @@ function walk(id,pts){
 walk('stationNorth',[[-9,0],[0,0],[8.6,0]]);
 walk('stationCentral',[[-8,0],[8.8,0]]);
 walk('stationConcourse',[[151,-116.88],[158,-116.88],[158,-36.26],[150.5,-36.26],[158,-36.26],[158,51.5],[149.5,51.5],[149.5,59.9]]);
-walk('stationNorthB1',[[12.5,-88],[39.2,-88],[39.2,-138.4],[101,-138.4],[101,-143],[115.8,-143]]);
-walk('stationNorthB1',[[39.2,-13],[39.2,-88]]);
+for(const pts of northPaths)walk('stationNorthB1',pts);
 walk('tokyoB1',[[7,-23],[7,-25.29]]);
 walk('jrSouth',[[5.5,-36],[5.5,-38.4]]);
 for(const [id,room] of Object.entries(stationRooms))for(const link of room.links){
