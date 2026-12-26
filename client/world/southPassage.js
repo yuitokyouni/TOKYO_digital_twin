@@ -140,8 +140,9 @@ function build(scene,block){
  const wheel=material(768,768,(g,r)=>{
   const circle=(x,y,R,col)=>{g.beginPath();g.arc(x,y,R,0,PI*2);g.fillStyle=col;g.fill()};
   const metal=g.createLinearGradient(102,15,690,765);
-  ['#abaeaa','#454442','#d3d4d1','#4d4e4e','#928d81'].forEach((v,i)=>metal.addColorStop(i/4,v));
-  circle(384,384,383,metal);circle(384,384,354,'#141515');circle(384,384,344,'#302f2c');
+  ['#c9cccb','#6a6c6b','#e0e1df','#777979','#b3b0a9'].forEach((v,i)=>metal.addColorStop(i/4,v));
+  // Bright machined rim, dark cast-iron web and spokes.
+  circle(384,384,383,metal);circle(384,384,350,'#111212');circle(384,384,340,'#232322');
   for(let i=0;i<8;i++){
    let a=i*PI/4,x=384+238*cos(a),y=384+238*sin(a),k=i%2?81:28;
    circle(x,y,k+14,'#1a1917');circle(x,y,k+7,metal);circle(x,y-3,k,'#101012')
@@ -149,11 +150,17 @@ function build(scene,block){
   circle(384,384,109,metal);circle(384,384,99,'#736f69');circle(384,384,22,'#4b4943');
   for(let i=0;i<6900;i++)r((i*171.4)%768,(i*237.6)%768,2,3,'#ffeed922')
  });wheel.alphaTest=.6;
- box(3.85,top+1.48,15,.47,2.91,8.65,0x202627);
- for(const s of [-1,1])box(3.49,top+1.51,15+s*3.77,1.32,3.02,1.04,0xa69982);
- box(3.36,top+.22,15,1.9,.44,8.58,0xc6bfae);
- box(3.48,top+2.79,15,1.37,.38,8.63,0xaeaaa1);
- box(3.49,top+.61,15,.91,.43,6.64,0xe2ded3);
+ box(3.85,top+1.48,15,.47,2.91,8.65,0x2a211c);
+ for(const s of [-1,1])box(3.49,top+1.51,15+s*3.77,1.32,3.02,1.04,0xb5915f);
+ // Black plaque on the marble flank nearest the stairs.
+ panel(2.82,top+1.95,11.23,.74,.5,-H,0x1b1b19,lit);
+ box(3.36,top+.22,15,1.9,.44,8.58,0x8a8b86);
+ box(3.48,top+2.79,15,1.37,.38,8.63,0x2a211c);
+ box(3.49,top+.61,15,.91,.43,6.64,0xc9cac4);
+ const plate=material(512,120,(g,r,t)=>{r(0,0,512,120,'#1b1b19');t('C 62 15',256,62,84,470,'#e9e2c8')});
+ panel(3.6,top+2.97,15,1.1,.26,-H,white,plate);
+ box(3.58,top+3.1,15,.3,.08,8.4,0x2a2a28);
+ for(let i=-3;i<=3;i++)box(3.5,top+3.02,15+i*1.3,.1,.1,.1,0xfff5d0,lit);
  solid(3.28,15,2.02,8.62);
  for(let i=-1;i<=1;i++){
   const z=15+i*2.06;
