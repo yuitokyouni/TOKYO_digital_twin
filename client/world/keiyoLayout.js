@@ -5,27 +5,34 @@
 // individual belts within a bank are estimates for this walkthrough.
 import {jr} from './southFrame.js';
 const {abs,PI}=Math;
+// Section of the station (mirai-report.com, 東京駅 概説・その2, from the
+// construction record): the gate concourse, a machine-room level, the paid
+// concourse and the platforms. The flights from the gate level cross the
+// machine-room level, so they rise two storeys; every flight slopes the same
+// way, the low end towards the Imperial Palace (west, -x). JR's floor names
+// (B2 gates, B3 concourse, B4 platforms) are kept for the signs and links.
 export const islands=[-9.6,9.6],run=9.6,depth=4.8,shift=28.4,platformOrigin=89.6;
 export const stationOffsets={
- brickWay:[0,0],keiyoB3:[jr.x+shift,-depth],keiyoB4:[jr.x+shift+platformOrigin,-2*depth]
+ brickWay:[0,0],keiyoB3:[jr.x+shift,-2*depth],keiyoB4:[jr.x+shift+platformOrigin,-3*depth]
 };
 export const flights=[];
 function bank(lower,x,z,dir,belts){
  const upper=lower===4?3:2,dx=lower===4?platformOrigin:shift;
+ const rise=lower===4?depth:2*depth,length=lower===4?run:2*run;
  const lanes=[{center:z,width:2.36,belt:0}];
  for(const side of belts)lanes.push({center:z+side*1.98,width:1.6,belt:lower===4?1:side*dir});
  const edges=lanes.flatMap(l=>[l.center-l.width/2,l.center+l.width/2]);
  const left=Math.min(...edges),right=Math.max(...edges);
- const side=(start,sign)=>({start,sign,mid:start+sign*run/2,end:start+sign*run});
- const bottom=side(x,dir),top=side(x+dx+dir*run,-dir);
- flights.push({lower,upper,z,lanes,left,right,bottom,top})
+ const side=(start,sign)=>({start,sign,mid:start+sign*length/2,end:start+sign*length});
+ const bottom=side(x,dir),top=side(x+dx+dir*length,-dir);
+ flights.push({lower,upper,z,lanes,left,right,bottom,top,rise,run:length})
 }
-// Keep the pair of eastern flights west of the shopfront turn.
-// The uninterrupted middle floor distributes people from either island to
-// both gates. Avoid two overlapping shafts, or a west-end-only interchange.
-for(const [x,dir] of [[-10.8,-1],[33,1],[76,1],[110,-1],[117,1]])bank(3,x,0,dir,[-1,1]);
-for(const z of islands)for(const [x,dir,belt] of [[-78,-1,1],[-47,1,-1],[9,1,1],[50,-1,-1],[92,-1,0]])
- bank(4,x,z,dir,belt?[Math.sign(z)*belt]:[]);
+// Four two-storey banks between the paid B2 hall and B3, 40 m apart, all
+// descending westward. Positions along the hall are estimates from the section.
+for(const x of [-16,24,64,104])bank(3,x,0,1,[-1,1]);
+// Five single-storey banks per island, also descending westward.
+for(const z of islands)for(const [x,belt] of [[-80,1],[-40,-1],[0,1],[40,-1],[80,0]])
+ bank(4,x,z,1,belt?[Math.sign(z)*belt]:[]);
 export const decks={};
 for(const n of [2,3,4]){
  const wells=flights.filter(b=>n===b.lower||n===b.upper).map(b=>{
@@ -44,7 +51,7 @@ for(const n of [2,3,4]){
  function incline(x,z){
   for(const w of wells){
    const t=(x-w.start)*w.sign;
-   if(z>w.left&&z<w.right&&t>=0&&t<=run)return (w.up?1:-1)*t*depth/run
+   if(z>w.left&&z<w.right&&t>=0&&t<=w.run)return (w.up?1:-1)*t*w.rise/w.run
   }
   return 0
  }
@@ -53,8 +60,8 @@ for(const n of [2,3,4]){
  function free(x,z){
   for(const w of wells){
    const t=(x-w.start)*w.sign;
-   if(t<-.87||t>run+.14||z<w.left-.11||z>w.right+.11)continue;
-   if(t>run/2+.54||!w.lanes.some(l=>abs(z-l.center)<l.width/2-.16))return false
+   if(t<-.87||t>w.run+.14||z<w.left-.11||z>w.right+.11)continue;
+   if(t>w.run/2+.54||!w.lanes.some(l=>abs(z-l.center)<l.width/2-.16))return false
   }
   return true
  }
@@ -112,7 +119,7 @@ export function beltAt(id,x,z){
  if(n===2)x-=jr.x;
  for(const w of decks[n].wells){
   const t=(x-w.start)*w.sign;
-  if(t<-.54||t>run/2+.4)continue;
+  if(t<-.54||t>w.run/2+.4)continue;
   for(const l of w.lanes){
    if(l.belt&&abs(z-l.center)<l.width/2-.15)return w.bottom.sign*l.belt*beltSpeed
   }

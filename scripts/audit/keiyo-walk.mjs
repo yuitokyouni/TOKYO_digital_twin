@@ -84,11 +84,13 @@ function keiyoWalk(assert){
   go(b2,southward,0);
   if(!results.length)checkOpening();
   assert.match(locationName(),/改札内.*B2/);
-  go(b3,west,114.36);
+  // Down the last two-storey flight the walker lands at the west end of
+  // the B3 hall's fourth well, then takes the platform stair just west of it.
+  go(b3,west,101.6);
   go(b3,side>0?southward:north,side*9.6);
-  go(b4,east,54);
+  go(b4,west,-10);
   assert.ok(locationName().includes(tracks+'番線 B4'),name+' wrong platform');
-  go(b3,west,114.36);
+  go(b3,east,101.6);
   go(b3,side>0?north:southward,0);
   go(b2,east,door.x+lane);
   go(south,north,-15.2);

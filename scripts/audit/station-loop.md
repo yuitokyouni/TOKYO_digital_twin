@@ -59,8 +59,8 @@ node --expose-gc scripts/audit/station-views.mjs "$work"
 | --- | --- | --- | --- |
 | 南口ドーム 1F | domeHall、domeToB1 | 構内図、[鹿島の駅舎記録](https://www.kajima.co.jp/tech/tokyo_station/album/dome.html)、利用者提供のストック写真と地下入口の写真（非収録） | review。柱・緑の鉄骨・壁色・地下入口の屋根と案内を修正。柱の寸法と入口の距離は推定のまま |
 | B1 地下通路（動輪の広場・大名小路） | plazaDown、passageSouth、artJunction | PLATEAU 2025 B1 通路 25 室、構内図、利用者提供の投稿写真（非収録） | review。動輪の展示を修正。通路の柱・壁・床は写真の位置が特定できず未修正 |
-| 京葉地下丸の内口 B2 | gateFront、gateInside | 構内図、PLATEAU 2023 | 改札と階段の配置は照合済み。仕上げは推定 |
-| 中間階 B3 | mezzanine、toTracks34 | 構内図 | 階段群の配置のみ。仕上げは推定 |
+| 京葉地下丸の内口 B2 | gateFront、gateInside | 構内図、PLATEAU 2023、断面図 | 改札の配置は照合済み。B3 への斜路を断面図どおり2層分・西下りに改訂。仕上げは推定 |
+| 中間階 B3 | mezzanine、toTracks34 | 構内図、断面図 | 斜路を断面図どおりに改訂（全て西下り）。仕上げは推定 |
 | ホーム B4 | platformWest、platformEast | 構内図、[乗換写真](https://1rankup.jp/tokyoeki/keiyo-line.html)を位置の参考 | 島式 2 本の配置のみ。ホームドア・柱・天井は推定 |
 
 写真が届いた場面から順に、状態の欄を更新する。

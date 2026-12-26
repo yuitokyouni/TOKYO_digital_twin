@@ -32,7 +32,7 @@ import {railViews,railName} from './sim/rail.js';
 const routeViews={...parkViews,...oazoViews,...railViews};
 import {restoreYasuda,yasudaPosition} from './world/yasudaLink.js';
 import {maruViews,oazoLabels,passageLabels,oteLabels} from './ui/menuEntries.js';
-import {gridPath,sceneRoute,approach,beyond,nearestOnPath} from './sim/route.js';
+import {gridPath,sceneRoute,approach,beyond,nearestOnPath,clear} from './sim/route.js';
 import {makeRibbon,disposeRibbon} from './world/ribbon.js';
 import {keiyoRooms} from './world/keiyo.js';
 import {southRoom} from './world/southPassage.js';
@@ -834,13 +834,24 @@ function autopilotStep(dt){
  const leg=guide?.leg;
  if(!guide?.auto||!leg||leg.lost||leg.points.length<2||mode!==2)return false;
  // Pure pursuit: aim at the point 2.2 m further along the line, so turns
- // begin before the corner and the walker never stops to pivot.
+ // begin before the corner and the walker never stops to pivot. The aim
+ // point must be in clear sight, or a corner cut would wedge the walker
+ // against a rail; otherwise fall back to the line itself.
  const near=nearestOnPath(leg.points,human),pts=leg.points;
- let ahead=2.2,i=near.index,x=near.x,z=near.z;
- while(i<pts.length-1){
-  const d=hypot(pts[i+1].x-x,pts[i+1].z-z);
-  if(d>=ahead){x+=(pts[i+1].x-x)*ahead/d;z+=(pts[i+1].z-z)*ahead/d;ahead=0;break}
-  ahead-=d;x=pts[i+1].x;z=pts[i+1].z;i++
+ // No aim point in sight (a doorway, a corner): follow the line's next
+ // vertex, which the planner already checked.
+ // No aim point in sight (a doorway, a lane divider): rejoin the line
+ // itself half a metre ahead, which the planner already checked.
+ let x=near.x,z=near.z;
+ for(const ahead of [2.2,1.4,.8,.5]){
+  let left=ahead,i=near.index,u=near.x,v=near.z;
+  while(i<pts.length-1){
+   const d=hypot(pts[i+1].x-u,pts[i+1].z-v);
+   if(d>=left){u+=(pts[i+1].x-u)*left/d;v+=(pts[i+1].z-v)*left/d;break}
+   left-=d;u=pts[i+1].x;v=pts[i+1].z;i++
+  }
+  x=u;z=v;
+  if(i>=pts.length-1||ahead===.5||clear(isBlocked,human,{x:u,z:v},.278))break
  }
  const want=atan2(x-human.x,-(z-human.z));
  // Turn like a person: at most 2.4 rad/s, easing in near the heading.
@@ -875,7 +886,11 @@ function legOracle(from,to,margin){
  if(!room)return streetBlocked;
  const blocks=roomBlocks.filter(b=>b.x+b.w>=x0&&b.x-b.w<=x1&&b.z+b.d>=z0&&b.z-b.d<=z1);
  const level=room.level,metro=room.metro,platform=room.platform;
- return (x,z,r)=>(level?!level.contains(x,z,r):roomLimit(metro,x,z,r,platform))||hitsBlock(blocks,x,z,r)
+ const at=(x,z,r)=>(level?!level.contains(x,z,r):roomLimit(metro,x,z,r,platform))||hitsBlock(blocks,x,z,r);
+ // Footprints sample a few points, so a wider radius can step over a thin
+ // rail that stops the walker: a planning point must also be free for the
+ // walker's own radius.
+ return (x,z,r)=>at(x,z,r)||(r!==.278&&at(x,z,.278))
 }
 function planLeg(){
  if(!guide||streetLoading)return;
@@ -1332,7 +1347,7 @@ function updateCamera(dt,snap=false){
  if(mode===2&&room&&stationLayer){
   const x=actor.x-(room.id==='brickWay'?jr.x:0);
   const w=decks[room.id==='brickWay'?2:room.id==='keiyoB3'?3:4].wells.find(w=>
-   actor.z>=w.left&&actor.z<=w.right&&(x-w.start)*w.sign> -3&&(x-w.start)*w.sign<run);
+   actor.z>=w.left&&actor.z<=w.right&&(x-w.start)*w.sign> -3&&(x-w.start)*w.sign<w.run);
   if(w){
    nearStairs=true;
    const descent=sn*w.sign*(w.up?-1:1);

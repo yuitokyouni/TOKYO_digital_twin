@@ -1,6 +1,6 @@
 // The holes in the slabs, the stairs, the guard rails, the collision volumes
 // and the transitions are all derived from the same two endpoints.
-import {decks,depth,run,beltSpeed} from './keiyoLayout.js';
+import {decks,depth,beltSpeed} from './keiyoLayout.js';
 const {abs,PI,min,max}=Math;
 const directions=[-1,1],steel=0xb4b7b4,black=0x202b34;
 
@@ -15,7 +15,7 @@ export function deckSlab(k,level,from,to,left,right,y,ceiling,mat,color=0xffffff
   };
   let cursor=from;
   for(const w of holes.filter(w=>w.left<b&&w.right>a).sort((l,r)=>l.mid-r.mid)){
-   fill(cursor,min(w.mid-run/2,to));cursor=max(cursor,w.mid+run/2)
+   fill(cursor,min(w.mid-w.run/2,to));cursor=max(cursor,w.mid+w.run/2)
   }
   fill(cursor,to)
  }
@@ -35,9 +35,9 @@ export function flightsAt(k,level,h,way,from=-Infinity){
    const y=level===2?1.6:0;
    // Guard the three closed edges, leaving the approach entirely open.
    for(const x of [left,right]){
-    litBox(x,y+.142,-w.mid,.124,.284,run,0x797a72);
-    for(let j=0;j<=8;j++)litBox(x,y+.651,z-dir*j*run/8,.072,.89,.072,steel);
-    for(const a of [.51,.81,1.09])litBox(x,y+a,-w.mid,.075,.071,run,0x868d93)
+    litBox(x,y+.142,-w.mid,.124,.284,w.run,0x797a72);
+    for(let j=0;j<=8;j++)litBox(x,y+.651,z-dir*j*w.run/8,.072,.89,.072,steel);
+    for(const a of [.51,.81,1.09])litBox(x,y+a,-w.mid,.075,.071,w.run,0x868d93)
    }
    for(let j=0;j<=8;j++)litBox(left+j*width/8,y+.572,-w.end,.068,1.14,.085,steel);
    for(const a of [.18,.48,.78,1.09])litBox(mid,y+a,-w.end,width,.072,.09,0x71797a);
@@ -53,24 +53,25 @@ export function flightsAt(k,level,h,way,from=-Infinity){
   tactile(mid,0,z+dir*1.56,width,.6);
   // Close the underside and the two sides of the well. The head is open
   // to the actual hall above, including its signs and other flights.
-  litBox(mid,depth/2,-w.end,width,depth,.12,0xb6b6ad);
+  litBox(mid,w.rise/2,-w.end,width,w.rise,.12,0xb6b6ad);
   for(const x of [left,right]){
-   litBox(x,depth/2-.058,-w.mid,.085,depth-.116,run,0xa6a696);
+   litBox(x,w.rise/2-.058,-w.mid,.085,w.rise-.116,w.run,0xa6a696);
    litBox(x,h*.5,z,.164,h,.16,steel)
   }
-  movingLanes(k,w.lanes,z,dir)
+  movingLanes(k,w.lanes,z,dir,w.rise,w.run)
  }
 }
-export function movingLanes(k,lanes,z,dir){
+export function movingLanes(k,lanes,z,dir,rise=depth,run=9.6){
  const {litBox,quad,unlit,beam}=k,face=dir>0?0:PI;
- const at=(x,t,v)=>[x,t*depth/run+v,z-dir*t];
+ const at=(x,t,v)=>[x,t*rise/run+v,z-dir*t];
   for(const l of lanes){
-   const x=l.center,a=l.width/2-.08,e=!!l.belt,n=e?24:30,d=run/n,b=depth/n;
+   // Step count follows the rise, so the treads keep their height.
+   const x=l.center,a=l.width/2-.08,e=!!l.belt,n=Math.round((e?24:30)*rise/depth),d=run/n,b=rise/n;
    // Vertical riser, tread, and a contrasting nosing. All are actual surfaces.
    // Keep the moving tread meshes separate from the fixed skirts. One
    // extra step emerges from under the bottom comb during each cycle.
    const step=e?unlit.clone():unlit;
-   if(e)step.userData.belt={z,dir,travel:l.belt,pitch:d};
+   if(e)step.userData.belt={z,dir,travel:l.belt,pitch:d,rise,run};
    for(let j=e?-1:0;j<n;j++){
     const Y=(j+1)*b,Z=z-dir*(j+.5)*d;
     k.panel(x,Y-b/2,Z+dir*d/2,2*a,b,face,e?0x35393d:0x887f75,step);
@@ -93,7 +94,7 @@ export function movingLanes(k,lanes,z,dir){
     beam(at(u,0,.28),at(u,run,.28),.061,0x454e56);
     for(const end of [0,1]){
      const v=end?1:-1,t=end*run;
-     const pos=(d,y)=>[u,depth*end+y,z-dir*(t+d*v)];
+     const pos=(d,y)=>[u,rise*end+y,z-dir*(t+d*v)];
      beam(pos(0,1.01),pos(.57,1.01),e?.103:.068,post);
      if(!e){beam(pos(.57,1.01),pos(.57,.02),.053,steel);continue}
      litBox(...pos(.28,.49),.152,.98,.57,0x9ca3a3);
@@ -111,8 +112,8 @@ export function movingLanes(k,lanes,z,dir){
    }
    if(e)for(const end of [0,1]){
     const z1=z-dir*(end?run+.54:-.54);
-    k.slab(x,depth*end+.013,z1,2*a,1.08,unlit,1,1,0x878e90);
-    for(let j=-6;j<=6;j++)k.slab(x+j*a/7,depth*end+.018,z1,.012,1.08,unlit,1,1,0x565b60)
+    k.slab(x,rise*end+.013,z1,2*a,1.08,unlit,1,1,0x878e90);
+    for(let j=-6;j<=6;j++)k.slab(x+j*a/7,rise*end+.018,z1,.012,1.08,unlit,1,1,0x565b60)
    }
   }
 }
@@ -128,12 +129,12 @@ export function escalators(root){
   lanes.push({...belt,attr,base:attr.array.slice()})
  });
  function update(t){
-  for(const {z,dir,travel,pitch,attr,base} of lanes){
+  for(const {z,dir,travel,pitch,rise,run,attr,base} of lanes){
    const cycle=travel*beltSpeed*t/pitch;
    const shift=(cycle-Math.floor(cycle))*pitch,vertices=attr.array;
    for(let j=0;j<base.length;j+=3){
     const u=(z-base[j+2])*dir+shift;
-    vertices[j+1]=min(depth+.007,max(0,base[j+1]+shift*depth/run));
+    vertices[j+1]=min(rise+.007,max(0,base[j+1]+shift*rise/run));
     vertices[j+2]=z-dir*min(run,max(0,u))
    }
    attr.needsUpdate=true

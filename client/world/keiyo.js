@@ -49,7 +49,7 @@ export const keiyoRooms={
    ...decks[2].links]
  },
  keiyoB3:{
-  label:'京葉線　中間階 B3',start:[-8.6,0,H],build:landing,
+  label:'京葉線　中間階 B3',start:[5.5,0,H],build:landing,
   contains:footprint((x,z)=>x>=-23&&x<=185&&abs(z)<=16&&decks[3].free(x,z)),
   floor:decks[3].incline,links:decks[3].links
  },
@@ -819,16 +819,16 @@ export function yaesuPreview(scene){
  k.panel(0,F+h/2,-194,16,h,0,snow,k.wall,4);
  k.slab(11,F+h,-178,6,32,k.roof,1,6,snow,true);
  k.panel(14,F+h/2,-178,32,h,-H,snow,k.wall,8);
- flightsAt(k,2,h,way,145);
+ flightsAt(k,2,h,way,130);
  // The full station gets its visible treads from the level below. In the
  // preview build only this one flight, without loading either platform.
  const w=decks[2].wells.at(-1);
- const shaft=new T.Group();shaft.position.y=F-depth;group.add(shaft);
+ const shaft=new T.Group();shaft.position.y=F-w.rise;group.add(shaft);
  const flight=kit(shaft,()=>{},'京葉線　階段');
- movingLanes(flight,w.lanes,-w.end,-w.sign);
- for(const e of [w.left,w.right])flight.litBox(e,depth/2,-w.mid,.08,depth,w.start-w.end,0xa0998d);
+ movingLanes(flight,w.lanes,-w.end,-w.sign,w.rise,w.run);
+ for(const e of [w.left,w.right])flight.litBox(e,w.rise/2,-w.mid,.08,w.rise,w.start-w.end,0xa0998d);
  flight.slab(0,0,-w.mid,w.right-w.left,10,flight.paving);
- flight.litBox(0,depth/2,-w.start,w.right-w.left,depth,.12,0xa0998d);
+ flight.litBox(0,w.rise/2,-w.start,w.right-w.left,w.rise,.12,0xa0998d);
  flight.finish();
  keiyoRestroom(k,texture,F,h);
  yaesuCorner(group,k,texture,F,h,way,true,destinationBoard(),clock());
@@ -1128,9 +1128,10 @@ function landing(scene,block){
    sign(s*5.32,2.9,-v,3.24,transfer,out,0,.7)
   }
  }
- // Transverse yellow strip leads to both islands. The centreline ends at
- // each stair mouth instead of crossing the void.
- for(const x of [-4,22,66,94,132,166]){
+ // Transverse yellow strip leads to both islands, placed in the gaps
+ // between the two-storey wells and the platform wells. The centreline ends
+ // at each stair mouth instead of crossing the void.
+ for(const x of [-20,21.6,61.6,101.6,141.6,182]){
   tactile(0,0,-x,10.72,.32,false);
   for(const s of sides)tactile(s*5.36,0,-x,.64,.64);
   litBox(0,2.986,-x,6.74,1.024,.213,coal);
@@ -1327,20 +1328,22 @@ function platforms(scene,block){
     sign(x,2.56,z+4.22,3.14,beyond,stairs,0,.516)
    }
   }
-  // Equipment room, contrasting posters and vending machines near the origin.
-  litBox(x,h*.5,0,5.64,h,6.51,0xbbb1a8);
-  solid(x,0,5.64,6.51);
+  // Equipment room, contrasting posters and vending machines, in the gap
+  // between the first two stairs east of the origin.
+  const room=-25;
+  litBox(x,h*.5,room,5.64,h,6.51,0xbbb1a8);
+  solid(x,room,5.64,6.51);
   for(const s of sides){
-   panel(x,h*.5,s*3.263,5.64,h,s<0?PI:0,0xfff0dc,wall,1.61);
-   panel(x+2.828*s,h*.5,0,6.49,h,s*H,0xf7e1d0,wall,1.8);
+   panel(x,h*.5,room+s*3.263,5.64,h,s<0?PI:0,0xfff0dc,wall,1.61);
+   panel(x+2.828*s,h*.5,room,6.49,h,s*H,0xf7e1d0,wall,1.8);
    const x1=x-1.53*s;
-   litBox(x1,1,s*3.648,1.15,2,.79,0x8a9294);
-   panel(x1,1,s*4.057,1.125,1.983,s<0?PI:0,snow,drinks);
-   solid(x1,s*3.648,1.15,.79);
-   shadow(x1,.001,s*4,2.7,2.02);
-   litBox(x+1.54*s,1.086,s*3.294,1.12,2.18,.061,alum);
-   panel(x+1.54*s,1.511,s*3.327,.73,.38,s<0?PI:0,snow,guide);
-   panel(x,1.68,s*3.288,1.389,.59,s<0?PI:0,snow,guide)
+   litBox(x1,1,room+s*3.648,1.15,2,.79,0x8a9294);
+   panel(x1,1,room+s*4.057,1.125,1.983,s<0?PI:0,snow,drinks);
+   solid(x1,room+s*3.648,1.15,.79);
+   shadow(x1,.001,room+s*4,2.7,2.02);
+   litBox(x+1.54*s,1.086,room+s*3.294,1.12,2.18,.061,alum);
+   panel(x+1.54*s,1.511,room+s*3.327,.73,.38,s<0?PI:0,snow,guide);
+   panel(x,1.68,room+s*3.288,1.389,.59,s<0?PI:0,snow,guide)
   }
   slab(x,.023,6.59,.92,.92,marker);
  }
