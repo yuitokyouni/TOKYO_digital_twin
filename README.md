@@ -68,7 +68,7 @@ npm run validate
 python3 -m http.server 4173 --bind 127.0.0.1 --directory dist-vercel
 ```
 
-`npm test` は地図・経路・人物・歩行カメラ・保存APIを検査します。`npm run dev` は Worker を使う開発用サーバーです。Vercel 版の保存と再開は上の静的サーバーで確認します。外観の比較と修正の手順は [scripts/audit](scripts/audit/README.md)、地下の曲がり角と階移動の照合は [地下動線の手順書](scripts/audit/underground.md)、地理データの加工と出典は [scripts/plateau](scripts/plateau/README.md) を参照。
+`npm test` は地図・経路・人物・歩行カメラ・保存APIを検査します。`npm run dev` は Worker を使う開発用サーバーです。Vercel 版の保存と再開は上の静的サーバーで確認します。外観の比較と修正の手順は [scripts/audit](scripts/audit/README.md)、駅構内を現地写真と同一視点で比較する手順は [駅構内のループ](scripts/audit/station-loop.md)、地下の曲がり角と階移動の照合は [地下動線の手順書](scripts/audit/underground.md)、地理データの加工と出典は [scripts/plateau](scripts/plateau/README.md) を参照。
 
 | 場所 | 担当 |
 | --- | --- |

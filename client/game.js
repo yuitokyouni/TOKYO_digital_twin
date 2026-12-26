@@ -228,7 +228,11 @@ function followLink(link,walking=false){
  if(target&&((room?.id==='southDome'&&to==='jrSouth')||(room?.id==='jrSouth'&&to==='southDome'))){
   target.z=1.26*Math.max(-2,Math.min(2,Math.round(actor.z/1.26)))
  }
+ // Walking through keeps the heading relative to the doorway: enter()
+ // would otherwise snap body and camera to the link's arrival yaw.
+ const drift=angleDiff(link.yaw,camYaw);
  enter(entrances[next],target);
+ if(walking){camYaw=human.yaw+drift;human.yaw=camYaw}
  if(stair){
   camPitch=walking?look:0;openingTilt=walking?opening:0;
   stairTilt=walking?tilt:.48;autoStairs=walking?auto:true;easeView=true
@@ -829,13 +833,21 @@ async function guideFromQuery(){
 function autopilotStep(dt){
  const leg=guide?.leg;
  if(!guide?.auto||!leg||leg.lost||leg.points.length<2||mode!==2)return false;
- const near=nearestOnPath(leg.points,human);
- let k=near.index+1;
- while(k<leg.points.length-1&&hypot(leg.points[k].x-human.x,leg.points[k].z-human.z)<.7)k++;
- const t=leg.points[k],want=atan2(t.x-human.x,-(t.z-human.z));
- camYaw=dampA(camYaw,want,7,dt);
+ // Pure pursuit: aim at the point 2.2 m further along the line, so turns
+ // begin before the corner and the walker never stops to pivot.
+ const near=nearestOnPath(leg.points,human),pts=leg.points;
+ let ahead=2.2,i=near.index,x=near.x,z=near.z;
+ while(i<pts.length-1){
+  const d=hypot(pts[i+1].x-x,pts[i+1].z-z);
+  if(d>=ahead){x+=(pts[i+1].x-x)*ahead/d;z+=(pts[i+1].z-z)*ahead/d;ahead=0;break}
+  ahead-=d;x=pts[i+1].x;z=pts[i+1].z;i++
+ }
+ const want=atan2(x-human.x,-(z-human.z));
+ // Turn like a person: at most 2.4 rad/s, easing in near the heading.
+ const gap=angleDiff(camYaw,want),rate=min(2.4,max(1.2,abs(gap)*3.2));
+ camYaw+=clamp(gap,-rate*dt,rate*dt);
  if(leg.link?.manual&&hypot(leg.link.x-human.x,leg.link.z-human.z)<1.3)portal();
- return abs(angleDiff(camYaw,want))<1.1
+ return abs(gap)<1.3
 }
 async function startGuide(hash,label='',en='',auto=false){
  const dest=guideTarget(hash);
@@ -875,7 +887,10 @@ function planLeg(){
   guide.plan=plan;step=plan[0]
  }
  const final=!step.link,goal=final?guide.dest.point:approach(step.link);
- const path=gridPath(legOracle({x:actor.x,z:actor.z},goal,room?16:36),{x:actor.x,z:actor.z},goal,{margin:room?16:36,limit:room?700000:1000000});
+ // Plan with more clearance than the walker's own radius, so the line and
+ // a walker following it stay off corners; narrow lanes still get a path.
+ const oracle=legOracle({x:actor.x,z:actor.z},goal,room?16:36),opts={margin:room?16:36,limit:room?700000:1000000};
+ const path=gridPath(oracle,{x:actor.x,z:actor.z},goal,{...opts,radius:.4})||gridPath(oracle,{x:actor.x,z:actor.z},goal,opts);
  clearRibbon();
  const points=path?[...path.points]:[{x:actor.x,z:actor.z},goal];
  if(!final)points.push(beyond(step.link));

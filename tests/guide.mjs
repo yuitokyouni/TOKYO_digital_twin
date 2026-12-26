@@ -24,8 +24,8 @@ async function guideWalk(assert){
  const firstPlanMs=performance.now()-t0;
  assert.ok(guide.leg&&!guide.leg.lost&&guide.leg.points.length>=2,'first leg has a path');
  assert.ok(guide.auto,'autopilot on');
- const visited=[room.id],legs=[];
- let frames=0,replans=0,lastLeg=guide.leg,maxPlanMs=firstPlanMs;
+ const visited=[room.id],legs=[],stalls=[];
+ let frames=0,replans=0,lastLeg=guide.leg,maxPlanMs=firstPlanMs,maxTurn=0,slow=null,prev={x:human.x,z:human.z},prevYaw=camYaw;
  // No key is held: the autopilot steers and steps by itself.
  key.clear();
  while(frames<150*hz&&guide){
@@ -35,10 +35,19 @@ async function guideWalk(assert){
   const t1=performance.now();
   walk(1/hz);updateCamera(1/hz);guideFrame(1/hz);updateUI();
   maxPlanMs=Math.max(maxPlanMs,performance.now()-t1);
-  if(visited[visited.length-1]!==room?.id)visited.push(room?.id)
+  if(visited[visited.length-1]!==room?.id)visited.push(room?.id);
+  // A guided walker must not stop between the first turn and arrival, and
+  // must turn no faster than a person does.
+  const t=frames/hz,speed=Math.hypot(human.x-prev.x,human.z-prev.z)*hz;
+  const turning=Math.abs(Math.atan2(Math.sin(camYaw-prevYaw),Math.cos(camYaw-prevYaw)))*hz;
+  if(t>1.5&&guide)maxTurn=Math.max(maxTurn,turning);
+  const atGoal=leg?.final&&leg.points.length>1&&nearestOnPath(leg.points,human).ahead<2;
+  if(t>1.5&&speed<.6&&!atGoal){slow??={from:+t.toFixed(2),scene:room?.id,x:+human.x.toFixed(1),z:+human.z.toFixed(1)}}
+  else if(slow){slow.seconds=+(t-slow.from).toFixed(2);if(slow.seconds>=.25)stalls.push(slow);slow=null}
+  prev={x:human.x,z:human.z};prevYaw=camYaw
  }
  key.clear();
- return {plan:scenes,visited,legs,frames,seconds:+(frames/hz).toFixed(1),arrived:!guide,room:room?.id,
+ return {plan:scenes,visited,legs,stalls,maxTurn:+maxTurn.toFixed(2),frames,seconds:+(frames/hz).toFixed(1),arrived:!guide,room:room?.id,
   x:+human.x.toFixed(2),z:+human.z.toFixed(2),replans,firstPlanMs:+firstPlanMs.toFixed(1),maxPlanMs:+maxPlanMs.toFixed(1)}
 }
 
@@ -49,5 +58,7 @@ assert.deepEqual(r.visited.slice(-2),['keiyoB3','keiyoB4'],'walked down to the p
 assert.ok(r.arrived,'guide ended at the platform');
 assert.equal(r.room,'keiyoB4');
 assert.ok(r.legs.every(l=>!l.lost),'no leg without a path');
+assert.deepEqual(r.stalls,[],'the guided walker stalled');
+assert.ok(r.maxTurn<=3,'turned faster than a person: '+r.maxTurn+' rad/s');
 assert.ok(r.seconds<150,'reached within the time cap');
 console.log('Guide walked the Keiyo transfer in',r.seconds,'s of walking,',r.replans,'legs, first plan',r.firstPlanMs,'ms, slowest frame',r.maxPlanMs,'ms');

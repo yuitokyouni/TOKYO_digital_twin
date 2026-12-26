@@ -7,7 +7,21 @@ const {hypot,sin,cos,atan2}=Math;
 const blue=new T.MeshBasicMaterial({color:0x2f7df6,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
 const white=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
 
-// Resample the polyline every `pitch` metres so the strip follows stairs.
+// Round the corners (Chaikin, twice) and resample every `pitch` metres so
+// the strip follows stairs and turns without kinks.
+function smooth(points){
+ let p=points;
+ for(let n=0;n<2;n++){
+  if(p.length<3)break;
+  const q=[p[0]];
+  for(let i=0;i<p.length-1;i++){
+   const a=p[i],b=p[i+1];
+   q.push({x:a.x*.75+b.x*.25,z:a.z*.75+b.z*.25},{x:a.x*.25+b.x*.75,z:a.z*.25+b.z*.75})
+  }
+  q.push(p[p.length-1]);p=q
+ }
+ return p
+}
 function resample(points,pitch){
  const out=[points[0]];
  for(let i=1;i<points.length;i++){
@@ -38,8 +52,8 @@ function strip(points,floorY,width,lift,material,order){
 export function makeRibbon(points,floorY){
  const group=new T.Group();
  if(points.length<2)return group;
- const line=resample(points,.6);
- group.add(strip(line,floorY,.66,.03,white,2),strip(line,floorY,.42,.045,blue,3));
+ const line=resample(smooth(points),.5);
+ group.add(strip(line,floorY,.36,.03,white,2),strip(line,floorY,.22,.045,blue,3));
  group.userData.guide=true;
  return group
 }
