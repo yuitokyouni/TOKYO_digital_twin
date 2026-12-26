@@ -13,6 +13,11 @@ const html=read('/index.html'),catalogue=read('/buildings.html'),landing=read('/
 // carries no asset of its own, so it needs no fingerprint.
 assert.match(landing,/guide=keiyoB4&auto=1#southDome/);
 assert.doesNotMatch(landing,/\/assets\//);
+// Japanese first, with an English switch: both texts ship in the page.
+assert.match(landing,/<html lang="ja">/);
+assert.match(landing,/data-lang="en"/);
+assert.match(landing,/歩く前に予行する/);
+assert.match(landing,/Tokyo Station, <em>rehearsed/);
 const prefix=html.match(/src="(\/assets\/[a-f0-9]{16})\/boot.js"/)?.[1];
 assert.ok(prefix&&html.includes('β '+prefix.slice(8,15)));
 assert.match(html,/href="\/buildings\.html"/);
