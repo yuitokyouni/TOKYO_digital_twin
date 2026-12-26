@@ -11,7 +11,7 @@ function northWalk(assert,obstacleCount){
  const hub='stationNorthB1',hz=60,hold=90;
  const routes=levels[hub].links;
  const expected=['stationM8','stationM9','stationM10','stationM11','stationM12',
-  'shinmaruB1','tokyoB1','oazoB1','tokyoOte'];
+  'shinmaruB1','tokyoB1','oazoB1','tokyoOte','granstaB1'];
  const results=[];
  // Check the actual triangles through each opening, including non-colliding
  // textured walls at the end of a disconnected preview strip.

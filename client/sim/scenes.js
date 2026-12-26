@@ -20,6 +20,7 @@ import {shinmaruRooms} from '../world/shinmaruRooms.js';
 import {stationRooms} from '../world/stationRooms.js';
 import {passageLinks} from './links.js';
 import {villageRooms} from '../world/villageLevels.js';
+import {granstaRooms} from '../world/granstaLevels.js';
 
 const PI=Math.PI;
 
@@ -32,7 +33,9 @@ export const levels={
  // Local paid-area model. It does not share the rail group's geometry or links.
  oteZC:oteZCRoom,
  // Meiji Yasuda Village floors, in street-grid metres.
- ...villageRooms
+ ...villageRooms,
+ // Gransta Tokyo B1, the paid concourse under the 1F passages (street-grid metres).
+ ...granstaRooms
 };
 
 // Extra B1 passage links a metro-concourse walker can use (formerly inline in
@@ -54,5 +57,6 @@ export const sceneGroups={
  station:new Set(Object.keys(stationRooms)),
  south:new Set(['brickWay','tokyoSouth','southDome','jrSouth']),
  rail:new Set(['tokyoOte','oteB1']),
- village:new Set(Object.keys(villageRooms))
+ village:new Set(Object.keys(villageRooms)),
+ gransta:new Set(Object.keys(granstaRooms))
 };

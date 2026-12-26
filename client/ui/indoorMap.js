@@ -10,15 +10,17 @@ import {keiyoMap,keiyoLevel} from './keiyoMap.js';
 import {parkMap,parkPlan} from './parkMap.js';
 import {facilityMap,facilityPlan} from './facilityMap.js';
 import {villageMap,villagePlan} from './villageMap.js';
+import {granstaMap,granstaPlan} from './granstaMap.js';
 // Menu-only walking diagrams. The mall silhouettes use the same floor mask
 // as the walker. The station diagram compresses long uninterrupted passages.
 const ink='#122732',paper='#f5f5ed',muted='#adc8cd',water='#86e1cc',gold='#ffd07b',floor='#365360';
 const font='"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif';
 export function hasPlan(room){
- return !!room&&(villagePlan(room.id)||room.id==='oteB1'||room.id==='oteZC'||room.id==='tokyoOte'||Object.hasOwn(floorFor,room.id)||facilityPlan(room.id)||parkPlan(room.id)||['maru','maruF2','maru3','maruB2'].includes(room.id))
+ return !!room&&(villagePlan(room.id)||granstaPlan(room.id)||room.id==='oteB1'||room.id==='oteZC'||room.id==='tokyoOte'||Object.hasOwn(floorFor,room.id)||facilityPlan(room.id)||parkPlan(room.id)||['maru','maruF2','maru3','maruB2'].includes(room.id))
 }
 export function indoorMap(canvas,room,{x,z},yaw,zoom=0){
  if(villagePlan(room.id))return villageMap(canvas.getContext('2d'),room,{x,z},yaw);
+ if(granstaPlan(room.id))return granstaMap(canvas.getContext('2d'),room,{x,z},yaw);
  if(facilityPlan(room.id))return facilityMap(canvas.getContext('2d'),room,{x,z},yaw);
  if(room.id!=='oteB1'&&room.id!=='tokyoOte'&&!parkPlan(room.id)){
   const pose=maruPose(room.id,{x,z},yaw,room.level?.floor?.(x,z)??0);

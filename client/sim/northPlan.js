@@ -9,9 +9,9 @@ const thresholds=Object.fromEntries(northExits.map(({n,hall})=>[n,[hall.x,hall.z
 const {8:m8,9:m9,10:m10,11:m11}=thresholds;
 export const northTies={
  shin:[shinStationGate.x,shinStationGate.z],central:[39.2,-10.1],
- oazo:[100.5,-174],east:[104.7,-138.2],m12:[105.2,-143]
+ oazo:[100.5,-174],east:[104.7,-138.2],m12:[105.2,-143],jrGate:[148.4,-116.88]
 };
-const {shin,central,oazo,east,m12}=northTies;
+const {shin,central,oazo,east,m12,jrGate}=northTies;
 // West of the centre island. M9 follows the building's east arcade; M8
 // branches toward the bus plaza. The gallery runs between M10 and M11.
 const lobbyZ=shin[1],spineX=7.6,busZ=-123.4,westZ=-159.2,exhibitZ=-168;
@@ -34,7 +34,11 @@ export const northRoutes=[
  ['M11',3.8,[gallery,[turnX,m11[1]],m11]],
  ['east',5.4,[jr,east]],
  ['oazo',9,[jr,rotunda,junction,oazo]],
- ['M12',3.1,[rotunda,m12]]
+ ['M12',3.1,[rotunda,m12]],
+ // Paid-side connection: south from the rotunda, then east under the
+ // north dome to the Marunouchi Underground North Gate (JR). Its route and
+ // width are estimates; the gate itself sits below the 1F north gate.
+ ['jrGate',6,[rotunda,[rotunda[0],jrGate[1]],[141,jrGate[1]]]]
 ];
 export const northPaths=northRoutes.map(r=>r[2]);
 const wells=new Map(northExits.map(w=>['M'+w.n,w]));
@@ -55,6 +59,7 @@ export const northRects=northRoutes.flatMap(([id,width,points])=>{
  // One hall on the station side. Previously a long solid partition
  // forced a southward detour from the metro gallery to the Oazo entrance.
  if(id==='gallery')areas.push([86.3,oazo[0],exhibitZ,jr[1]+half]);
+ if(id==='jrGate')areas.push([141,148.9,jrGate[1]-4.6,jrGate[1]+4.6]);
  if(id==='M11')areas.push([turnX-3.15,turnX+2.12,m11[1]-2.3,m11[1]+2.3]);
  return areas
 });
