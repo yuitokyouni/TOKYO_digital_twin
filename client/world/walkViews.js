@@ -107,7 +107,7 @@ add('hallEntrance','ホールA 入口',101,437.5,-1.57,0.19);
 add('babasakiEast','馬場先通りからフォーラムへ',136,380,-2.67,0.33);
 add('notice','明治安田ヴィレッジ 北口の掲示',-159.42,253.24,3.14,-0.28);
 // Street side of the Meiji Yasuda Village thresholds (client/world/villageLayout.js).
-for(const p of villageStreet)add(p.key,p.label,p.stand[0],p.stand[1],p.yaw,p.key==='villageExpress'?.12:.02);
+for(const p of villageStreet)if(!p.hidden)add(p.key,p.label,p.stand[0],p.stand[1],p.yaw,p.key==='villageExpress'?.12:.02);
 add('maruNear','丸ビル 東京駅側玄関',-5.01,56,-1.57,0.12);
 add('cross3b','日比谷通り・丸の内3rd',-208.3,251.75,-1.046,0.075);
 add('garb','GARB Tokyo',-113.62,143.896,-1.570796,0.192);
