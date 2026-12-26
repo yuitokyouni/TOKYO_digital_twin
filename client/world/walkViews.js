@@ -227,6 +227,9 @@ add('tokiaRail','東京ビル 線路側',168,300,-1.57,.66);
 add('tokia11','東京ビル 11番方面',103,365.8,0,-.14);
 views.tokia7=views.tokia11; // previously shared URL
 add('stationDoor','東京駅 丸の内南口',110,98.88,PI/2,.18);
+add('stationStone','東京駅 駅名碑と御車寄せ',105.5,-1,1.05,.06);
+add('stationPorch','東京駅 貴賓玄関 車寄せ',108,-9,PI/2,.12);
+add('stationPavilionNorth','東京駅 貴賓玄関 北側から',103,-30,2.05,.32);
 add('jpMorgan','東京ビル 東面',148.4,257,-PI/2,.046);
 add('kitteSide','KITTE 駅側',169,171,-1.37,.202);
 add('kitteEntry','KITTE 駅前広場側入口',kitteView.x,kitteView.z,kitteView.yaw,.24);
@@ -379,7 +382,7 @@ export const viewOrder=[
  'maruCorner','maruRibs','maruBeamsStreet','maruSky',
  'walkNorth','walkSouth','walkTerrace','mcMedian','kishimotoNear','nykGap','nykPassage','nykEast',
  'maruNaka','mcNaka','mcNakaDoor','nykRolex','maruNorth','maruSide','shinEast','shinSouth','urban','tokioWorks',
- 'oazo','oazoDoor','oazoGlass','oazoNissay','oazoHotel','oazoKitaguchi','oazoPilotis','oazoCenter','stationNorthDoor','stationM12','stationCentralDoor','shinmaruEast','shinmaruWest','stationDoor','kitteSide','kitteEntry','kitteWatch','viron','pcm','hibiyaMain','hibiyaAcross','hibiyaNorth','hibiyaLobby','jpMorgan',
+ 'oazo','oazoDoor','oazoGlass','oazoNissay','oazoHotel','oazoKitaguchi','oazoPilotis','oazoCenter','stationNorthDoor','stationM12','stationCentralDoor','shinmaruEast','shinmaruWest','stationDoor','stationStone','stationPorch','stationPavilionNorth','kitteSide','kitteEntry','kitteWatch','viron','pcm','hibiyaMain','hibiyaAcross','hibiyaNorth','hibiyaLobby','jpMorgan',
  'stationEnd','stationTrack','hatobus','tokiaRail','tokia11',
  'maruWest','maruSouth','maruDown','maruFlight','maruStairs','forumSteps',
  'club','station','maruNear','mcHibiya','mc231a','nykEntry','park','parkSouthEast','tokiaTower','tokiaGarden','tokiaBench','mufg','brick','hanahiro','robuchon','garden','maru2','kaneko','tumi','walk','nakadori',

@@ -1,4 +1,5 @@
 import {northPaths} from '../../client/sim/northPlan.js';
+import './fonts.mjs';
 // Dedicated station room assertions and fixed camera screenshots.
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -18,9 +19,9 @@ globalThis.document={createElement:()=>{
 const H=Math.PI/2,PI=Math.PI;
 const out=process.argv[2]||'/tmp/station27';mkdirSync(out,{recursive:true});
 const poses={
- stationNorth:[['gate',0,0,H],['dome',0,0,H,1.16],['gallery',0,0,0],['exit',0,0,-H]],
+ stationNorth:[['gate',0,0,H],['dome',0,0,H,1.16],['gallery',0,0,0],['exit',0,0,-H],['corner',0,0,2.356,.6]],
  stationCentral:[['entry',-7,0,H],['gate',3,0,H],['return',3,0,-H]],
- stationConcourse:[['north',151,-116.88,H],['northwest',172,-116.88,-H],['turn',158,-111,PI],['central',151,-36.26,H],['south',149.5,57,PI]],
+ stationConcourse:[['north',151,-116.88,H],['northwest',172,-116.88,-H],['northGate',196,-116.88,H,.1],['turn',158,-111,PI],['central',151,-36.26,H],['centralSteps',197,-36.26,H,.1],['south',149.5,57,PI]],
  stationNorthB1:[['shinmaru',-1,-88,-H],['junction',7.6,-95,PI],['m12Turn',90,-138.2,H],
  ['m12Bottom',101,-143,H],['central',39.2,-16,PI],['spine',7.6,-28,PI],['west',-2.1,-102,0],
  ['m8',29.4,-124,0],['m9',-6.53,-149,0],['m10',24.45,-177.2,0],['m11',41.74,-144,H,.12],
@@ -28,7 +29,7 @@ const poses={
  ['m9Down',-6.53,-153.8,PI],['gallery',53,-168,H],['toMaru',7.6,-150,PI],['westGate',7.6,-155,0],
  ['m8Down',29.4,-130,PI],['m12Down',104.93,-143,-H],['oazo',100.5,-139,0]],
  tokyoB1:[['north',7,-21,0]],
- jrSouth:[['north',5.5,-34,0],['platforms',50,-15.2,H],['corner',125,-16,H],
+ jrSouth:[['north',5.5,-34,0],['platforms',50,-15.2,H],['band',50,-18,H,.15],['eastGate',97.5,-19,0,.15],['centralGate',124,-19,0,.15],['corner',125,-16,H],
   ['street',138,-11,PI],['steps',138,19,PI,-.35],['walks',138,43,PI],
   ['walkback',136.14,122,0],['lower',138,254,PI,-.38],['approach',138,273,PI]]
 };

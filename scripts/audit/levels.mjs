@@ -1,5 +1,6 @@
 // Fixed views at the decision points for both station routes. No web requests.
 import {createRequire} from 'node:module';
+import './fonts.mjs';
 import {writeFileSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import * as T from '../../client/lib/three.js';
@@ -49,7 +50,7 @@ const poses={
   ['exit12',-20,-28,-Hpi],['coffee',-46.9,-26.44,-.64],['dogleg',-56,-28,PI],['lawson',-65,-18.1,0],['food',-69,-20,-Hpi],['right',-82,-20,-1.21],['stairs',-90,-22,0],['dining',-86,-20,Hpi],['baba',-90,-2,0],['annex',-90,-16,0],['turn',-82,0,-Hpi]],
  yasudaB2:[['left',2.7,0,-Hpi],['door',-8,0,-Hpi],['hall',-25,0,-Hpi],['elevators',-46,0,PI],['food',-46,1.2,0],['toJR',-65,0,Hpi],['toC10',-62,0,-Hpi,-.02],['escalator',-57.5,1,2.8,.05],['escalatorUp',-62,4.1,Hpi,.2],['liftWall',-50.5,2.4,1.25]],
  jrSouth:[['south',16,-15.2,Hpi],['board',10,-8,0],['A',4.3,-35,Hpi],['B',25,-14,0],['D',46,-14,0],['stairs',26,-23,0,.16],['gate',7,0,-Hpi]],
- southDome:[['ceiling',0,0,Hpi,1.16],['exit',0,0,-Hpi],['stair',-9,0,-Hpi,-.14]],
+ southDome:[['ceiling',0,0,Hpi,1.16],['exit',0,0,-Hpi],['stair',-9,0,-Hpi,-.14],['tickets',-1,1,.785,.08],['plaque',2.6,-2.6,.785,-.12],['corner',0,0,1.178,.95]],
  tokyoSouth:[['kitteTurn',0,42,Hpi],['kitteOpening',8.4,42,-Hpi],['stairs',0,24,Hpi],['link',0,35,PI],['down',0,55,PI,-.34],['artNorth',0,126,0],['turn',0,125,PI],['wheel',-.8,15,Hpi],['return',0,27,0]],
  tokyoB1:[['gyoko',-6.45,-18,-Hpi],['link',-8,-20,PI],['south',33.75,2,PI],['metro',-7,-12,Hpi]],
  maru:[['beams',0,-4.5,1.98,.035],['stair',9,-3,PI,-.3],['inside',0,13,2.95],['office',9,15.5,Hpi],['rear',4,19,PI,.17],['b1',5,36,Hpi,-.16],['south',-10.95,-8.45,Hpi],['west',7,-9,PI],['rise',-8.2,-10.47,PI,.38]],

@@ -1,6 +1,9 @@
-// Marunouchi's private central pavilion. The public Central Gate is in the
-// adjacent wing. Proportions estimated from Kajima's album (ex_04 / ex_05)
-// and the elevation in Tokyo Station City's Marunouchi guide, p.1.
+// Marunouchi's private central pavilion (貴賓玄関). The public Central Gate
+// is in the adjacent wing. Proportions estimated from Kajima's album
+// (ex_04 中央切妻御車寄せ / ex_05 御車寄せスロープ) and the elevation in
+// Tokyo Station City's Marunouchi guide, p.1; the ribbed stone turrets,
+// paired Tuscan columns, carved entablature, fan-motif iron gate, the
+// 東京駅 stone and the pines follow the supplied video frames.
 // Batch the relief with the station. Local +z projects toward the plaza.
 import * as T from '../lib/three.js';
 
@@ -78,6 +81,37 @@ export function stationPavilion({s,w,wall,block,hip,arch,scene,texture}) {
       const k=i+.5-count/2, a=x+dx*k,b=z+dz*k;
       shaft(a,b,y+.16,y+.39,.07,buff,.106,5);
       shaft(a,b,y+.39,y+.79,.106,stone,.046,5);
+    }
+  }
+  // Ribbed stone dome with an urn finial on each porch pier. The frame
+  // shows pale weathered stone rather than copper on these small turrets.
+  function turret(x,z,y) {
+    const pale=0xd8d2c3, rib=0xc2bbaa;
+    box(x,y+.12,z,1.62,.24,1.62,stone);
+    box(x,y+.36,z,1.3,.24,1.3,pale);
+    box(x,y+.54,z,1.46,.12,1.46,light);
+    shaft(x,z,y+.6,y+.9,.72,pale,.66,16);
+    shaft(x,z,y+.9,y+1.2,.66,pale,.46,16);
+    shaft(x,z,y+1.2,y+1.42,.46,pale,.18,16);
+    for(let i=0;i<12;i++){
+      const a=i*PI/6, c=cos(a), d=sin(a);
+      s.beam(P(x+.7*c,y+.62,z+.7*d),P(x+.56*c,y+1.0,z+.56*d),.036,rib,4);
+      s.beam(P(x+.56*c,y+1.0,z+.56*d),P(x+.19*c,y+1.42,z+.19*d),.03,rib,4);
+    }
+    shaft(x,z,y+1.42,y+1.5,.22,light,.22,10);
+    shaft(x,z,y+1.5,y+1.66,.1,pale,.14,10);
+    shaft(x,z,y+1.66,y+1.8,.14,pale,.05,10);
+    shaft(x,z,y+1.8,y+1.88,.07,light,.07,8);
+  }
+  // Concave shoulder rising from the pediment base to the turret drum.
+  function shoulder(dir,x0,x1,y0,y1,zf,zb,c) {
+    let a=[x0,y0];
+    for(let k=1;k<=6;k++){
+      const t=k/6, b=[x0+(x1-x0)*t, y0+(y1-y0)*(1-cos(t*PI/2))];
+      s.quad(P(dir*a[0],y0,zf),P(dir*b[0],y0,zf),P(dir*b[0],b[1],zf),P(dir*a[0],a[1],zf),c);
+      s.quad(P(dir*a[0],a[1],zb),P(dir*b[0],b[1],zb),P(dir*b[0],y0,zb),P(dir*a[0],y0,zb),c);
+      s.quad(P(dir*a[0],a[1],zf),P(dir*b[0],b[1],zf),P(dir*b[0],b[1],zb),P(dir*a[0],a[1],zb),light);
+      a=b;
     }
   }
   function cupola(x,y,z,r) {
@@ -201,11 +235,27 @@ export function stationPavilion({s,w,wall,block,hip,arch,scene,texture}) {
   }
   brick(0,8.61,-2.82,4.68,15.46,.97,deep);
   panel(0,15.94,-2.323,4.64,1.73,0x5e2c23);
-  panel(0,11.36,-2.317,2.52,.174,shade);
-  box(0,11.18,-2.15,2.75,.159,.419,umber);
-  sash(0,13.05,-2.334,1.58,2.95,true);
-  pediment(0,14.75,-2.06,1.06,.55,umber);
-  sash(0,8.66,-2.334,1.68,2.61,true);
+  // Round-headed window with a fanlight directly over the porch pediment.
+  {
+    const wz=-2.334;
+    panel(0,9.3,wz+.012,2.14,2.46,0x4c2924);
+    w.panel(0,9.3,front+wz+.04,1.72,2.2,0x283039);
+    w.panel(0,9.95,front+wz+.048,1.72,.8,0x344044);
+    arch(0,10.4,front+wz+.04,.86,0x2c3540);
+    panel(0,9.3,wz+.06,.05,2.2,umber);
+    for(const k of [-.62,.1,.68])panel(0,9.3+k,wz+.062,1.72,.04,umber);
+    for(let j=0;j<=6;j++){
+      const a=j*PI/6;
+      s.beam(P(.08*cos(a),10.4+.08*sin(a),wz+.064),P(.8*cos(a),10.4+.8*sin(a),wz+.064),.024,umber,4);
+    }
+    curve(0,10.4,wz+.07,.9,.9,.26,.42,stone,umber,14);
+    for(const dir of sides)box(dir*1.02,9.3,wz+.11,.22,2.24,.34,stone);
+    box(0,8.1,wz+.1,2.56,.2,.42,stone);
+    box(0,11.46,wz+.13,.38,.52,.36,stone);
+  }
+  box(0,11.82,-2.15,2.75,.14,.419,umber);
+  sash(0,13.1,-2.334,1.58,2.6,true);
+  pediment(0,14.6,-2.06,1.0,.5,umber);
   spandrel(0,16.17,.08,2.34,.9,18.09,3.36,stone);
   curve(0,16.17,.23,2.34,.9,.188,.2,light,umber,12);
   brick(0,19.27,-1.6,4.68,2.36,3.36);
@@ -251,18 +301,36 @@ export function stationPavilion({s,w,wall,block,hip,arch,scene,texture}) {
   box(0,3.35,-2.242,4.47,4.91,.16,shade);
   box(0,2.93,-2.123,3.39,4.02,.29,0x282626);
   box(0,4.94,-1.952,3.97,.28,.46,umber);
-  for(let j=-10;j<=10;j++){
-    const x=.144*j;
-    box(x,2.45,-1.906,.038,3.18,.068,0x857b69);
-  }
+  // Glazed double doors in the dark recess, and the ornamental iron gate
+  // between the rear columns: bars, three rails, scroll tips and the fan
+  // of radiating feathers over a stem, as in the supplied frame.
   for(const dir of sides){
-    for(let j=0;j<6;j++){
-      const y=1.47+.33*j, x=dir*(1.37-.111*j);
-      s.beam(P(0,y,-1.76),P(x*.41,y+.65,-1.76),.034,umber,5);
-      s.beam(P(x*.41,y+.65,-1.76),P(x,y+.94,-1.76),.034,buff,5);
-    }
+    w.panel(dir*.78,3.05,front-1.955,.95,2.3,0x1d262c);
+    w.panel(dir*.78,3.75,front-1.945,.95,.6,0x2b363d);
+    for(const y of [2.2,3.0])panel(dir*.78,y,-1.94,.95,.05,0x4a4541);
   }
-  box(0,2.83,-1.73,.072,3.87,.079,buff);
+  box(0,2.9,-1.95,.08,3.8,.07,0x4a4541);
+  {
+    const iron=0x5a5e63, bright=0x84898f, gz=-1.45;
+    for(let j=-10;j<=10;j++)box(.136*j,2.45,gz,.034,2.3,.034,iron);
+    for(const y of [1.36,2.12,3.56])box(0,y,gz,2.92,.05,.05,iron);
+    for(let j=-10;j<=10;j+=2)s.beam(P(.136*j,3.58,gz),P(.136*j+.075,3.74,gz),.017,iron,4);
+    const fz=gz+.035, fy=2.2;
+    for(let k=0;k<=12;k++){
+      const t=PI*(.08+.84*k/12);
+      s.beam(P(0,fy,fz),P(cos(t),fy+sin(t),fz),.024,bright,4);
+    }
+    for(const [r,lo,hi,n] of [[1.04,.08,.92,24],[.56,.16,.84,12]]){
+      let prev;
+      for(let k=0;k<=n;k++){
+        const t=PI*(lo+(hi-lo)*k/n), p=P(r*cos(t),fy+r*sin(t),fz);
+        if(prev)s.beam(prev,p,.022,bright,4);
+        prev=p;
+      }
+    }
+    box(0,1.78,fz,.05,.84,.05,bright);
+    shaft(0,fz,3.24,3.4,.055,bright,.02,6);
+  }
   box(0,5.98,2.54,7.91,.64,9.58,umber);
   box(0,5.69,2.54,6.48,.12,8.91,buff);
   for(let i=-1;i<=1;i++)box(0,5.575,2.42+i*2.59,4.91,.091,.27,buff);
@@ -273,8 +341,13 @@ export function stationPavilion({s,w,wall,block,hip,arch,scene,texture}) {
     const x=3.26*dir;
     for(const z of [-1.81,6.42]){
       const ax=dir*(z<0?1.71:2.18);
-      shaft(ax,z,1.14,5.49,.257,z<0?umber:stone,.205);
-      for(const y of [1.27,1.69,5.37,5.55])box(ax,y,z,.58,.19,.57,buff);
+      const col=z<0?umber:stone;
+      box(ax,1.24,z,.64,.2,.64,buff);
+      shaft(ax,z,1.34,1.5,.31,col,.27,12);
+      shaft(ax,z,1.5,5.05,.26,col,.222,12);
+      shaft(ax,z,5.05,5.12,.236,buff,.236,12);
+      shaft(ax,z,5.12,5.36,.226,col,.33,12);
+      box(ax,5.5,z,.66,.2,.66,buff);
     }
     box(x,6.48,3.87,1.29,.76,6.12,buff);
     box(x,6.85,3.87,1.43,.17,6.87,stone);
@@ -288,10 +361,7 @@ export function stationPavilion({s,w,wall,block,hip,arch,scene,texture}) {
     box(x,6.84,6.85,1.95,.27,1.91,umber);
     box(x,7.34,6.85,1.54,.85,1.64,buff);
     box(x,7.82,6.85,1.72,.19,1.74,light);
-    shaft(x,6.85,7.91,8.35,.82,stone,.73,12);
-    shaft(x,6.85,8.35,8.73,.73,buff,.39,12);
-    shaft(x,6.85,8.73,8.87,.39,stone,.1,12);
-    shaft(x,6.85,8.87,9.15,.116,shade,.042);
+    turret(x,6.85,7.9);
   }
   box(0,6.44,6.96,5.31,.84,1.05,buff);
   panel(0,6.798,7.497,5.31,.086,shade);
@@ -305,7 +375,24 @@ export function stationPavilion({s,w,wall,block,hip,arch,scene,texture}) {
   box(0,7.35,6.95,5.14,.62,1.25,stone);
   box(0,7.63,7.12,5.22,.12,1.08,buff);
   box(0,7.07,7.16,5.05,.075,1.12,umber);
+  for(let i=-13;i<=13;i++)box(i*.19,7.5,7.7,.1,.1,.1,stone);
+  const frieze=texture(1024,128,(g,b,h)=>{
+    g.fillStyle='#d9ccb5';g.fillRect(0,0,b,h);
+    for(let j=0;j<700;j++){g.fillStyle=j%2?'#f3e9d633':'#8c7b6233';g.fillRect((j*131.7)%b,(j*37.3)%h,2,2)}
+    g.strokeStyle='#9f8f74';g.lineWidth=3;g.lineCap='round';
+    for(let k=0;k<14;k++){
+      const x=36+k*73;
+      for(let r=-3;r<=3;r++){g.beginPath();g.moveTo(x,96);g.quadraticCurveTo(x+r*9,70,x+r*17,38);g.stroke()}
+      g.beginPath();g.arc(x,98,7,0,2*PI);g.fillStyle='#b6a68a';g.fill();
+      g.beginPath();g.moveTo(x+22,100);g.quadraticCurveTo(x+36,78,x+50,100);g.stroke();
+    }
+    g.fillStyle='#b7a88e';g.fillRect(0,0,b,6);g.fillRect(0,h-6,b,6);
+  });
+  const relief=new T.Mesh(new T.PlaneGeometry(5.1,.5),new T.MeshLambertMaterial({map:frieze}));
+  relief.name='Carriage porch frieze';
+  relief.position.set(0,7.35,front+7.586);scene.add(relief);
   pediment(0,7.66,7.624,2.11,.85,buff);
+  for(const dir of sides)shoulder(dir,2.11,2.62,7.69,8.32,7.6,7.0,buff);
   s.quad(P(-2.11,7.66,7.624),P(0,8.51,7.624),P(0,8.51,6.378),P(-2.11,7.66,6.378),umber);
   s.quad(P(0,8.51,7.624),P(2.11,7.66,7.624),P(2.11,7.66,6.378),P(0,8.51,6.378),umber);
   for(const dir of sides)s.beam(P(0,8.61,7.56),P(dir*2.19,7.72,7.56),.104,shade,6);
@@ -342,16 +429,17 @@ export function stationPavilion({s,w,wall,block,hip,arch,scene,texture}) {
 
   // The marker is a low stone to the right of the approach, not a banner
   // over the private doors. Redraw its inscription at the scale of the stone.
+  // Dark grey granite with a rough face; the three characters are incised.
   const label=texture(512,144,(g,b,h)=>{
-    g.fillStyle='#716961';g.fillRect(0,0,b,h);
-    for(let j=0;j<1450;j++){
-      g.fillStyle=j%2?'#e6d0aa21':'#2f282022';
-      g.fillRect((j*113.85)%b,(j*28.36)%h,2,1.8);
+    g.fillStyle='#5b5955';g.fillRect(0,0,b,h);
+    for(let j=0;j<2600;j++){
+      g.fillStyle=j%3?(j%2?'#d9d3c92a':'#9a948a30'):'#24211e3a';
+      g.fillRect((j*113.85)%b,(j*28.36)%h,1.6+(j%3),1.4);
     }
     g.textAlign='center';g.textBaseline='middle';
-    g.font='bold 74px "Yu Mincho","Noto Serif CJK JP",serif';
-    g.fillStyle='#ae9c87';g.fillText('東  京  駅',b/2+1,h/2+3);
-    g.fillStyle='#231f1c';g.fillText('東  京  駅',b/2,h/2);
+    g.font='bold 76px "Yu Mincho","Noto Serif CJK JP",serif';
+    g.fillStyle='#8f8a80';g.fillText('東  京  駅',b/2-2,h/2-2);
+    g.fillStyle='#1d1b19';g.fillText('東  京  駅',b/2,h/2);
   });
   const marker=new T.Mesh(new T.PlaneGeometry(2.58,.74),new T.MeshLambertMaterial({map:label}));
   marker.name='Marunouchi forecourt stone';
@@ -371,8 +459,8 @@ export function stationPavilion({s,w,wall,block,hip,arch,scene,texture}) {
     }
     const angle=sample()*.84-.42;
     for(const k of [0,1,2]) {
-      shoots.push([x,y+.074*sample(),z,(k===1?d:a)*(hedge?2.9:2.39),h*(hedge?2.65:2.01),angle+k*PI/3,
-        hedge?0xfff2ae:0xd9e3d6]);
+      shoots.push([x,y+.074*sample(),z,(k===1?d:a)*(hedge?1.9:2.39),h*(hedge?1.35:2.01),angle+k*PI/3,
+        hedge?0xd9e8a2:0xaec4b3]);
     }
   }
   function pine(x,z,h,bias) {
@@ -392,17 +480,27 @@ export function stationPavilion({s,w,wall,block,hip,arch,scene,texture}) {
   solid(0,9.81,13.96,4.11);
   brick(0,.18,12.24,13.89,.288,.79,0xb14f30);
   solid(0,12.24,13.89,.79);
+  // The 東京駅 stone rests on a granite plinth south of the axis; the low
+  // front hedge is clipped back around it. Flagpoles stand on dark granite
+  // bases at either end of the island.
+  box(3.85,.861,11.53,2.62,.982,.718,0x5d5b58);
+  box(3.85,.37,11.56,3.02,.2,.84,0xb3afa6);
+  box(0,.99,10.67,13.5,.44,.62,0x3a6a35);
+  box(0,.48,12.21,13.3,.3,.4,0x3a6a35);
   for(const dir of sides) {
-    box(dir*3.85,.861,11.53,2.62,.982,.718,0x716961);
-    box(dir*3.85,.342,11.58,2.83,.16,.78,0xb48f76);
     box(dir*7.06,.479,9.8,.247,.801,4.13,buff);
+    box(dir*7.68,.49,10.9,.92,.68,.92,0x4a4845);
+    box(dir*7.68,.86,10.9,.6,.07,.6,0x6b6762);
+    solid(dir*7.68,10.9,.92,.92);
+    shaft(dir*7.68,10.9,.86,12.4,.06,0xd7d8d3,.034,8);
+    shaft(dir*7.68,10.9,12.38,12.56,.085,0xc9a24d,.02,8);
     pine(dir*5.81,9.51,dir<0?4.12:3.91,-dir*.207);
     pine(dir*2.37,9.09,2.36,dir*.19);
   }
   for(let i=-19;i<=19;i++){
     const x=i*.351;
     tuft(x,.873,10.67+sample()*.244,.51,.296+sample()*.142,.66,true);
-    tuft(x,.446,12.21,.43,.185+sample()*.12,.35,true);
+    if(Math.abs(x-3.85)>1.75)tuft(x,.5,12.21,.43,.185+sample()*.12,.35,true);
   }
 
   const foliage=texture(256,128,(g,b,h)=>{

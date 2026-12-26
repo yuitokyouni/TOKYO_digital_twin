@@ -11,6 +11,7 @@ import {facadeTools} from './marunouchi.js';
 import {southPaidThreshold,southApron} from './southDome.js';
 import {yaesuPreview} from './keiyo.js';
 import {connection,transferFloor,transferContains,transferBelt,transferHall} from './keiyoTransfer.js';
+import {finishKit,tone} from './stationFinish.js';
 const {abs,PI,cos,sin,hypot}=Math,H=PI/2;
 const white=0xffffff,steel=0xb2b6b6,black=0x263137;
 const footprint=(x,z)=>transferContains(x,z)||x>0&&x<14&&abs(z)<3.56||
@@ -148,6 +149,7 @@ function build(scene,block){
   }
   block(x,z,2*r,2*r)
  }
+ const F=finishKit({box,panel,quad,beam,ink,block,lit});
  // A deliberately longer visual envelope extends beyond the walk limits.
  // Leave ceiling apertures over both the stairways and the escalators.
  southPaidThreshold(scene);
@@ -155,10 +157,10 @@ function build(scene,block){
  shell(8,14,-17.55,3.72);
  shell(5,8,-17.55,-3.72);
  shell(3,5,-17.55,-3.72);
- shell(3,8,-68,-17.55);
+ shell(3,8,-68,-17.55,false);
  shell(5,14,3.72,5.72);
  shell(14,19,-27,2.98);
- shell(19,87,-27,-9);
+ shell(19,87,-27,-9,false);
 
  side(5.5,1.785,-68,5,3.58,0,white,bright);
  const wall=(x,z,X,Z,col=0xc9c7c0)=>{
@@ -170,15 +172,28 @@ function build(scene,block){
     side((x+X)/2+p*sin(a),y,(z+Z)/2+p*cos(a),n,h,a,c)
   }
  };
- for(const b of [[southApron,-3.72,3,-3.72,black],[southApron,3.72,5,3.72,black],[3,-68,3,-3.72],[8,-68,8,-17.55],[5,3.72,5,5.72,black],[5,5.72,14,5.72,black],[14,5.72,14,2.98],[14,2.98,19,2.98],[19,2.98,19,-9],[19,-9,87,-9],[14,-27,14,-17.55],[14,-27,21.8,-27],[28.2,-27,42.8,-27],[49.2,-27,87,-27]])wall(...b);
+ for(const b of [[southApron,-3.72,3,-3.72,black],[southApron,3.72,5,3.72,black],[3,-68,3,-3.72],[8,-68,8,-17.55],[5,3.72,5,5.72,black],[5,5.72,14,5.72,black],[14,5.72,14,2.98],[14,2.98,19,2.98],[19,2.98,19,-9],[19,-9,40,-9],[55,-9,87,-9],[14,-27,14,-17.55],[14,-27,21.8,-27],[28.2,-27,42.8,-27],[49.2,-27,59.8,-27],[66.2,-27,75.8,-27],[82.2,-27,87,-27]])wall(...b);
  for(let x=1;x<19;x+=2.65)for(let z=-1.82;z<3;z+=2.89)lamp(x,z);
  for(let z=-5.2;z> -63;z-=2.8){
-  lamp(5.67,z);
+  if(z> -19)lamp(5.67,z);
   if(z> -17)lamp(11,z);
   if(z> -27)lamp(16,z)
  }
- for(let x=20.5;x<83;x+=2.78)for(let z=-11;z> -27;z-=3.35)lamp(x,z);
- for(let x=16;x<81;x+=6.74)box(x,3.464,-18,.26,.245,17.99,0xb6b6b1);
+ // South Passage ceiling: warm panels, two rows of light troughs, a grid
+ // of downlights, and lowered soffits with cove light along both walls
+ // (video frames 7 and 14). The corridor to the Central Passage keeps a
+ // white panelled ceiling with paired fluorescent troughs (frame 13).
+ F.ceilingPanels(19,87,-27,-9,3.57,'warm');
+ for(const z of [-13.4,-22.6])F.troughs(19,z,87,z,3.57,{len:2.4,pitch:3.6,start:1});
+ F.downlights(19.4,86.6,-21.4,-14.6,3.57,2.4);
+ const soffit=(x0,x1,z0,z1,cove)=>{
+  F.soffit(x0,x1,z0,z1,3.2,3.57,tone.soffit,cove);
+  F.downlights(x0+.3,x1-.3,(z0+z1)/2-.3,(z0+z1)/2+.3,3.2,2.4)
+ };
+ for(const [a,b] of [[19,40],[55,87]])soffit(a,b,-10.2,-9,'n');
+ for(const [a,b] of [[19,21.78],[28.22,42.78],[49.22,59.78],[66.22,75.78],[82.22,87]])soffit(a,b,-27,-25.8,'s');
+ F.ceilingPanels(3,8,-68,-17.55,3.57,'white');
+ for(const x of [4.9,6.1])F.troughs(x,-18.6,x,-68,3.57,{len:1.8,pitch:3.6,width:.36,start:.5});
  // The octagon and the double-ended readers occupy all space west
  // of the apron. Preserve the original link and collision footprint.
  hang(3.30,0,H,4.35,2.77,board('丸の内南口','Marunouchi South Exit','↑',true));
@@ -366,6 +381,17 @@ function build(scene,block){
   side(x-4.503,2.85,-24.12,3.67,.7,H,white,board(num+' '+direction,b?'for Ueno & Ōmiya':'for Shinagawa & Yokohama','→',false,colour));
   hang(x,-26.49,0,4.52,2.74,m);
   side(x,2.74,-26.55,4.52,.86,PI,white,board('丸の内南口','Marunouchi South Exit','→',true));
+  stairBay(x,b?'3':'5',name,line,colour)
+ }
+ // The 7・8 and 9・10 bays east of the lifts (official map, 2026-08-01)
+ // use the same flight. Their floors are outside the walkable footprint.
+ stairBay(63,'7','上野東京ライン','Ueno-Tokyo Line','#ef8721');
+ stairBay(79,'9','東海道線','Tokaido Line','#f68b1e');
+ // A platform stair bay north of the passage: pink-grey granite flight
+ // with yellow nosings and tactile pads at both ends (frames 8–9 for the
+ // material language), the escalator beside it, the blade sign at the
+ // foot and the high well above. Bay dimensions are the model's own.
+ function stairBay(x,number,name,line,colour){
   shell(x-3.22,x+3.22,-31,-27,false);
   horizontal(x-3.2,x+3.2,-46,-27,7.19,0xc4c5bf);
   for(let k=0;k<7;k++){
@@ -379,14 +405,16 @@ function build(scene,block){
    for(let j=0;j<7;j++)side(X-.073*k,j+.36,-36,17.94,.215,-k*H,0x929eaa)
   }
   side(x,5.24,-45,6.42,4.2,0,white,bright);
-  horizontal(x-3.21,x+3.21,-46,-42.2,5.42,0x62504a);
+  horizontal(x-3.21,x+3.21,-46,-42.2,5.43,0xb9b0a6);
+  horizontal(x-2.66,x+1.64,-43.1,-42.5,5.44,white,dots,4.3/.32,.6/.32);
   moving(x+2.43,-31.55);
-  blade(x-2.65,-29.6,b?'3':'5',name,line,colour);
+  blade(x-2.65,-29.6,number,name,line,colour);
   pad(x-.69,-30.34,4.32,.58);
   for(let j=0;j<36;j++){
    const z=-31.16-.315*j,h=.151*(j+1);
-   box(x-.51,h-.103,z,4.39,.204,.327,0x854e37);
-   side(x-.51,h-.021,z+.166,4.36,.03,0,0xc8aa70)
+   box(x-.51,h-.103,z,4.39,.204,.327,0xb9b0a6);
+   side(x-.51,h-.021,z+.166,4.36,.03,0,0xe2c23b);
+   horizontal(x-2.69,x+1.67,z+.105,z+.165,h+.002,0xe2c23b)
   }
   for(const k of [-1,1]){
    const X=x-.52+k*2.17;
@@ -394,16 +422,52 @@ function build(scene,block){
    for(let j=0;j<6;j++)beam([X,j*.95,-30.74-2*j],[X,j*.95+.96,-30.74-2*j],.045,steel)
   }
  }
- // Continue the concourse past the reconstructed area. Low recesses
- // suggest later boarding bays without inventing a dead-end wall.
- for(let x=63;x<84;x+=16){
-  side(x,1.63,-26.96,6.4,3.26,0,white,bright);
-  box(x,3.15,-26.62,6.55,.41,.62,0x55524f)
- }
+ // Wall furniture of the South Passage: continuous rows of backlit poster
+ // cases, the station map, exit signs, a fire-hose cabinet, two vending
+ // machines, a clock on a column, the souvenir shop let into the south
+ // wall between the 5・6 and 7・8 lifts (official map), the black overhead
+ // band at the Shinkansen junction (frame 7), and operator pillar signs on
+ // the last columns before the transfer hall.
+ let k=F.posterRow(20,-9,39,-9,PI,{y:2});
+ k=F.posterRow(56,-9,64.6,-9,PI,{y:2,first:k});
+ k=F.posterRow(67.4,-9,86,-9,PI,{y:2,first:k});
+ k=F.posterRow(29,-27,33.9,-27,0,{y:2,first:k});
+ k=F.posterRow(36.3,-27,42,-27,0,{y:2,first:k});
+ k=F.posterRow(50,-27,59.2,-27,0,{y:2,first:k});
+ k=F.posterRow(67,-27,75.2,-27,0,{y:2,first:k});
+ k=F.posterRow(82.8,-27,86.6,-27,0,{y:2,first:k});
+ k=F.posterRow(8,-66,8,-38,-H,{y:2,first:k});
+ k=F.posterRow(8,-25,8,-20,-H,{y:2,first:k});
+ F.posterRow(3,-36,3,-26,H,{y:2,first:k});
+ F.mapBoard(35.1,1.6,-27,0);
+ F.hoseCabinet(39.45,1,-9,PI);
+ F.vending(66,-9,PI,2);
+ for(const x of [28.75,49.75,66.65,82.55])F.exitSign(x,3,-27,0,'←');
+ for(const x of [39.5,70.3])F.exitSign(x,3,-9,PI,'→');
+ F.exitSign(3,3,-40,H,'←');F.exitSign(8,3,-19.3,-H,'→');
+ F.kiosk(PI,-9,40,55,3.5,'souvenir','おみやげ','Souvenirs',3.57);
+ F.ceilingPanels(40,55,-9,-8.6,3.565,'warm');
+ F.band(57.5,-18,-H,14,2.75,3.57,
+  F.bandTex('八重洲南口','Yaesu South Exit','新幹線 南のりかえ口','Shinkansen South Transfer','↑','↑'),
+  F.bandTex('丸の内南口','Marunouchi South Exit','中央通路・北通路','Central / North Passage','↑','↑'));
+ box(60.55,2.95,-11,.2,.5,.5,0x1b1e22);
+ F.clock(60.49,2.95,-11,-H);
+ // A column wrapped in the operator colour, with the printed panel bent
+ // over the 60° sector that faces dir (same convention as panels).
+ const wrapSign=(x,z,r,dir,m,colour,y0=.95,y1=3.45)=>{
+  const R=r+.015,n=24,a0=dir-PI/6;
+  for(let i=0;i<n;i++){
+   const a=a0+i*2*PI/n,b=a+2*PI/n,p=(j,h)=>[x+R*sin(j),h,z+R*cos(j)];
+   if(i<4)quad(p(a,y0),p(b,y0),p(b,y1),p(a,y1),white,m,.25,1,i*.25,0);
+   else quad(p(a,y0),p(b,y0),p(b,y1),p(a,y1),colour,lit)
+  }
+ };
+ wrapSign(82,-21,.51,-H,F.pillarTex('east','南','South','東北・山形・秋田・北海道・上越・北陸（長野経由）新幹線','Tohoku / Joetsu / Hokuriku Shinkansen'),tone.east);
+ wrapSign(82,-11,.51,-H,F.pillarTex('central','南','South','東海道・山陽新幹線','Tokaido / Sanyo Shinkansen'),tone.central);
  hang(5.5,-37,0,4.15,2.75,board('中央通路・北通路','Central / North Passage','↑',true));
  for(let z=-47;z> -65;z-=7)post(3.8,z);
  for(let x=61;x<84;x+=7)for(const z of [-21,-11])post(x,z);
- transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post,hang,
+ transferHall(scene,{box,block,quad,beam,side,panel,ink,board,wall,post,hang,
   horizontal,shell,lamp,tactile,pad,floor,ceiling,greyTile,lit,white,black,steel});
  yaesuPreview(scene);
  finish()
