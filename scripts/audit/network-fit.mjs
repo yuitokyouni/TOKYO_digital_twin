@@ -43,7 +43,7 @@ function shifts(ids,edges){
 }
 
 export function networkFit({connections,frames}=inventory()){
- const fixed=new Set(['street','tokyoOte','niju3','stationNorthB1','shinmaruB1','oazoB1','tokyoB1']);
+ const fixed=new Set(['street','tokyoOte','niju3','stationNorthB1','shinmaruB1','oazoB1','tokyoB1','granstaB1']);
  // niju3 shares the Maru basement registration on its adjoining branches.
  for(const f of frames)if(f.id.startsWith('maru:'))fixed.add(f.id.slice(5));
  const excluded=[],edges=[];
@@ -83,7 +83,7 @@ export function networkFit({connections,frames}=inventory()){
  }
  const stats=rows=>({before:summary(rows.map(e=>e.beforeM)),after:summary(rows.map(e=>e.afterM))});
  const north=edges.filter(e=>e.north);
- const northLocked=north.length===9&&north.every(e=>fixed.has(e.a)&&fixed.has(e.b)&&e.beforeM<1e-9&&e.afterM<1e-9);
+ const northLocked=north.length===10&&north.every(e=>fixed.has(e.a)&&fixed.has(e.b)&&e.beforeM<1e-9&&e.afterM<1e-9);
  const worsened=active.filter(e=>e.afterM>e.beforeM+1e-8).map(e=>e.id);
  return {
   scope:'Horizontal model ties only. One squared penalty per movable boundary, including possible door setbacks. Counts are not independent observations.',

@@ -66,6 +66,8 @@
 <path d="M587.4,355.5L607.1,355.5" stroke="#bf3b24" stroke-width="4"/>
 <path d="M587.4,355.5L587.4,187.2" stroke="#bf3b24" stroke-width="4"/>
 <path d="M587.4,332.9L609.4,332.9" stroke="#bf3b24" stroke-width="4"/>
+<path d="M587.4,332.9L587.4,455.7" stroke="#bf3b24" stroke-width="4"/>
+<path d="M587.4,455.7L777.7,455.7" stroke="#bf3b24" stroke-width="4"/>
 <circle cx="84.3" cy="280.9" r="5" fill="white" stroke="#142e45" stroke-width="2"/>
 <text x="45.3" y="270.9" fill="#142e45" font-size="18" font-weight="700" text-anchor="start">M9</text>
 <circle cx="253.2" cy="391.5" r="5" fill="white" stroke="#142e45" stroke-width="2"/>
@@ -81,10 +83,10 @@
 </g>
 <text x="681" y="136" fill="#142e45" font-size="21" font-weight="700" text-anchor="start">PLATEAU 2023 年度</text>
 <text x="681" y="168" fill="#455f76" font-size="17" font-weight="500" text-anchor="start">丸ノ内線東京駅の対象 123 室</text>
-<text x="681" y="228" fill="#00736d" font-size="44" font-weight="700" text-anchor="start">84.8%</text>
+<text x="681" y="228" fill="#00736d" font-size="44" font-weight="700" text-anchor="start">74.9%</text>
 <text x="681" y="264" fill="#00736d" font-size="18" font-weight="700" text-anchor="start">対象床と重なる　429.3 m</text>
-<text x="681" y="296" fill="#bf3b24" font-size="18" font-weight="700" text-anchor="start">対象床の外　　　77.1 m</text>
-<text x="681" y="328" fill="#142e45" font-size="18" font-weight="700" text-anchor="start">中心線の全長　　506.5 m</text>
+<text x="681" y="296" fill="#bf3b24" font-size="18" font-weight="700" text-anchor="start">対象床の外　　　143.8 m</text>
+<text x="681" y="328" fill="#142e45" font-size="18" font-weight="700" text-anchor="start">中心線の全長　　573.1 m</text>
 <text x="681" y="394" fill="#455f76" font-size="17" font-weight="500" text-anchor="start">区間</text>
 <text x="967" y="394" fill="#455f76" font-size="17" font-weight="500" text-anchor="end">対象床の外</text>
 <text x="681" y="431" fill="#142e45" font-size="17" font-weight="500" text-anchor="start">地下中央口方面</text>
@@ -109,6 +111,8 @@
 <text x="967" y="728" fill="#142e45" font-size="17" font-weight="500" text-anchor="end">35.8 m</text>
 <text x="681" y="761" fill="#142e45" font-size="17" font-weight="500" text-anchor="start">M12</text>
 <text x="967" y="761" fill="#142e45" font-size="17" font-weight="500" text-anchor="end">4.7 m</text>
+<text x="681" y="794" fill="#142e45" font-size="17" font-weight="500" text-anchor="start">jrGate</text>
+<text x="967" y="794" fill="#142e45" font-size="17" font-weight="500" text-anchor="end">66.6 m</text>
 <text x="681" y="838" fill="#142e45" font-size="18" font-weight="700" text-anchor="start">読み方</text>
 <text x="681" y="872" fill="#455f76" font-size="16" font-weight="500" text-anchor="start">平面上で重なるかを、中心線に沿い</text>
 <text x="681" y="900" fill="#455f76" font-size="16" font-weight="500" text-anchor="start">25 cm 以下の間隔で調べた。</text>

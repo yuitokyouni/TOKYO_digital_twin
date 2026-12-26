@@ -30,9 +30,10 @@ import {oazoRooms,stackOazo} from './world/oazo.js';
 import {oazoViews,oazoStationZ} from './world/oazoLayout.js';
 import {railViews,railName} from './sim/rail.js';
 import {villageViews,villageLabels,villageInfo,villageName,villageIds} from './world/villageLevels.js';
+import {granstaViews,granstaLabels,granstaInfo,granstaName,granstaIds} from './world/granstaLevels.js';
 import {villageStreetBlocked,toLocal as villageLocal,beltSpeed as villageBelt} from './world/villageLayout.js';
 import {escalatorMotion} from './world/villageFloors.js';
-const routeViews={...parkViews,...oazoViews,...railViews,...villageViews};
+const routeViews={...parkViews,...oazoViews,...railViews,...villageViews,...granstaViews};
 import {restoreYasuda,yasudaPosition,yasudaWing,onYasudaFlight,yasudaFlight} from './world/yasudaLink.js';
 import {keiyoRooms} from './world/keiyo.js';
 import {southRoom} from './world/southPassage.js';
@@ -154,7 +155,7 @@ function crossThreshold(link,x,z){
  const north='stationNorthB1',from=room?.id;
  // Meiji Yasuda Village: the lobby threshold, the express foot and the
  // escalator seams keep street-grid metres on both sides. Keep walking.
- if(link.village){
+ if(link.village||link.seamless){
   const dest=entrances[link.to];
   if(!dest){
    if(!streetBlocked(x,z,.278)){leave({id:link.to,x,z},true);setLink(link.to)}
@@ -633,6 +634,7 @@ function locationName(){
  }
  if(room?.id==='keiyoB4')return '京葉線　'+(human.z>0?'1・2':'3・4')+'番線 B4';
  if(room&&villageIds.has(room.id))return villageName(room.id,actor.x,actor.z);
+ if(room&&granstaIds.has(room.id))return granstaName(actor.x,actor.z);
  if(room?.level)return room.label;
  if(room?.platform)return '千代田線　二重橋前駅 B2';
  if(room?.metro){
@@ -711,7 +713,8 @@ function showMenu(){
   maruF2:'吹き抜け側は踊り場で横に曲がり、3Fへ。奥の店舗沿いでも乗り継げます。',
   maru3:'吹き抜けの回廊と奥の店舗側から2Fへ下りられます。',
   maruB2:'階段ホールまでの再現です。階段を上がるとB1 丸チカです。',
-  ...villageInfo
+  ...villageInfo,
+  ...granstaInfo
  };
  $('position').textContent=floorInfo[p.id]||(room?.level?'構内図を参考にした概略再現　｜　階段や改札に向かって歩けます':room?.platform?'階段から B1 改札へ':room?.metro?'北は大手町、南は日比谷・有楽町。東京駅へは7番の行幸地下通路、または5a・5bから丸ビル経由。':lat.toFixed(5)+'° N　'+lon.toFixed(5)+'° E');
  const pose=registeredPose();
@@ -808,12 +811,12 @@ function controls(){
   parkB1:'パークビル B1',parkSuage:'Suage　丸柱の角',parkCoffee:'スターバックス前',parkPillar:'光の帯の円柱',parkBench:'曲線ベンチの前',parkGallery:'斜めの店先',parkUp:'一号館広場への上り',parkUpper:'1F 踊り場',parkLawson:'ローソン前',parkOsio:'o/sio',parkShimizu:'豚専門 清水',parkFish:'魚料理 渋谷 吉成本店',
   parkDining:'ブリックスクエア 店舗通路',parkAkira:'焼鶏 あきら',parkTen:'焼肉 天 がむしゃら',parkSugimoto:'らぁ麺 すぎ本',
   yasudaFood:'丸の内 FOOD HALL',yasudaCrisp:'CRISP SALAD WORKS',yasudaMarugame:'相馬庵・丸亀製麺',
-  parkDown:'明治安田への下り',yasudaB2:'B2 左折・仲通り地下連絡口',yasudaDoor:'明治安田生命ビル B2',...villageLabels,
+  parkDown:'明治安田への下り',yasudaB2:'B2 左折・仲通り地下連絡口',yasudaDoor:'明治安田生命ビル B2',...villageLabels,...granstaLabels,
   parkFork:'二重橋ビルへの下り',babasaki:'馬場先通りの分岐',shinTokyo:'新東京ビル B1',nijuLink:'仲通りの階段',nijuSquare:'丸の内二重橋ビル B1',nijuLift:'二重橋ビル EV前',nijuB5:'B5への下り',artRoad:'大名小路の分岐',artReturn:'京葉線への突き当たり',artWest:'右折して新東京ビル方面',parkSplit:'パークビルと新東京ビルの分岐',tokiaLink:'東京ビル 11番方面'
  })){
   const button=document.createElement('button');button.id=id;button.textContent=label;
   button.onclick=()=>{setLink(id);viewFromLink()};
-  $(/^(park|yasuda)/.test(id)?'diningRoute':'parkRoute').append(button)
+  $(/^(gransta|ginnosuzu|squareZero)/.test(id)?'granstaRoute':/^(park|yasuda)/.test(id)?'diningRoute':'parkRoute').append(button)
  }
  for(const [id,[label]] of Object.entries(maruViews)){
   const button=document.createElement('button');button.id=id;button.textContent=label;
@@ -871,7 +874,7 @@ function controls(){
   button.onclick=()=>{setLink(id);viewFromLink()};$('oteRoute').append(button)
  }
  for(const [id,level] of Object.entries(levels)){
-  if(oazoRooms[id]||id==='maru'||id==='brickWay'||id==='kitte'||villageIds.has(id))continue;
+  if(oazoRooms[id]||id==='maru'||id==='brickWay'||id==='kitte'||villageIds.has(id)||granstaIds.has(id))continue;
   const button=document.createElement('button');button.id=id;button.textContent=level.label;
   button.onclick=()=>{enter(entrances[id]);setLink(id)};
   $(id==='oteZC'?'oteRoute':'rail').append(button)
@@ -1036,7 +1039,7 @@ function walk(dt){
  if(ride){
   const x=human.x+ride[0]*dt,z=human.z+ride[1]*dt;
   const seam=nearbyLink(linksHere(),human,{x,z});
-  if(seam?.village){crossThreshold(seam,x,z);return}
+  if(seam?.village||seam?.seamless){crossThreshold(seam,x,z);return}
   if(seam?.keiyo||seam?.oazo){passDoor(seam);return}
   if(!isBlocked(x,z,.278)){human.x=x;human.z=z}
  }

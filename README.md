@@ -38,6 +38,7 @@
 ## 東京駅を歩く
 
 - 改札内1F（南通路、京葉線連絡通路の東半分、北通路・中央通路）は下がり天井と広告枠、黒い案内帯、壁に食い込む売店、新幹線のりかえ口（北通路東端と南通路に JR東日本の緑、中央通路東端と南通路に JR東海の青、JR東海側は御影石の段を上がった先）で作り込んである。のりかえ口は改札機の手前で止まり、新幹線の改札内には入れない。売店名・間口・設備の位置は推定（[資料](scripts/audit/station-finish.md)）。
+- 改札内B1はグランスタ東京（#granstaGate、#granstaDeli、#ginnosuzu、#granstaSweets、#squareZero、#granstaNorthGate）。丸の内地下中央口の改札を入った先がデリゾーン、東端が銀の鈴、北へ上がる通路の先がスクエア ゼロと丸の内地下北口。南通路と中央通路（#granstaUp の列）へはエスカレーターに乗って上がれる。店の並び・通路の長さ・エスカレーターの位置は推定（[資料](scripts/audit/gransta-b1.md)、[下記](#東京駅-改札内-b1グランスタ東京)）。
 - #stationDoor のアーチを東へ進むと #southDome。南改札へ進んでボタンか F を押すと #jrSouth の南通路。地上の在来線ホームには上がれません。京葉線へは南通路から進めます。ドームの西側に戻り左右で駅前、直進で地下へ。
 - #tokyoSouth は動輪の広場。北で #tokyoB1 の丸の内地下中央口、西で丸ノ内線の #tokyoMetro、丸ビル方面へ。南へ下り、右手の出口12を過ぎて #artReturn で左折すると #keiyoGate。京葉線は #keiyoB3、#keiyoB4 まで。
 - #kitteSide は旧郵便局の斜めの面、#stationEnd は反対の歩道から見る駅舎、#hatobus は営業所とバス。#tokiaRail と #jpMorgan は東京ビルの東面。会社への受付経路は未確認。
@@ -79,6 +80,7 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory dist-vercel
 | client/world/avenue.js、realStreets.js | 舗装、街路樹、信号、街路標識 |
 | client/world/interiors.js | 4施設の1階と家具の衝突 |
 | client/world/villageLayout.js、villageLevels.js、villageFloors.js | 明治安田ヴィレッジの B1・1F・3F、敷居とエスカレーターの継ぎ目、搬送と踏段の動き |
+| client/world/granstaLayout.js、granstaLevels.js、granstaB1.js、client/ui/granstaMap.js | グランスタ東京 B1（改札内）の区画と改札線、1Fへのエスカレーター2組の継ぎ目、店舗・銀の鈴・スクエア ゼロ、案内図 |
 | client/world/stationFinish.js | 東京駅改札内の共通部品：下がり天井とライン照明、広告枠、黒い案内帯、出口標識、売店の凹み、新幹線のりかえ口 |
 | client/world/southFrame.js、southDistrict.js | 地下南部の共通座標、床の高さ、出入口と歩行範囲 |
 | client/sim/undergroundAtlas.js、client/ui/parkMap.js | 地下の位置・方位を街区に合わせ、案内図を描画 |
@@ -102,6 +104,13 @@ Three.js のライセンスは client/lib/THREE-LICENSE.txt に収録。
 - B1（#yasudaB1）はエレベーターホールから東へレストラン通路（#yasudaB1Shops）、南へお手洗いと喫煙室、西へセンチュリーコートの入口と西ホール（#yasudaB1West）。西ホールの2列でB2の丸の内 FOOD HALL・二重橋前駅側へ下り、B2では低層棟エレベーターの西隣から上れる。B2との継ぎ目は地下案内図の同じ点に合わせてある。B2への階段と仲通り側の階段はロープで閉じている。
 - アトリウムの直通エスカレーター（#yasudaExpress、街路側は #villageExpress）は北側の列で3Fの踊り場へ上がる。扉の先がオフィスロビー（#yasuda3F、#yasudaLounge）で、東の壁にナチュラルローソンとカフェ・ド・クリエ、西の壁に歯科とビューティーサロン。入館ゲートから先には進めない。南側の列（#yasuda3FDown）で1Fへ下りる。
 - 3つの階（#village1、#villageB1、#village3）は地上と同じ街区座標で、ロビーの敷居（#villageLobby、#villageSide）とエスカレーターの中間で当たり判定だけが切り替わる。メニューの案内図に現在地と乗り口を表示する。店舗の並び、階高、踏段と手すりの寸法は推定。資料と再検査の手順は [scripts/audit/village.md](scripts/audit/village.md)。
+
+## 東京駅 改札内 B1（グランスタ東京）
+
+- 丸の内地下中央口（#tokyoB1 のJR改札の東）から東へ進むと #granstaGate でB1の改札内に入る。弁当と惣菜の店が両側に並ぶデリゾーン（#granstaDeli）を東へ抜けると、突き当たりが銀の鈴の待ち合わせ場所（#ginnosuzu）。八重洲地下中央口の改札は閉鎖中の飾りで、八重洲側には出られない。
+- 銀の鈴から北へ、スイーツの店が並ぶ通路（#granstaSweets）を上がるとスクエア ゼロ（#squareZero）。北壁にステーション レストラン THE CENTRAL のレンガの正面、西の角にICカード専用のグランスタ地下北口（閉鎖中の飾り）。さらに北の連絡通路の先が丸の内地下北口の改札（#granstaNorthGate）で、ここを通ると改札外の地下広場（#stationNorthB1 の東端）に出る。改札外から入るときは地下広場の東端から東へ進む。
+- 1Fへは2組のエスカレーターで上がる。デリゾーン東端の列は南通路（#jrSouth の中ほど）へ、スクエア ゼロ東端の列（#granstaUp）は中央通路（#stationConcourse の中ほど、中央のりかえ口の手前）へ出る。乗り口に立つと自動で進み、歩けば追い越せる。下りの列はそれぞれの1Fの乗り口から。
+- B1は地上と同じ街区座標で、エスカレーターの中間と改札線で当たり判定だけが切り替わる。メニューの案内図は現在地の区画（デリゾーン・銀の鈴、スイーツ通路、スクエア ゼロ・丸の内地下北口）を切り替えて表示する。店の並び、通路の長さと幅、エスカレーターの位置、改札機の台数は公式フロアマップと動画の静止画からの推定。資料と再検査の手順は [scripts/audit/gransta-b1.md](scripts/audit/gransta-b1.md)。
 
 ## 丸の内仲通りの1階
 

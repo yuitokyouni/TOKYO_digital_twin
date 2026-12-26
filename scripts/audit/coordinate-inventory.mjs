@@ -85,7 +85,7 @@ register('tokyoOte','東京駅・大手町駅 改札外通路（地下床）','p
  '2023年度地下街→2025年度25室へ水平位置合わせ。鉛直基準は未照合。',null);
 register('local:oteZC','大手町駅　半蔵門線・千代田線乗換踊り場','atlas-interp','estimated','estimated',
  '構内図と写真から推定した局所座標。地上や他階への接続位置は未確定。',0);
-for(const [id,label] of [['village1','明治安田生命ビル 1F 北口ロビー'],['villageB1','明治安田ヴィレッジ B1'],['village3','明治安田生命ビル 3F']])
+for(const [id,label] of [['village1','明治安田生命ビル 1F 北口ロビー'],['villageB1','明治安田ヴィレッジ B1'],['village3','明治安田生命ビル 3F'],['granstaB1','グランスタ東京 B1（改札内）']])
  register('grid:'+id,label+'（街区座標）','atlas-interp','estimated','estimated',
   '地上と同じ街区座標を使う屋内層。敷居とエスカレーターの継ぎ目は同一点。内装・階高・店舗位置は推定。',0);
 for(const id of ['brickWay','keiyoGate','keiyoB3','keiyoB4','tokyoSouth','yasudaB2',

@@ -11,22 +11,32 @@ import {facadeTools} from './marunouchi.js';
 import {southPaidThreshold,southApron} from './southDome.js';
 import {yaesuPreview} from './keiyo.js';
 import {connection,transferFloor,transferContains,transferBelt,transferHall} from './keiyoTransfer.js';
+import * as G from './granstaLayout.js';
+import {escalatorFlight,treads,clearGlass} from './villageStairs.js';
+import {surface} from './marunouchi.js';
+const southWell=G.southWellLocal;
 import {finishKit,tone} from './stationFinish.js';
 const {abs,PI,cos,sin,hypot}=Math,H=PI/2;
 const white=0xffffff,steel=0xb2b6b6,black=0x263137;
-const footprint=(x,z)=>transferContains(x,z)||x>0&&x<14&&abs(z)<3.56||
+// The south passage owns the upper half of the escalator pair down to
+// Gransta B1 (granstaLayout.js); balustrades and the lower half are solid.
+const footprint=(x,z)=>G.wellWalkable(southWell,x,z,'upper')??(transferContains(x,z)||x>0&&x<14&&abs(z)<3.56||
  x>3&&x<8&&z<0&&z> -40||
  x>5&&x<15&&z>=-17.55&&z<=5.65||
  x>13.8&&x<19&&z<2.94&&z> -27||
  x>=19&&x<54&&z< -9&&z> -27||
- (abs(x-25)<3.13||abs(x-46)<3.13)&&z>=-31&&z<=-26;
+ (abs(x-25)<3.13||abs(x-46)<3.13)&&z>=-31&&z<=-26);
 export const jrSouthRoom={
  label:'東京駅　南通路（改札内）',start:[2.5,0,H],build,
- contains:(x,z,r=0)=>[-r,r].every(i=>[-r,r].every(j=>footprint(x+i,z+j))),
- floor:transferFloor,belt:transferBelt,
+ contains:(x,z,r=0)=>footprint(x,z)&&[-r,r].every(i=>[-r,r].every(j=>footprint(x+i,z+j))),
+ floor:(x,z)=>G.wellFloor(southWell,x,z)??transferFloor(x,z),belt:(x,z)=>G.wellBelt(southWell,x,z)||transferBelt(x,z),sloped:true,
  edge:(x,z)=>x>148.6||z< -38||x>19&&z< -29.5||x>8&&x<14&&z< -14.5&&z> -18.5,
  links:[{x:.83,z:0,yaw:-H,width:6.76,to:'southDome',arrive:[8.04,0,-H],label:'丸の内南口の改札を出る'},
-  {x:5.5,z:-38.5,yaw:0,width:4.65,to:'stationConcourse',arrive:[149.5,58,0],label:'中央通路・北通路・丸の内北口方面'},connection]
+  {x:5.5,z:-38.5,yaw:0,width:4.65,to:'stationConcourse',arrive:[149.5,58,0],label:'中央通路・北通路・丸の内北口方面'},connection,
+  // Mid-flight seams of the escalators down to Gransta B1, which lives in
+  // street-grid metres: arrive carries the same point in that frame.
+  ...['laneDown','laneUp'].map(lane=>({x:southWell.seam,z:southWell[lane],yaw:H,width:1.04,to:'granstaB1',seam:true,seamless:true,remote:true,
+   arrive:[...G.fromSouth(southWell.seam,southWell[lane]),H],label:'B1 グランスタ東京・デリゾーンへ'}))]
 };
 function ink(w,h,draw){
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
@@ -52,6 +62,29 @@ function board(jp,en,arrow,exit=false,line){
  });
  m.side=T.FrontSide;
  return m
+}
+// Upper half of the escalator pair from the south passage down to Gransta
+// B1: the whole flight, the rimmed opening and a pale pit with the B1
+// landing stub. The B1 room draws the same flight from below.
+function southWellFlights({box,panel,quad,beam,side,horizontal,greyTile,lit,board,hang},w,[u0,u1,v0,v1]){
+ const yB1=G.yB1,dy=yB1-.215+.008;
+ const config={start:w.bottom,end:w.top,lip:w.bottom+1.25,top:w.top-.87,base:.215,high:.215+G.rise,glass:clearGlass(surface),step:treads(surface),C:w.c,alloy:0xa2abb9,edge:0x414855};
+ const tools={box,panel,beam,quad,shade(){}};
+ escalatorFlight(tools,config,w.laneDown,false,dy,-1);
+ escalatorFlight(tools,config,w.laneUp,false,dy,1);
+ for(const [z,a] of [[v0+.012,0],[v1-.012,PI]])panel((u0+u1)/2,yB1/2,z,u1-u0,-yB1,a,white,greyTile,(u1-u0)/3.6,1);
+ panel(u0+.012,yB1/2,(v0+v1)/2,v1-v0,-yB1,H,white,greyTile,1,1);
+ panel(u1-.012,(yB1-.2)/2,(v0+v1)/2,v1-v0,-yB1-.2,-H,white,greyTile,1,1);
+ horizontal(w.bottom-.3,u1,v0,v1,yB1+.004,0xd7cfc2,lit);
+ horizontal(w.top,w.bottom,w.laneDown-.6,w.laneUp+.6,yB1+.006,0xd7cfc2,lit);
+ const rim=(x1,x2,z1,z2)=>box((x1+x2)/2,-.2,(z1+z2)/2,x2-x1,.42,z2-z1,0x3f4347,lit);
+ rim(u0-.12,u0,v0-.12,v1+.12);rim(u1,u1+.12,v0-.12,v1+.12);rim(u0,u1,v0-.12,v0);rim(u0,u1,v1,v1+.12);
+ for(const s of [-1,1])box(w.top-.1,.52,w.c+s*(.73+.72),1.3,1.02,.06,0xbfc7cc,lit);
+ // Glass railing on the three open sides of the floor cut.
+ const rail=(x1,x2,z1,z2)=>{box((x1+x2)/2,.55,(z1+z2)/2,x2-x1||.05,1.06,z2-z1||.05,0xd6e4ea,clearGlass(surface));box((x1+x2)/2,1.1,(z1+z2)/2,(x2-x1)||.07,.05,(z2-z1)||.07,0x9aa3a8,lit)};
+ rail(w.top+1.1,u1+.12,v0-.14,v0-.14);rail(w.top+1.1,u1+.12,v1+.14,v1+.14);rail(u1+.14,u1+.14,v0-.14,v1+.14);
+ hang(w.top-2.2,w.c,-H,3.6,2.78,board('B1 グランスタ東京・デリゾーン','Gransta Tokyo B1  /  Deli Zone','↓'));
+ side(w.top-2.14,2.78,w.c,3.6,.69,H,white,board('南通路','South Passage','↑'))
 }
 function build(scene,block){
  const {box,beam,panel,quad,finish}=facadeTools(scene,block,'JR Marunouchi South',0,0,0);
@@ -160,7 +193,12 @@ function build(scene,block){
  shell(3,8,-68,-17.55,false);
  shell(5,14,3.72,5.72);
  shell(14,19,-27,2.98);
- shell(19,87,-27,-9,false);
+ {
+  // The south hall floor leaves the escalator opening to B1 free.
+  const w=southWell,[u0,u1,v0,v1]=[w.top-.9,w.bottom+.9,w.c-1.5,w.c+1.5];
+  shell(19,u0,-27,-9,false);shell(u1,87,-27,-9,false);shell(u0,u1,-27,v0,false);shell(u0,u1,v1,-9,false);
+  southWellFlights({box,panel,quad,beam,side,horizontal,greyTile,lit,board,hang},w,[u0,u1,v0,v1])
+ }
 
  side(5.5,1.785,-68,5,3.58,0,white,bright);
  const wall=(x,z,X,Z,col=0xc9c7c0)=>{

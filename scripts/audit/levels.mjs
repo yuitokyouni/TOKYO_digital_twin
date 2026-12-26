@@ -13,7 +13,8 @@ import {district as brickWay,toSouth,stackStation} from '../../client/world/sout
 import {routeViews as parkViews} from '../../client/world/brickWay.js';
 import {oazoViews} from '../../client/world/oazoLayout.js';
 import {villageRooms,villageViews} from '../../client/world/villageLevels.js';
-const routeViews={...parkViews,...oazoViews,...villageViews};
+import {granstaRooms,granstaViews} from '../../client/world/granstaLevels.js';
+const routeViews={...parkViews,...oazoViews,...villageViews,...granstaViews};
 import {yasudaWing} from '../../client/world/yasudaLink.js';
 import {keiyoRooms} from '../../client/world/keiyo.js';
 import {tokyoRooms} from '../../client/world/tokyoMetro.js';
@@ -62,7 +63,7 @@ for(const [name,[key,...pose]] of Object.entries(routeViews))(poses[key]??=[]).p
 // The landing and the hall are one walkable scene. Audit both sides even
 // when called with only the legacy B2 identifier.
 poses.brickWay.push(...poses.yasudaB2.map(([name,x,z,...angles])=>['yasuda-'+name,x+yasudaWing.x,z+yasudaWing.z,...angles]));
-for(const [id,level] of Object.entries({...oazoRooms,brickWay,jrSouth:jrSouthRoom,tokyoSouth:southRoom,southDome:domeRoom,...tokyoRooms,...keiyoRooms,...maruRooms,...kitteRooms,...shinmaruRooms,...stationRooms,...villageRooms})){
+for(const [id,level] of Object.entries({...oazoRooms,brickWay,jrSouth:jrSouthRoom,tokyoSouth:southRoom,southDome:domeRoom,...tokyoRooms,...keiyoRooms,...maruRooms,...kitteRooms,...shinmaruRooms,...stationRooms,...villageRooms,...granstaRooms})){
  if(process.argv[3]&&!process.argv.slice(3).includes(id)&&!(id==='brickWay'&&process.argv.includes('yasudaB2')))continue;
  const scene=new T.Scene(),can=createCanvas(W,H),ren=new CPU(can,540000),cam=new T.PerspectiveCamera(70,W/H,.11,660);
  const actual=['tokyoSouth','keiyoGate'].includes(id)?brickWay:level;
