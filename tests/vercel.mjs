@@ -8,7 +8,16 @@ const out='dist-vercel';
 const config=JSON.parse(readFileSync('vercel.json','utf8'));
 assert.equal(config.outputDirectory,out);
 const read=path=>readFileSync(join(out,path),'utf8');
-const html=read('/index.html'),catalogue=read('/buildings.html');
+const html=read('/index.html'),catalogue=read('/buildings.html'),landing=read('/keiyo.html');
+// The landing page embeds the walk with the guide and autopilot query, and
+// carries no asset of its own, so it needs no fingerprint.
+assert.match(landing,/guide=keiyoB4&auto=1#southDome/);
+assert.doesNotMatch(landing,/\/assets\//);
+// Japanese first, with an English switch: both texts ship in the page.
+assert.match(landing,/<html lang="ja">/);
+assert.match(landing,/data-lang="en"/);
+assert.match(landing,/歩く前に予行する/);
+assert.match(landing,/Tokyo Station, <em>rehearsed/);
 const prefix=html.match(/src="(\/assets\/[a-f0-9]{16})\/boot.js"/)?.[1];
 assert.ok(prefix&&html.includes('β '+prefix.slice(8,15)));
 assert.match(html,/href="\/buildings\.html"/);
@@ -34,7 +43,7 @@ for(const path of ['boot.js','style.css','game.js','catalogue/list.js','catalogu
 for(const file of readdirSync(out,{recursive:true,withFileTypes:true})){
  if(file.isDirectory())continue;
  const path=join(file.parentPath,file.name).slice(out.length).replaceAll('\\','/');
- assert.ok(['/index.html','/buildings.html',prefix+'/lib/THREE-LICENSE.txt'].includes(path)
+ assert.ok(['/index.html','/buildings.html','/keiyo.html',prefix+'/lib/THREE-LICENSE.txt'].includes(path)
   ||path.startsWith(prefix+'/')&&/\.(js|css)$/.test(path),path)
 }
 

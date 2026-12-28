@@ -35,6 +35,9 @@ import {villageStreetBlocked,toLocal as villageLocal,beltSpeed as villageBelt} f
 import {escalatorMotion} from './world/villageFloors.js';
 const routeViews={...parkViews,...oazoViews,...railViews,...villageViews,...granstaViews};
 import {restoreYasuda,yasudaPosition,yasudaWing,onYasudaFlight,yasudaFlight} from './world/yasudaLink.js';
+import {maruViews,oazoLabels,passageLabels,oteLabels} from './ui/menuEntries.js';
+import {gridPath,sceneRoute,approach,beyond,nearestOnPath,clear} from './sim/route.js';
+import {makeRibbon,disposeRibbon} from './world/ribbon.js';
 import {keiyoRooms} from './world/keiyo.js';
 import {southRoom} from './world/southPassage.js';
 import {descents,routeName,clearWalkwayRail} from './world/keiyoTransfer.js';
@@ -123,14 +126,6 @@ function registeredPose(){
 }
 const nearbyDoor=()=>!room&&allDoors.find(p=>distance(actor,p)<(p.metro?3.65:p.id==='maru'?5.1:p.id==='kitte'?1.75:4.4));
 const outdoorsAt=()=>room?.metro?entrances[endId(actor.z)]:room;
-const maruViews={
- maruCube:['丸ビル 1F 吹き抜け',-8.2,-8.45,PI],
- maruBeams:['ビームス ハウスと階段',0,-4.5,1.98],
- maruSteps:['丸ビル B2への階段前',9,-3,PI],
- maruInner:['丸ビル 1F 館内通路',0,13,2.95],
- maruOffice:['オフィスエントランス',9,15.5,PI/2],
- maruEscalator:['丸ビル 1F 奥のエスカレーター',4,19,PI]
-};
 function maruSpot(id){
  enter(entrances.maru,coords(maruViews[id].slice(1)));
  camPitch=id==='maruSteps'? .28:id==='maruCube'?-.31:id==='maruBeams'?-.035:-.095;
@@ -256,7 +251,11 @@ function followLink(link,walking=false){
  if(target&&((room?.id==='southDome'&&to==='jrSouth')||(room?.id==='jrSouth'&&to==='southDome'))){
   target.z=1.26*Math.max(-2,Math.min(2,Math.round(actor.z/1.26)))
  }
+ // Walking through keeps the heading relative to the doorway: enter()
+ // would otherwise snap body and camera to the link's arrival yaw.
+ const drift=angleDiff(link.yaw,camYaw);
  enter(entrances[next],target);
+ if(walking){camYaw=human.yaw+drift;human.yaw=camYaw}
  if(stair){
   camPitch=walking?look:0;openingTilt=walking?opening:0;
   stairTilt=walking?tilt:.48;autoStairs=walking?auto:true;easeView=true
@@ -507,6 +506,7 @@ async function init(){
  if(mobile){$('bigmap').width=750;$('bigmap').height=950}
  onResize();controls();saves($,snapshot,restore);
  viewFromLink();
+ guideFromQuery();
  if(!streetLoading){
   if(!room)life.update(0,0,actor);
   updateCamera(.01,true);updateUI();drawWalk();
@@ -677,6 +677,7 @@ function menuMap(plan){
  }
 }
 function showMenu(){
+ closeFinder();
  paused=true;resetControls();sound.pause(true);
  const dlg=$('overlay');if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
  $('place').textContent=locationName();
@@ -796,24 +797,296 @@ function viewFromLink(){
  else visit(Object.hasOwn(views,id)?views[id]:views.club);
  if(id==='map')showMenu()
 }
+// Walking guide. A plan over scenes (sceneRoute) decides which link to take
+// out of each space; the leg inside the current space is an A* path on the
+// same collision test the walker uses (isBlocked), drawn as a floor ribbon
+// and summarised in the card under the top row. Scene changes and leaving
+// the ribbon re-plan the leg; links, gates and stairs are the walk's own.
+let guide=null,guideRibbon=null,tagsFor=null;
+const sceneId=()=>room?.id||'street';
+function placePoint(place,position=null){
+ if(!place)return null;
+ if(Object.hasOwn(offset,place.id))return {scene:'brickWay',point:toSouth(place.id,position||coords(place.level.start))};
+ if(place===entrances.yasudaB2)return {scene:'brickWay',point:restoreYasuda(position||{x:0,z:3,yaw:0})};
+ const start=place.level?coords(place.level.start):roomStart(place);
+ const p=position||start;
+ return {scene:place.id,point:{x:p.x,z:p.z}}
+}
+// Where a link leads when walked through: the scene actually entered and the
+// arrival point in its coordinates. Mirrors followLink and crossThreshold.
+function resolveLink(link,from){
+ const to=link.to;
+ if(link.keiyo){
+  const next=to==='keiyoGate'?'brickWay':to;
+  return {scene:next,point:{x:link.x+stationOffsets[from][0]-stationOffsets[next][0],z:link.z}}
+ }
+ if(link.oazo)return {scene:to,point:{x:link.x,z:link.z}};
+ if(link.transfer){
+  const dest=to==='keiyoGate'?'brickWay':to;
+  const door=entrances[dest]?.level?.links.find(p=>p.transfer);
+  return door?{scene:dest,point:{x:door.x,z:door.z}}:null
+ }
+ if((from==='stationConcourse'&&to==='jrSouth')||(from==='jrSouth'&&to==='stationConcourse')){
+  const door=entrances[to].level.links.find(p=>p.to===from);
+  return door?{scene:to,point:{x:door.x,z:door.z}}:null
+ }
+ if(link.door)return placePoint(entrances[to]);
+ const returning=streetReturn(to);
+ if(returning)return {scene:'street',point:{x:returning.x,z:returning.z}};
+ const next=to==='maruB1'||to==='niju7'?'niju3':to;
+ return placePoint(entrances[next],link.arrive?coords(link.arrive):null)
+}
+function sceneLinks(id){
+ if(id==='street')return [...streetLinks,...allDoors.map(p=>({x:p.x,z:p.z,yaw:p.yaw,width:4,to:p.id,door:true,manual:true,label:(p.id==='maru'?'丸ビル 1F':p.label)+' に入る'}))];
+ const place=entrances[id];
+ if(!place)return [];
+ if(place.level)return place.level.links;
+ if(place.metro&&!place.platform)return b1Links;
+ return [{x:place.x,z:place.z,yaw:place.yaw+PI,width:4,to:'street',out:true,manual:true,label:'外に出る'}]
+}
+function guideEdges(id,entry){
+ return sceneLinks(id).map(link=>{
+  const r=link.out?{scene:'street',point:{x:link.x,z:link.z}}:resolveLink(link,id);
+  return r&&{to:r.scene,point:r.point,link,cost:hypot(link.x-entry.x,link.z-entry.z)+2}
+ }).filter(Boolean)
+}
+// A destination from a search hash, without moving: the scene and point that
+// viewFromLink would arrive at.
+function guideTarget(hash){
+ const id=hash.replace(/^[bs]:/,''),[base,part]=id.split('-');
+ if(Object.hasOwn(routeViews,id)){const [dest,x,z]=routeViews[id];return placePoint(entrances[dest],{x,z})}
+ if(Object.hasOwn(maruViews,id)){const [,x,z]=maruViews[id];return {scene:'maru',point:{x,z}}}
+ if(Object.hasOwn(levels,id)&&!['maru','kitte'].includes(id))return placePoint(entrances[id]);
+ if(Object.hasOwn(undergroundViews,id)){const [,x,z]=undergroundViews[id];return {scene:id==='nijuPlatform'?'nijuPlatform':'niju3',point:{x,z}}}
+ if(part==='lobby'&&Object.hasOwn(entrances,base))return placePoint(entrances[base]);
+ if(Object.hasOwn(views,id)){const {x,z}=views[id];return {scene:'street',point:{x,z}}}
+ return null
+}
+// /?guide=keiyoB4#southDome starts the walk already guided, for shared
+// links; &auto=1 lets the guide walk by itself until the player touches a key.
+async function guideFromQuery(){
+ const params=new URL(location.href).searchParams,hash=params.get('guide');
+ if(!hash||!/^[\w:-]{1,40}$/.test(hash))return;
+ const {entries}=await finderIndex();
+ const e=entries.find(x=>x.hash===hash)||entries.find(x=>x.hash.replace(/^[bs]:/,'')===hash);
+ if(e)startGuide(e.hash,e.label,e.en,params.get('auto')==='1')
+}
+// Autopilot: the guide walks for the player, for demonstrations and shared
+// links. Aim at the next vertex of the leg, press F at a manual link.
+// Returns whether to step forward this frame.
+function autopilotStep(dt){
+ const leg=guide?.leg;
+ if(!guide?.auto||!leg||leg.lost||leg.points.length<2||mode!==2)return false;
+ // Pure pursuit: aim at the point 2.2 m further along the line, so turns
+ // begin before the corner and the walker never stops to pivot. The aim
+ // point must be in clear sight, or a corner cut would wedge the walker
+ // against a rail; otherwise fall back to the line itself.
+ const near=nearestOnPath(leg.points,human),pts=leg.points;
+ // No aim point in sight (a doorway, a corner): follow the line's next
+ // vertex, which the planner already checked.
+ // No aim point in sight (a doorway, a lane divider): rejoin the line
+ // itself half a metre ahead, which the planner already checked.
+ let x=near.x,z=near.z;
+ for(const ahead of [2.2,1.4,.8,.5]){
+  let left=ahead,i=near.index,u=near.x,v=near.z;
+  while(i<pts.length-1){
+   const d=hypot(pts[i+1].x-u,pts[i+1].z-v);
+   if(d>=left){u+=(pts[i+1].x-u)*left/d;v+=(pts[i+1].z-v)*left/d;break}
+   left-=d;u=pts[i+1].x;v=pts[i+1].z;i++
+  }
+  x=u;z=v;
+  if(i>=pts.length-1||ahead===.5||clear(isBlocked,human,{x:u,z:v},.278))break
+ }
+ const want=atan2(x-human.x,-(z-human.z));
+ // Turn like a person: at most 2.4 rad/s, easing in near the heading.
+ const gap=angleDiff(camYaw,want),rate=min(2.4,max(1.2,abs(gap)*3.2));
+ camYaw+=clamp(gap,-rate*dt,rate*dt);
+ if(leg.link?.manual&&hypot(leg.link.x-human.x,leg.link.z-human.z)<1.3)portal();
+ return abs(gap)<1.3
+}
+async function startGuide(hash,label='',en='',auto=false){
+ const dest=guideTarget(hash);
+ if(!dest){cue('この行き先には案内できません · No guidance for this place',3);return false}
+ const plan=sceneRoute(guideEdges,{scene:sceneId(),point:{x:actor.x,z:actor.z}},dest);
+ if(!plan){cue('ここからの経路が見つかりません · No route from here',3);return false}
+ endGuide();
+ guide={hash,label,en,dest,plan,leg:null,nextCheck:0,arrived:0,auto};
+ $('guide').hidden=false;$('guideTo').textContent=label;
+ tagsFor??=(await import('./ui/glossary.js').catch(()=>null))?.tagsFor;
+ if(guide)planLeg();
+ return true
+}
+function endGuide(){
+ clearRibbon();guide=null;$('guide').hidden=true
+}
+function clearRibbon(){
+ if(guideRibbon)disposeRibbon(guideRibbon);
+ guideRibbon=null
+}
+// isBlocked restricted to the search box: only the fixtures inside it are
+// tested, which is most of the cost in the larger halls.
+function legOracle(from,to,margin){
+ const x0=min(from.x,to.x)-margin-1,x1=max(from.x,to.x)+margin+1,z0=min(from.z,to.z)-margin-1,z1=max(from.z,to.z)+margin+1;
+ if(!room)return streetBlocked;
+ const blocks=roomBlocks.filter(b=>b.x+b.w>=x0&&b.x-b.w<=x1&&b.z+b.d>=z0&&b.z-b.d<=z1);
+ const level=room.level,metro=room.metro,platform=room.platform;
+ const at=(x,z,r)=>(level?!level.contains(x,z,r):roomLimit(metro,x,z,r,platform))||hitsBlock(blocks,x,z,r);
+ // Footprints sample a few points, so a wider radius can step over a thin
+ // rail that stops the walker: a planning point must also be free for the
+ // walker's own radius.
+ return (x,z,r)=>at(x,z,r)||(r!==.278&&at(x,z,.278))
+}
+function planLeg(){
+ if(!guide||streetLoading)return;
+ const id=sceneId();
+ let step=guide.plan.find(s=>s.scene===id);
+ if(!step){
+  const plan=sceneRoute(guideEdges,{scene:id,point:{x:actor.x,z:actor.z}},guide.dest);
+  if(!plan){clearRibbon();guide.leg={scene:id,lost:true,points:[]};guideCard();return}
+  guide.plan=plan;step=plan[0]
+ }
+ const final=!step.link,goal=final?guide.dest.point:approach(step.link);
+ // Plan with more clearance than the walker's own radius, so the line and
+ // a walker following it stay off corners; narrow lanes still get a path.
+ const oracle=legOracle({x:actor.x,z:actor.z},goal,room?16:36),opts={margin:room?16:36,limit:room?700000:1000000};
+ const path=gridPath(oracle,{x:actor.x,z:actor.z},goal,{...opts,radius:.4})||gridPath(oracle,{x:actor.x,z:actor.z},goal,opts);
+ clearRibbon();
+ const points=path?[...path.points]:[{x:actor.x,z:actor.z},goal];
+ if(!final)points.push(beyond(step.link));
+ guide.leg={scene:id,link:step.link,final,points,lost:!path};
+ if(path){guideRibbon=makeRibbon(points,footY);scene.add(guideRibbon)}
+ guideCard()
+}
+function guideCard(){
+ const leg=guide?.leg;if(!leg)return;
+ const near=leg.points.length>1?nearestOnPath(leg.points,actor):{distance:0,ahead:0};
+ let next,en='',hint='';
+ if(leg.lost){next='経路を計算できませんでした';en='No path here · walk on and the guide re-plans'}
+ else if(leg.final){next='目的地　'+guide.label;en=guide.en||''}
+ else{
+  next='次　'+(leg.link.label||'');en=tagsFor?tagsFor(leg.link.label||'').join(' · '):'';
+  const toLink=hypot(leg.link.x-actor.x,leg.link.z-actor.z);
+  if(leg.link.manual&&toLink<2.6)hint=leg.link.door?'ボタンか F で入る · Press F or the button':'ボタンか F で改札を通る · Press F or the button at the gate'
+ }
+ const rest=leg.final&&near.ahead<1.6?'到着 · Arrived':Math.round(near.ahead)+' m';
+ if($('guideNext').textContent!==next)$('guideNext').textContent=next;
+ if($('guideEn').textContent!==en)$('guideEn').textContent=en;
+ const dist=hint||rest;
+ if($('guideDist').textContent!==dist)$('guideDist').textContent=dist
+}
+function guideFrame(dt){
+ if(!guide)return;
+ const leg=guide.leg;
+ if(!leg||leg.scene!==sceneId()){planLeg();return}
+ guide.nextCheck-=dt;
+ if(guide.nextCheck>0)return;
+ guide.nextCheck=.4;
+ const near=leg.points.length>1?nearestOnPath(leg.points,actor):null;
+ if(leg.lost||near&&near.distance>2.6){planLeg();return}
+ if(leg.final&&near&&near.ahead<1.6){
+  guide.arrived+=.4;
+  if(guide.arrived>3.2){endGuide();cue('到着しました · You have arrived',3);return}
+ }
+ guideCard()
+}
+
+// Destination search: a glass panel under the tools. The index is built from
+// the same menu entries and catalogue the walk menu shows, loaded on first use
+// so the start-up cost stays where it was. Choosing a hit moves exactly like
+// the matching menu button: through setLink and viewFromLink.
+let finder=null,finderActive=-1;
+async function finderIndex(){
+ if(finder)return finder;
+ const [{buildIndex,search,suggestions,sections,target},{places:sites},{occupants}]=await Promise.all([
+  import('./ui/search.js'),import('./catalogue/places.js'),import('./catalogue/occupants.js')]);
+ const railNames=Object.fromEntries(Object.entries(railViews).filter(([id])=>!oteLabels[id]).map(([id,[,x,z]])=>[id,railName(x,z)]));
+ const interiors=Object.fromEntries([...document.querySelectorAll('#interiors button')].map(b=>[b.id,b.textContent]));
+ const entries=buildIndex({views,viewOrder,undergroundViews,levels,maruViews,oazoLabels,passageLabels:{...passageLabels,...villageLabels,...granstaLabels},oteLabels,railNames,interiors,places:sites,occupants});
+ return finder={entries,search,suggestions,sections,target}
+}
+async function openFinder(){
+ const panel=$('finder');
+ if(!panel.hidden){$('finderInput').focus();return}
+ panel.hidden=false;$('search').setAttribute('aria-expanded','true');
+ $('finderInput').focus();
+ await finderIndex();
+ renderHits()
+}
+function closeFinder(){
+ const panel=$('finder');
+ if(panel.hidden)return;
+ panel.hidden=true;$('search').setAttribute('aria-expanded','false');
+ $('finderInput').blur();resetControls()
+}
+function renderHits(){
+ if(!finder)return;
+ const q=$('finderInput').value,box=$('hits');
+ const hits=q.trim()?finder.search(finder.entries,q,8):finder.suggestions(finder.entries,8);
+ box.replaceChildren();
+ finderActive=hits.length?0:-1;
+ if(!hits.length){
+  const p=document.createElement('p');p.textContent='該当する行き先がありません · No destination matches';box.append(p);return
+ }
+ hits.forEach((e,i)=>{
+  const row=document.createElement('div');row.setAttribute('role','option');row.id='hit-'+i;
+  row.setAttribute('aria-selected',String(i===finderActive));
+  const b=document.createElement('button');b.className='go';
+  const small=document.createElement('small'),tag=document.createElement('i');
+  tag.textContent=finder.sections[e.section][1];
+  small.append(tag,e.en);
+  b.append(document.createTextNode(e.label),small);
+  b.onmousedown=ev=>ev.preventDefault();
+  b.onclick=()=>chooseHit(e);
+  const g=document.createElement('button');g.className='guide';g.textContent='案内';g.title='ここから歩いて案内 · Guide me there';
+  g.setAttribute('aria-label',e.label+' へ案内');
+  g.onmousedown=ev=>ev.preventDefault();
+  g.onclick=()=>guideHit(e);
+  row.append(b,g);
+  row.onpointerenter=()=>setHit(i);
+  box.append(row)
+ });
+ box.firstChild?.scrollIntoView({block:'nearest'})
+}
+function setHit(i){
+ const options=$('hits').querySelectorAll('[role=option]');
+ if(!options.length)return;
+ finderActive=(i+options.length)%options.length;
+ options.forEach((b,k)=>b.setAttribute('aria-selected',String(k===finderActive)));
+ options[finderActive].scrollIntoView({block:'nearest'});
+ $('finderInput').setAttribute('aria-activedescendant','hit-'+finderActive)
+}
+function chooseHit(e){
+ closeFinder();
+ const id=finder.target(e.hash);
+ setLink(id);viewFromLink();
+ cue(e.label+(e.en?'　'+e.en:''),3.2)
+}
+async function guideHit(e){
+ closeFinder();
+ if(await startGuide(e.hash,e.label,e.en))cue('案内を開始　'+e.label,2.6)
+}
+function finderControls(){
+ const input=$('finderInput');
+ input.oninput=renderHits;
+ input.onkeydown=e=>{
+  if(e.code==='ArrowDown'){e.preventDefault();setHit(finderActive+1)}
+  else if(e.code==='ArrowUp'){e.preventDefault();setHit(finderActive-1)}
+  else if(e.code==='Enter'){
+   e.preventDefault();
+   const row=$('hits').querySelectorAll('[role=option]')[finderActive];
+   row?.querySelector(e.shiftKey?'.guide':'.go')?.click()
+  }
+  else if(e.code==='Escape'){e.preventDefault();closeFinder()}
+  e.stopPropagation()
+ };
+ input.onkeyup=e=>e.stopPropagation();
+}
 function controls(){
- for(const [id,label] of Object.entries({
-  oazoDoor:'東京駅側の正面',oazoHall:'1F　アトリウム',maruzenGate:'丸善　正面入口',maruzenMain:'1F　メイン通路',
-  maruzenBooks:'1F　書棚の間',maruzenEhons:'2F　EHONS',maruzenLounge:'3F　窓辺のラウンジ',maruzenGallery:'4F　ギャラリー',
-  oazoBridge:'3F　空中通路',oazoSquare:'〇〇広場',oazoLink:'B1　地下入口',oazoNorth:'東京駅から地下へ'
- })){
+ for(const [id,label] of Object.entries(oazoLabels)){
   const b=document.createElement('button');b.id='nav-'+id;b.textContent=label;
   b.onclick=()=>{setLink(id);viewFromLink()};$('oazoRoute').append(b)
  }
- for(const [id,label] of Object.entries({
-  keiyoTurn:'京葉線の上り口から店舗前へ',keiyoTransfer:'京葉線からの連絡通路',keiyoGlass:'ステンドグラス横の下り',keiyoWc:'京葉地下八重洲口 トイレ前',keiyoStreetUp:'グランスタ東京 京葉ストリートエリアへの上り',
-  keiyoFront:'京葉地下丸の内口 正面',keiyoLeft:'改札外　3番方面',keiyoRight:'改札外　八重洲口方面',keiyoYaesu:'京葉地下八重洲口',keiyoMezz:'B3　1・2番線の階段脇',keiyoUp:'B3　改札階への上り',keiyoForum:'国際フォーラム前',keiyoArch:'丸の内方面の自由通路',keiyoIsland:'B4　1・2番線',keiyoOut:'改札を出て歩く',parkTurn:'12番 パークビル入口',
-  parkB1:'パークビル B1',parkSuage:'Suage　丸柱の角',parkCoffee:'スターバックス前',parkPillar:'光の帯の円柱',parkBench:'曲線ベンチの前',parkGallery:'斜めの店先',parkUp:'一号館広場への上り',parkUpper:'1F 踊り場',parkLawson:'ローソン前',parkOsio:'o/sio',parkShimizu:'豚専門 清水',parkFish:'魚料理 渋谷 吉成本店',
-  parkDining:'ブリックスクエア 店舗通路',parkAkira:'焼鶏 あきら',parkTen:'焼肉 天 がむしゃら',parkSugimoto:'らぁ麺 すぎ本',
-  yasudaFood:'丸の内 FOOD HALL',yasudaCrisp:'CRISP SALAD WORKS',yasudaMarugame:'相馬庵・丸亀製麺',
-  parkDown:'明治安田への下り',yasudaB2:'B2 左折・仲通り地下連絡口',yasudaDoor:'明治安田生命ビル B2',...villageLabels,...granstaLabels,
-  parkFork:'二重橋ビルへの下り',babasaki:'馬場先通りの分岐',shinTokyo:'新東京ビル B1',nijuLink:'仲通りの階段',nijuSquare:'丸の内二重橋ビル B1',nijuLift:'二重橋ビル EV前',nijuB5:'B5への下り',artRoad:'大名小路の分岐',artReturn:'京葉線への突き当たり',artWest:'右折して新東京ビル方面',parkSplit:'パークビルと新東京ビルの分岐',tokiaLink:'東京ビル 11番方面'
- })){
+ for(const [id,label] of Object.entries({...passageLabels,...villageLabels,...granstaLabels})){
   const button=document.createElement('button');button.id=id;button.textContent=label;
   button.onclick=()=>{setLink(id);viewFromLink()};
   $(/^(gransta|ginnosuzu|squareZero)/.test(id)?'granstaRoute':/^(park|yasuda)/.test(id)?'diningRoute':'parkRoute').append(button)
@@ -823,54 +1096,9 @@ function controls(){
   button.onclick=()=>{maruSpot(id);setLink(id)};
   $('rail').append(button)
  }
- const viewLabels={
-  oteM18Platform:'丸ノ内線 1番線から東西線へ',oteM18Brick:'丸ノ内線 階段上の曲がり角',
-  oteM18Ads:'丸ノ内線 改札内の広告柱',oteM18Exit:'大手町二丁目方面改札から出る',
-  oteLanding:'OOTEMORI入口　柱を回り込む踊り場',oteTozaiHall:'吹き抜けから東西線へ',
-  oteAtmTurn:'みずほ銀行前から右の下り口へ',oteSouthDown:'東西線方面の下り階段',
-  oteWestGlass:'東西線 西改札内の通路',oteWestLift:'東西線 ホーム行きエレベーター前',
-  oteWestDown:'東西線 3・4番線への階段',oteWestPlatform:'東西線 3・4番線 西改札側',
-  oteMarunouchi:'丸ノ内線・半蔵門線　大手町二丁目方面改札',
-  oteNicho:'大手町二丁目方面改札　中央の案内柱',
-  oteStarbucks:'大手町二丁目方面改札前　スターバックス',
-  oteCoffeeFront:'スターバックス 大手町ビル店と階段',
-  oteBuilding:'大手町ビル　地下2階通路',
-  oteKokyo:'半蔵門線 皇居方面改札から三田線へ',
-  oteLawson:'皇居方面改札　ナチュラルローソン前',
-  oazoArcade:'オアゾ B1　地下店舗街から大手町へ',oazoMetro:'オアゾ　東西線への下り階段',oazoReturn:'大手町駅からオアゾへ',
-  oteC2North:'大手町駅　C2 出口方面',oteC2Turn:'C2b への左折',oteC2Passage:'C2b・C2c　地下通路',
-  oteC2Rise:'C2b　経団連会館への上り',oteConference:'大手町カンファレンスセンター B1',oteJA:'JAビル B1　入口',
-  oteC6a:'C6a　大手町パークビル方面',oteParkB1:'大手町パークビル B1',oteYoimachi:'よいまち',oteTullys:'タリーズコーヒー　大手町パークビル店',
-  oteC2bSign:'半蔵門線　C2b 案内柱の手前',
-  oteC2b:'C2b 分岐から千代田線・三田線へ',
-  oteHibiyaDori:'千代田線 日比谷通り方面改札前',
-  oteGlass:'千代田線 ガラス沿いの通路',
-  oteChiyoda:'千代田線 大手門方面改札の外から',
-  oteChiyodaInside:'千代田線 大手門方面改札の内側',
-  oteTransfer:'改札内のりかえ　千代田線から東西線へ',
-  oteTozaiTip:'東西線 ホーム西端の階段',
-  oteNorthFlight:'丸ノ内線方面　階段とエスカレーター',oteThreshold:'大手町ビルから丸ノ内線改札へ',
-  oteBoulevard:'東西線から丸ノ内線へ　吹き抜けの手前',
-  oteEntryStairs:'東西線から OOTEMORI への階段',oteMizuho:'みずほ銀行 ATM　東西線側',
-  oteCosta:'COSTA COFFEE',oteBivaco:'bivaco mio mio',oteTameals:'tameals 大手町',
-  oteArt:'連絡通路から東西線方面を見る',oteVision:'森のプラザ　タワービジョン',
-  oteDining:'OOTEMORI B2　店舗通路',oteGarden:'大手町タワー B1　森を望むベンチ',
-  oteBStairs:'OOTEMORI B2　大手町タワーB1へ上がる',
-  oteToNiju:'三田線 大手町駅から二重橋前駅へ',
-  oteD6:'大手町駅 I09　D6 方面の分岐',
-  oteD6Side:'D6　駅の通路から入口を見る',
-  oteD6Passage:'D6　ガーデンタワーへのスロープ',
-  oteD6Landing:'D6　ガーデンタワーの上り口',
-  oteD6Lift:'D6　地上行きエレベーター前',
-  oteD6Return:'D6　三田線へ戻る',
-  oteMitaD1:'大手町駅 I09　行幸通り方面改札',
-  oteMita:'大手町駅 I09　三田線 大手町方面改札',
-  oteMitaExit:'大手町方面改札からドトールを見る',
-  oteShops:'大手町駅　ミスターミニットとドトール'
- };
  for(const [id,[,x,z]] of Object.entries(railViews)){
   const button=document.createElement('button');button.id=id;
-  button.textContent=viewLabels[id]||railName(x,z);
+  button.textContent=oteLabels[id]||railName(x,z);
   button.onclick=()=>{setLink(id);viewFromLink()};$('oteRoute').append(button)
  }
  for(const [id,level] of Object.entries(levels)){
@@ -918,7 +1146,10 @@ function controls(){
  };
  addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||paused)return;
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
   if(e.target.tagName==='BUTTON'&&['Space','Enter'].includes(e.code))return;
+  if(e.code==='Slash'&&!e.repeat){e.preventDefault();openFinder();return}
+  if(!$('finder').hidden&&e.code==='Escape'){e.preventDefault();closeFinder();return}
   if(['Escape','KeyP','Tab'].includes(e.code)){e.preventDefault();if(!e.repeat)showMenu();return}
   if(!e.repeat){
    if(e.code==='KeyF'||e.code==='Enter')portal();
@@ -930,6 +1161,9 @@ function controls(){
  });
  addEventListener('keyup',e=>key.delete(e.code));
  $('menu').onclick=$('area').onclick=showMenu;
+ $('search').onclick=()=>$('finder').hidden?openFinder():closeFinder();
+ finderControls();
+ $('guideClose').onclick=endGuide;
  $('sound').onclick=()=>setSound(muted);
  $('camera').onclick=changeView;
  $('doorAction').onclick=()=>portal();
@@ -1005,6 +1239,9 @@ function walk(dt){
  const turn=(+key.has("KeyE")-Number(key.has("KeyQ")))*dt*1.88;
  if(turn){camYaw+=turn;chase.turn(turn)}
  let rx=+k.right-Number(k.left)+joy.x,f=+k.up-Number(k.down)-joy.y;
+ // Any input of the player's own ends the guide's autopilot.
+ if(guide?.auto&&(rx||f||turn||finger.id!==null))guide.auto=false;
+ if(autopilotStep(dt))f=1;
  const yaw=chase.intent(dt,rx,f,camYaw,mode===2,finger.id!==null);
  const power=yaw===null?0:hypot(rx,f);
  const tilt=(+key.has('KeyK')-Number(key.has('KeyI')))*dt*1.24;
@@ -1156,7 +1393,7 @@ function updateCamera(dt,snap=false){
  if(mode===2&&room&&stationLayer){
   const x=actor.x-(room.id==='brickWay'?jr.x:0);
   const w=decks[room.id==='brickWay'?2:room.id==='keiyoB3'?3:4].wells.find(w=>
-   actor.z>=w.left&&actor.z<=w.right&&(x-w.start)*w.sign> -3&&(x-w.start)*w.sign<run);
+   actor.z>=w.left&&actor.z<=w.right&&(x-w.start)*w.sign> -3&&(x-w.start)*w.sign<w.run);
   if(w){
    nearStairs=true;
    const descent=sn*w.sign*(w.up?-1:1);
@@ -1304,7 +1541,7 @@ function frame(t){
  else if(room?.id==='jrSouth'&&!(renderer instanceof CPU))scene.userData.moveWalks?.(clock);
  else if((stationLayer||oazoLayer)&&!(renderer instanceof CPU))(stationLayer||oazoLayer).animate(clock);
  if(scene.userData.animate&&!(renderer instanceof CPU))scene.userData.animate(clock);
- updateCamera(dt);updateUI();drawWalk()
+ updateCamera(dt);guideFrame(dt);updateUI();drawWalk()
 }
 function loadError(e){
  console.error(e);

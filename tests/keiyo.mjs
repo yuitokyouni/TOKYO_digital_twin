@@ -56,9 +56,9 @@ assert.ok(blocked(4,0,0),'walkable track bed');
 // In the view from the last up escalator there must be an uninterrupted
 // landing, ending at the shutter rather than another shaft or a gate.
 for(const z of [-1.98,0,1.98]){
- const eye=new T.Vector3(X(2,155.98),1.65,z);
+ const eye=new T.Vector3(X(2,152.58),1.65,z);
  const target=new T.Vector3(X(2,168),1.55,-.9);
- const ray=new T.Raycaster(eye,target.sub(eye).normalize(),.01,13);
+ const ray=new T.Raycaster(eye,target.sub(eye).normalize(),.01,18);
  assert.equal(ray.intersectObjects(scene.children,true)[0]?.object.material.name,'keiyo-fantasy-shop');
  for(let x=156;x<167;x+=.1){
   assert.ok(!blocked(2,x,z)&&gateZone(x,z).includes('改札内'),'Yaesu landing '+[x,z]);
@@ -166,23 +166,25 @@ assert.equal(hit(X(2,160),2.96,-7,0,0,-1,17)?.object.material.name,'keiyo-exit-b
 
 // The two long B3 aisles and transverse tactile paths must avoid columns,
 // platform openings, and the rear walls of escalators to the gates.
-for(const x of [-4,22,66,94,132,166]){
+for(const x of [-20,21.6,61.6,101.6,141.6,182]){
  for(let z=-5.36;z<=5.36;z+=.08){
   assert.ok(!blocked(3,x,z),'B3 cross path '+[x,z]);
-  close(Y(3,x,z),-depth,'B3 cross path level');samples++
+  close(Y(3,x,z),-2*depth,'B3 cross path level');samples++
  }
- assert.ok(!hit(X(3,x),1.65-depth,-5.36,0,0,1,10.72),'wall on crossing '+x)
+ assert.ok(!hit(X(3,x),1.65-2*depth,-5.36,0,0,1,10.72),'wall on crossing '+x)
 }
 for(const z of [-5.36,5.36]){
  for(let x=-20;x<=181;x+=.1){
   assert.ok(!blocked(3,x,z),'B3 long aisle '+[x,z]);samples++
  }
- assert.ok(!hit(X(3,-20),1.65-depth,z,1,0,0,201),'wall across B3 aisle '+z)
+ assert.ok(!hit(X(3,-20),1.65-2*depth,z,1,0,0,201),'wall across B3 aisle '+z)
 }
 
 let lanes=0,escalators=0;
-assert.equal(flights.length,15);
-for(const {lower,upper,bottom,top,lanes:paths} of flights){
+assert.equal(flights.length,14);
+for(const {lower,upper,bottom,top,lanes:paths,rise,run} of flights){
+ assert.equal(rise,lower===4?depth:2*depth);assert.equal(run,lower===4?9.6:19.2);
+ assert.equal(bottom.sign,1,'every flight descends westward');
  for(const {center:z,belt,width} of paths){
   lanes++;if(belt)escalators++;
   for(const [n,here,m,there] of [[lower,bottom,upper,top],[upper,top,lower,bottom]]){
@@ -200,22 +202,22 @@ for(const {lower,upper,bottom,top,lanes:paths} of flights){
    for(let i=-10;i<=50;i++){
     const t=run*i/100,x=start+t*sign;
     assert.ok(!blocked(n,x,z),'blocked half-flight '+[n,x,z]);
-    close(Y(n,x,z),stationOffsets[name(n)][1]+Math.max(0,t)*depth/run*(n===lower?1:-1),'slope');
+    close(Y(n,x,z),stationOffsets[name(n)][1]+Math.max(0,t)*rise/run*(n===lower?1:-1),'slope');
     samples++
    }
   }
   // Three actual tread surfaces, not just a change to the walking height.
   // The rays at the two ends also detect an uncut floor or ceiling.
-  const count=belt?24:30;
+  const count=Math.round((belt?24:30)*rise/depth);
   for(const index of [2,Math.floor(count/2),count-3]){
    const x=X(lower,bottom.start+bottom.sign*run*(index+.5)/count);
-   const y=stationOffsets[name(lower)][1]+depth*(index+1)/count;
+   const y=stationOffsets[name(lower)][1]+rise*(index+1)/count;
    const tread=hit(x,y+1.71,z,0,-1,0,1.8);
    close(tread?.point.y,y,'missing tread at '+[lower,x,z])
   }
  }
 }
-assert.equal(lanes,33);assert.equal(escalators,18);
+assert.equal(lanes,30);assert.equal(escalators,16);
 console.log('Keiyo free passages, stair alignment, dividers and tread geometry PASS',lanes,'lanes',samples,'samples');
 
 // The same signed speed drives the standing rider, plan arrows and treads.
@@ -224,7 +226,7 @@ scene.traverse(mesh=>{
  const belt=mesh.material?.userData?.belt;
  if(belt)moving.push([belt,mesh.geometry.attributes.position])
 });
-assert.equal(moving.length,18);
+assert.equal(moving.length,16);
 layer.animate(.1);
 const starts=moving.map(([,a])=>a.array.slice());
 layer.animate(.2);
@@ -234,9 +236,9 @@ moving.forEach(([b,a],i)=>{
  let interior=0;
  for(let j=0;j<w.length;j+=3){
   const t=(b.z-w[j+2])*b.dir;
-  assert(t>=-.0001&&t<=run+.0001);
-  if(t>1&&t<run-1){
-   close(w[j+1]-v[j+1],b.travel*.1*beltSpeed*depth/run,'vertical belt motion');
+  assert(t>=-.0001&&t<=b.run+.0001);
+  if(t>1&&t<b.run-1){
+   close(w[j+1]-v[j+1],b.travel*.1*beltSpeed*b.rise/b.run,'vertical belt motion');
    assert(Math.abs(w[j+2]-v[j+2]+b.travel*b.dir*.1*beltSpeed)<.00003);
    interior++
   }

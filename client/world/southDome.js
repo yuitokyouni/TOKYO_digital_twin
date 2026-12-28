@@ -10,6 +10,9 @@ import * as T from '../lib/three.js';
 import {facadeTools} from './marunouchi.js';
 const {PI,sin,cos,tan,abs,max,min}=Math,H=PI/2,Q=PI/4,TAN=tan(Q/2);
 const white=0xffffff,dark=0x2b2420,ivory=0xfff2d1,bronze=0x6b5544,steel=0xb0aba1;
+// Brushed stainless columns and the dark green painted ironwork of the
+// galleries, as in the hall photographs supplied for the comparison loop.
+const iron=0x355242,ironDark=0x22352a;
 const footprint=(x,z)=>max(abs(x),abs(z))<11.12&&abs(x)+abs(z)<15.71||
   x< -10&&(x> -13.63&&abs(z)<3.74||x> -15.6&&abs(z)<1.96);
 export const domeRoom={
@@ -471,9 +474,10 @@ function build(scene,block,north=false,view='room'){
   wall(10.93,6.88,2.96,white,upper);
   band(11.2,5.15,9.64,5.15,ivory);
   wall(9.64,5.33,.37,0xc3ae8e);
-  // Open iron railing with a timber handrail in front of the gallery.
-  for(let j=-19;j<=19;j++)wall(9.6,5.91,.9,0x2f2a26,lit,.035,j*.2);
-  wall(9.59,5.52,.05,0x2f2a26);wall(9.57,6.4,.085,0x5a3d2b);
+  // Open iron railing in front of the gallery, painted the dark green of
+  // the hall's ironwork in the photographs, with a timber handrail.
+  for(let j=-19;j<=19;j++)wall(9.6,5.91,.9,iron,lit,.035,j*.2);
+  wall(9.59,5.52,.05,ironDark);wall(9.57,6.4,.085,0x5a3d2b);
   if(!north){
    wall(9.56,5.43,.044,0xffe0a6);
    band(11.12,5.136,10.54,5.136,0xffedbd)
@@ -483,10 +487,11 @@ function build(scene,block,north=false,view='room'){
   for(const d of [7,8,9,10])wall(d,8.36,.075,bronze);
   const [x,,z]=P(6.84*TAN,0,6.84);
   slab(x-1.02,x+1.02,z-1.02,z+1.02,.008,white,shadow);
-  fluted(x,z,.49,7.65,.336,.3);
-  if(!north)for(const y of [.44,.51,3.06,3.61,7.53,7.61])cylinder(x,z,y,y+.044,.356,.356,0xad9066);
-  block(x,z,.7,.7);
-  for(const [y,Y,r,R] of [[0,.18,.47,.42],[.18,.49,.42,.34],[7.65,8.13,.31,.57],[8.13,8.36,.56,.62]])cylinder(x,z,y,Y,r,R,steel);
+  // Diameter is an estimate read from the photographs; the shaft is the
+  // brushed fluted stainless of fluted(), without the gold bands.
+  fluted(x,z,.49,7.35,.41,.37);
+  block(x,z,.86,.86);
+  for(const [y,Y,r,R] of [[0,.18,.55,.5],[.18,.49,.5,.42],[7.35,8.13,.38,.7],[8.13,8.36,.69,.74]])cylinder(x,z,y,Y,r,R,steel);
   wall(6.67,8.69,.78,0xac9671);
   for(let j=-9;j<=9;j++)wall(6.65,8.7,.56,ivory,lit,.12,j*.28);
   band(6.64,9.04,8.15,9.04,0xebd2a6);
@@ -632,14 +637,14 @@ function build(scene,block,north=false,view='room'){
   // Pattern from the supplied photo; exact member count and spacing estimated.
   const X=6.84;
   for(const y of [3.12,3.56]){
-   box(X,y,0,.125,.056,5.42,0x92958f);
-   box(X,y-.033,0,.137,.017,5.42,0x565951)
+   box(X,y,0,.125,.056,5.42,iron);
+   box(X,y-.033,0,.137,.017,5.42,ironDark)
   }
   for(let i=-5;i<=5;i++){
    const z=i*.453;
    const point=t=>[X,3.34+.19*cos(t),z+.19*sin(t)];
-   for(let t=0;t<16;t++)beam(point(t*PI/8),point((t+1)*PI/8),.029,0x969990);
-   if(i<5)for(const k of [-1,1])beam([X,3.34,z+.2265],[X,3.34+.19*k,z+.145],.019,0x8c8a80)
+   for(let t=0;t<16;t++)beam(point(t*PI/8),point((t+1)*PI/8),.029,iron);
+   if(i<5)for(const k of [-1,1])beam([X,3.34,z+.2265],[X,3.34+.19*k,z+.145],.019,ironDark)
   }
  }else for(let j=-3;j<=3;j++){
   const z=j*1.05;
@@ -677,7 +682,11 @@ function build(scene,block,north=false,view='room'){
   finish();return;
  }
  slab(-13.61,-11.13,-3.86,3.86,0,0xcac5b6);
- slab(-18.7,-11.12,-3.88,3.88,4.27,ivory);
+ slab(-13.61,-11.12,-3.88,3.88,4.27,ivory);
+ // The stair head is a glass pavilion with a flat dark roof on the square
+ // (Street View, 2026-11). Its distance from the dome door is compressed.
+ slab(-18.7,-13.61,-3.88,3.88,4.27,0x3b3e40);
+ box(-16.15,4.37,0,5.1,.2,7.9,0x2c2f31);
  for(const k of [-1,1]){
   for(let i=0;i<4;i++)box(-11.04,1.56,k*(2.2+.44*i),.28,3.11,.42,0x483a30);
   box(-11,1.54,k*2.27,.06,2.87,.06,steel);
@@ -735,8 +744,8 @@ function build(scene,block,north=false,view='room'){
  }
  for(let i=0;i<16;i++){
   const x=-13.745-i*.29,y=-.145*i;
-  box(x,y-.11,0,.29,.22,3.99,0x9c9790);
-  box(x-.124,y+.007,0,.04,.014,3.98,0x514b43)
+  box(x,y-.11,0,.29,.22,3.99,0x6d5444);
+  box(x-.124,y+.007,0,.04,.014,3.98,0xd7cdb0)
  }
  for(let i=0;i<3;i++)for(let j=-19;j<=19;j++)box(-13.14-.12*i,.007,j*.095,.06,.014,.06,0xe1c16e);
  // The landing continues beyond the transfer plane. From the top,
@@ -749,8 +758,12 @@ function build(scene,block,north=false,view='room'){
   slab(x-.12,x+.15,-2,2,.28,0xfffeed)
  }
  west(-23.88,-.99,0,4.05,2.73,rear);
+ // Central handrail of the two-lane flight.
+ for(const x of [-13.9,-15.9,-17.9])box(x,.5-.145*(-13.745-x)/.29,0,.04,1,.04,steel);
+ beam([-13.55,1.02,0],[-18.3,-1.3,0],.045,steel);
  box(-18.29,.72,0,.21,.86,4.13,dark);
- west(-18.18,.71,0,4,.61,sign('↓ 丸の内地下通路　丸ノ内線','Underground Passage   /   Marunouchi Line'));
+ west(-18.18,1.42,0,4,.61,sign('↓ 団体集合場所','Group Waiting Area'));
+ west(-18.18,.71,0,4,.61,sign('↓ JR 京葉線　丸ノ内線　東西線','Keiyo Line  /  Marunouchi Line  /  Tozai Line'));
  box(-18.05,.31,0,.76,.048,3.85,ivory,lit);
  finish()
 }
