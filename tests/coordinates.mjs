@@ -44,7 +44,7 @@ assert.ok(c.sceneSeams>=60&&c.groundExits>=15&&c.maruJoints===19,JSON.stringify(
 
 // 5. Every north B1 port must close on its independently enumerated partner.
 const north=c.records.filter(r=>[r.aScene,r.bScene].includes('stationNorthB1'));
-assert.equal(north.length,9);
+assert.equal(north.length,10);
 for(const row of north){
  assert.equal(row.closureM??row.offsetM,0,row.boundary);
  assert.equal(row.headingDeg,0,row.boundary);

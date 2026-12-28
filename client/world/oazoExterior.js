@@ -3,16 +3,20 @@
 // https://www.mjd.co.jp/projects/29066/ and https://co-trip.jp/spot/4375 .
 import {facadeTools,surface,masonry,glass} from './marunouchi.js';
 import {leaves,shadows} from './museumGarden.js';
-import {kitaguchiId,hotelId,oazoDoor,westArc,eastPier,oazoRing} from './oazoExteriorLayout.js';
+import {ShapeUtils,Vector2} from '../lib/three.js';
+import {ashlar} from './streetBays.js';
+import {kitaguchi,nissay,shinCenter} from './oazoTowers.js';
+import {kitaguchiId,hotelId,nissayId,shinCenterId,atriumId,oazoDoor,westArc,eastPier,oazoRing} from './oazoExteriorLayout.js';
 
 const white=0xffffff,steel=0x42454a,aluminium=0xbcbab4,stone=0xddd8cc;
 const {PI,sin,cos,round,hypot,atan2}=Math;
 function logo(dark){
  const m=surface('oazo-'+(dark?'black':'white'),1024,448,(g,w,h)=>{
   g.fillStyle=dark?'#14191a':'#fffff9';g.textAlign='center';
-  g.font='600 62px sans-serif';g.fillText('M A R U N O U C H I',512,81,900);
-  g.font='italic 600 397px Georgia,serif';
-  for(let i=0;i<4;i++)g.fillText('oazo'[i],155+i*236,386,221)
+  g.font='48px sans-serif';
+  ['maru','no','uchi'].forEach((s,i)=>g.fillText(s,210,58+42*i,196));
+  g.font='348px sans-serif';
+  for(let i=0;i<4;i++)g.fillText('oazo'[i],179+i*222,381,200)
  });
  m.alphaTest=.38;return m
 }
@@ -64,56 +68,85 @@ function edge(kit,[a,b],[x,z]){
  const rail=(y,d,k,c)=>kit.beam(at(-w/2,y,d),at(w/2,y,d),k,c);
  return {at,face,rail,w}
 }
-function kitaguchi(kit,b){
- const stonework=masonry(false),panes=glass('bronze');
- b.p.forEach((p,i)=>{
-  const {face,rail,w,at}=edge(kit,p,b.p[(i+1)%b.p.length]);
-  const bays=Math.max(1,round(w/5.6)),l=w/bays,h=b.cutAt+.09;
-  face(0,h/2,0,w,h,white,stonework,w/9,h/13);
-  for(let j=0;j<bays;j++){
-   const s=(j+.5)*l-w/2;
-   if(i!==1||j<4||j===bays-1){
-    face(s,4.1,.036,l-.68,7.74,white,panes,.25,.5);
-    kit.beam(at(s-l/2,.11,.03),at(s-l/2,8.8,.03),.35,stone)
-   }
-   for(let y=10.3;y<19;y+=4.05){
-    face(s,y,.05,l*.69,1.81,0xb5bbc3,panes,.25,.239);
-    face(s,y-.93,.07,l*.71,.14,0x706f6b)
-   }
-  }
-  for(const y of [.24,8.11,8.5,12.44,16.54])rail(y,.085,.15,aluminium)
- })
+function roof(kit,p,y,c){
+ const pos=p.map(([x,z])=>[x,y,z]);
+ for(const [a,b,d] of ShapeUtils.triangulateShape(p.map(v=>new Vector2(...v)),[]))
+  kit.quad(pos[a],pos[d],pos[b],pos[b],c)
 }
 function hotel(kit,b){
- const skin=surface('oazo-hotel',512,512,(g,w,h,r,R)=>{
-  r(0,0,w,h,'#77665f');
-  for(let i=0;i<64;i++)for(let j=-1;j<25;j++)r(j*22+(i%2)*11,i*8,21,7,R()<.5?'#8c7470':'#806a65');
-  for(let j=0;j<4;j++)for(let i=0;i<4;i++){
-   const x=128*i+33,y=128*j+19;
-   r(x-4,y-3,66,96,'#b6a89f');r(x,y,60,89,'#283239');
-   r(x+6,y+6,51,80,R()<.4?'#acb6b4':'#65777f');r(x+6,y+8,51,15,'#c8d6d7');
-   r(x+28,y,3,88,'#393e41');r(x,y+50,59,4,'#373d40');r(x-6,y+90,70,5,'#d0c4ba')
+ // Rail side. The rounded plan is already present in the survey. Keep its
+ // facets, but carry each projecting sill and window band around all of them.
+ const [[level,upper]]=b.sections,granite=ashlar();
+ const rooms=surface('oazo-rooms',1024,512,(g,w,h,r,R)=>{
+  for(let j=0;j<4;j++)for(let i=0;i<8;i++){
+   const x=i*128,y=j*128;
+   r(x,y,128,128,'#ccb8ae');r(x,y,128,8,'#867571');
+   r(x+16,y+15,96,93,'#343c3f');r(x+21,y+18,83,83,R()>.53?'#94aaa8':'#657a81');
+   r(x+20,y+19,86,20,'#c5d1c9');r(x+19,y+20,8+R()*33,81,'#e8e3d9ab');
+   r(x+64,y+18,5,89,'#425057');r(x,y+107,128,4,'#766560');r(x,y+119,128,9,'#e6d7d0')
   }
  });
- const [[level,upper]]=b.sections;
- for(const [p,lo,hi] of [[b.p,0,level],[upper,level,b.h]]){
-  p.forEach((point,i)=>{
-   const {at,w,face,rail}=edge(kit,point,p[(i+1)%p.length]);
-   const y=lo||8;
-   if(!lo)face(0,4,0,w,8,0xc4c6c2,glass('retail'),w/10,1);
-   face(0,(hi+y)/2,0,w,hi-y,white,skin,Math.max(1,round(w/3.1))/4,lo?3.75:1.5);
-   if(lo&&i>=10&&i<=15){
-    // Set back the room windows between deep bands facing Tokyo Station.
-    face(0,(lo+hi)/2,.09,w*.72,hi-lo,0xb3c8c5,glass('bronze'),w/19,3.75);
-    for(let j=1;j<15;j++){
-     const h=lo+(hi-lo)*j/15;
-     kit.beam(at(-w*.36,h,.26),at(w*.36,h,.26),.47,0x98766a)
-    }
-    for(const s of [-1,1])kit.beam(at(s*w*.36,lo,.35),at(s*w*.36,hi,.35),.67,0xb59689)
-   }
-   for(const h of [y,hi-.25])rail(h,.04,.3,aluminium)
-  })
- }
+ const shop=surface('oazo-maruzen',768,112,(g,w,h,r)=>{
+  r(0,0,w,h,'#204040');g.fillStyle='#f4e6bb';g.textAlign='center';
+  g.font='bold 62px Georgia,serif';g.fillText('MARUZEN',384,79,692)
+ });
+ b.p.forEach((p,i)=>{
+  const {face,rail,w,at}=edge(kit,p,b.p[(i+1)%b.p.length]);
+  const arc=i>=8&&i<=12,n=Math.max(1,round(w/6.2)),dx=w/n;
+  face(0,4,0,w,8,white,glass('retail'),n*.5,1);
+  face(0,21.5,0,w,27,0xd3bcb0,granite,w/7,4.04);
+  for(let j=0;j<n&&dx>3.4;j++){
+   const x=(j+.5)*dx-w/2;
+   kit.beam(at(x-dx/2,0,.22),at(x-dx/2,8.2,.22),.64,stone);
+   face(x,19.71,.085,dx-.6,19.46,0xb1dbc7,glass('blue'),.5,1);
+   if(arc)for(const y of [10.01,14.85,19.68,24.54,29.42])kit.beam(at(x-dx*.45,y,.27),at(x+dx*.45,y,.27),.25,aluminium);
+  }
+  for(const y of [7.91,9.56,30.11,33.81,34.82])rail(y,.22,y===7.91?.77:.44,y===7.91?steel:0xbfaea7);
+  if(i===11||i===9)face(0,5.3,.49,6.31,.96,white,shop)
+ });
+ roof(kit,b.p,level,0x899398);
+ upper.forEach((p,i)=>{
+  const {face,rail,w,at}=edge(kit,p,upper[(i+1)%upper.length]);
+  const arc=i>=11&&i<=14,n=Math.max(1,round(w/3.58));
+  face(0,39,0,w,8,0x9f8578,glass('bronze'),w/12,.25);
+  face(0,(43+b.h)/2,0,w,b.h-43,white,rooms,n/8,2.5);
+  for(const y of [35.25,42.68,43.01,b.h-.3])rail(y,.17,.61,0xd0bfb6);
+  if(!arc)return;
+  for(let j=0;j<n;j+=2)kit.beam(at(w*(j/n-.5),35,.21),at(w*(j/n-.5),43,.21),.71,0xbda79e);
+  for(let j=0;j<10;j++){
+   const y=43+j*(b.h-43)/10;
+   rail(y,.14,.42,0xe0d2ca);
+   rail(y+.48,.045,.15,0x897c77)
+  }
+ });
+ roof(kit,upper,b.h,0x949a9c);
+ for(let i=0;i<5;i++)kit.box(145-i*3.8,b.h+1.32,-276,3.02,2.53,11,0xa5a7a4)
+}
+function northAtrium(kit,b){
+ const h=b.h;
+ b.p.forEach((p,i)=>{
+  const f=edge(kit,p,b.p[(i+1)%b.p.length]),n=Math.max(1,round(f.w/1.8));
+  f.face(0,h/2,0,f.w,h,0xd4f3f1,curtain(),f.w/17,1);
+  for(let j=0;j<=n;j++){
+   const u=f.w*(j/n-.5);
+   kit.beam(f.at(u,0,.06),f.at(u,h,.06),.13,steel)
+  }
+  for(let j=1;j<=8;j++)f.rail(h*j/8,.12,.11,aluminium);
+  if(i!==8)return;
+  for(const u of [-4.8,4.8])kit.beam(f.at(u,0,.23),f.at(u,h,.23),.61,stone);
+  for(let j=0;j<7;j++){
+   const u=(j-3)*1.42;
+   f.face(u,1.94,.19,1.36,3.87,white,glass('retail'),.24,1);
+   kit.beam(f.at(u-.68,0,.25),f.at(u-.68,3.92,.25),.064,aluminium)
+  }
+  f.face(0,7.17,.34,4.15,2.12,white,logo(false));
+  const a=(u,v)=>f.at(u,4.12,v);
+  kit.quad(a(-6,2.54),a(6,2.54),a(6,0),a(-6,0),0x86a3a8);
+  kit.quad(a(-6,0),a(6,0),a(6,2.54),a(-6,2.54),0x678284);
+  f.rail(4.15,2.54,.26,steel);
+  for(let j=-3;j<=3;j++)kit.beam(a(2*j,0),a(2*j,2.54),.14,aluminium)
+ });
+ roof(kit,b.p,h,0x728e99)
 }
 function galleria(kit){
  const {box,panel,beam,quad}=kit,{x,z,width,height}=oazoDoor,glazing=curtain();
@@ -225,20 +258,36 @@ function galleria(kit){
   box(x+s*2.37,y,z-2.1,2.4,.055,.07,aluminium)
 }
 export function oazoExterior(scene,block,features){
- const tower=features.find(b=>b.id===kitaguchiId),east=features.find(b=>b.id===hotelId);
- if(!tower||!east)return;
+ const byId=new Map(features.map(b=>[b.id,b]));
+ if(byId.has(kitaguchiId))kitaguchi(scene,block,byId.get(kitaguchiId),tree);
+ if(byId.has(nissayId))nissay(scene,block,byId.get(nissayId));
+ if(byId.has(shinCenterId))shinCenter(scene,block,byId.get(shinCenterId));
  const kit=facadeTools(scene,block,'丸の内オアゾ　東京駅側',0,0,0);
- kitaguchi(kit,tower);
- hotel(kit,east);
+ if(byId.has(atriumId))northAtrium(kit,byId.get(atriumId));
+ if(byId.has(hotelId))hotel(kit,byId.get(hotelId));
  galleria(kit);
  approach(kit);
  kit.finish()
 }
+function tree({quad,solid,panel,box,beam},x,z,i){
+ const h=6.5+.55*sin(3.75*i),plants=leaves(surface);
+ quad([x-2.8,.022,z+2.8],[x+2.8,.022,z+2.8],[x+2.8,.022,z-2.8],[x-2.8,.022,z-2.8],white,shadows(surface));
+ box(x,.022,z,1.46,.028,1.46,0x464641);
+ for(let j=-5;j<=5;j++)box(x+j*.12,.04,z,.039,.011,1.45,0x797a72);
+ beam([x,0,z],[x,h*.7,z],.17,0x584836);
+ for(let j=0;j<8;j++){
+  const a=j*2.4+.43*i,r=j<6?1.34:.44;
+  const u=x+r*cos(a),v=z+r*sin(a),y=h*(j<6?.7+.085*sin(9*j):.98);
+  beam([x,2.21+.22*(j%4),z],[u,y,v],.075,0x564332);
+  for(let k=0;k<3;k++)panel(u,y+.2,v,3.26,3.6,a+k*PI/3,j%3?0xbbcdaa:0x85ad97,plants,.49,.49,.505,.005)
+ }
+ solid(x,z,.28,.28)
+}
 
 // Flush tree grates on the stone side, sea-green light columns toward the
 // hotel. No full-width hedge: keep both the middle aisle and side route.
-function approach({box,panel,quad,beam,solid}){
- const shade=shadows(surface),plants=leaves(surface);
+function approach(kit){
+ const {box,panel,quad,solid}=kit,shade=shadows(surface);
  const glow=surface('oazo-lantern',128,256,(g,w,h,r)=>{
   const grad=g.createLinearGradient(0,0,w,h);
   grad.addColorStop(0,'#dcefe8');grad.addColorStop(1,'#98c2c3');r(0,0,w,h,grad);
@@ -253,20 +302,7 @@ function approach({box,panel,quad,beam,solid}){
  const slab=(x,y,z,w,d,m,u=1,v=1)=>quad([x-w,y,z+d],[x+w,y,z+d],[x+w,y,z-d],[x-w,y,z-d],white,m,u,v);
  slab(115.45,.013,-206.25,9.65,10.76,paving,3,3.3);
  slab(110.4,.013,-218.1,4.35,1.84,paving,1.35,.58);
- for(const [i,z] of [-214.26,-208.7,-203.14,-197.58].entries()){
-  const x=108.74,h=6.5+.55*sin(3.75*i);
-  slab(x,.022,z,2.8,2.8,shade);
-  box(x,.022,z,1.46,.028,1.46,0x464641);
-  for(let j=-5;j<=5;j++)box(x+j*.12,.04,z,.039,.011,1.45,0x797a72);
-  beam([x,0,z],[x,h*.7,z],.17,0x584836);
-  for(let j=0;j<8;j++){
-   const a=j*2.4+.43*i,r=j<6?1.34:.44;
-   const u=x+r*cos(a),v=z+r*sin(a),y=h*(j<6?.7+.085*sin(9*j):.98);
-   beam([x,2.21+.22*(j%4),z],[u,y,v],.075,0x564332);
-   for(let k=0;k<3;k++)panel(u,y+.2,v,3.26,3.6,a+k*PI/3,j%3?0xbbcdaa:0x85ad97,plants,.49,.49,.505,.005)
-  }
-  solid(x,z,.28,.28)
- }
+ for(const [i,z] of [-214.26,-208.7,-203.14,-197.58].entries())tree(kit,108.74,z,i);
  for(const [i,z] of [-214.26,-208.7,-203.14].entries()){
   const x=124.53;
   slab(x,.024,z,1.8,1.8,shade);

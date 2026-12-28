@@ -38,8 +38,8 @@ function surface(scene,list,material,y,size,curb=false){
  add(v,material,true);
  if(curb)add(walls,new T.MeshLambertMaterial({color:0x938a7c,side:T.DoubleSide}),false)
 }
-import {roadSection,crossings,signalSites} from './signalLayout.js';
-export {crossableArm} from './signalLayout.js';
+import {roadSection,crossings,signalSites,crossableArm} from './signalLayout.js';
+export {crossableArm};
 export function realStreets(scene,kit){
  const {inst,box,block,pole,sign,signMat,tree,bush,shade,cast,baked,pavement,q,painted,repeatMap,noise,rand,grassMat}=kit;
  const {lamp,bench,planter,verge,café,bollard}=streetObjects(kit);
@@ -84,6 +84,23 @@ export function realStreets(scene,kit){
     c.fillStyle='#f8c457';c.fillRect(i*64+4,y+2,57,4)
    }
   }noise(c,14)
+ });
+ // The photo at the red-brick corner shows dark grey guidance blocks,
+ // including a row of warning studs before the narrow crossing.
+ const slate=floorMat(512,64,(c,w,h)=>{
+  c.fillStyle='#575861';c.fillRect(0,0,w,h);
+  for(let i=0;i<w;i+=64)for(let j=7;j<h;j+=15){
+   c.fillStyle='#343640';c.fillRect(i+4,j+1,58,8);
+   c.fillStyle='#85858a';c.fillRect(i+3,j,58,6);
+   c.fillStyle='#67686d';c.fillRect(i+3,j+2,58,4)
+  }
+ });
+ const studs=floorMat(64,64,(c,w,h)=>{
+  c.fillStyle='#5c5d63';c.fillRect(0,0,w,h);
+  for(let x=8;x<w;x+=12)for(let y=8;y<h;y+=12){
+   c.fillStyle='#33343b';c.beginPath();c.arc(x,y+1,4,0,2*PI);c.fill();
+   c.fillStyle='#8c8d90';c.beginPath();c.arc(x,y,3,0,2*PI);c.fill()
+  }
  });
  const cover=floorMat(192,192,c=>{
   c.fillStyle='#303334';c.beginPath();c.arc(96,96,95,0,PI*2);c.fill();
@@ -156,7 +173,7 @@ export function realStreets(scene,kit){
   // three centre lines otherwise run straight through the open square.
   if(hypot(cx,cz+181.8)<.1)continue;
   const divided=radius>8.5||abs(cz+32)<34&&cx<-5&&cx>-230||abs(cx+223)<22;
-  const start=a.next.length>2?min(15,len*.21):.3,finish=b.next.length>2?min(15,len*.21):.3;
+  const start=crossableArm(a,dz)?min(15,len*.21):.3,finish=crossableArm(b,dz)?min(15,len*.21):.3;
   // The unmarked block by Shin-Marunouchi has a pedestrian crossing
   // with a roadside sign at its north end. See wadakuraStreet.js.
   if(radius>=3.4&&!shinBlock&&!(abs(cx+312.8)<1&&abs(cz+385.5)<1)){
@@ -166,7 +183,8 @@ export function realStreets(scene,kit){
     // Hibiya-dori, facing south from the D3 crossing. Three lanes.
     // The divided-road centreline by itself bisected the middle lane.
     const d3=abs(cx+213)<.5&&abs(cz+121.8)<.5;
-    for(const s of d3?[-1.87,1.87]:radius>=8?[-3.4,0,3.4]:[0]){
+    const marunouchi=abs(dz)>.98&&abs(cx+224)<11&&cz>0&&cz<360;
+    for(const s of d3?[-1.87,1.87]:marunouchi?[-2.04,2.04]:radius>=8?[-3.4,0,3.4]:[0]){
      const x=a.x+dx*t-dz*s,z=a.z+dz*t+dx*s,width=length/n*(divided?.48:.94);
      if(paintClear(x,z,width/2+.15))stripe(x,z,width,.138,angle,!divided&&radius>=4.5?yellow:white)
     }
@@ -219,10 +237,14 @@ export function realStreets(scene,kit){
    }
    if(len<9||cx< -461||cz>742||cz< -838||cx>180||!onPaving(cx+v*.87,cz-u*.87))continue;
    if(len>12&&!shinEdge&&!bridge&&onPaving(cx+v*2.88,cz-u*2.88)){
-    const bands=Math.round(len/4.8),dist=len/bands;
+    // The graphite strip beside Kishimoto turns towards the side streets
+    // before reaching either kerb. Leave space for the angled returns below.
+    const kishimoto=abs(cx+211.68)<.1&&abs(cz-180.66)<.1;
+    const nyk=abs(cx+208.645)<.1&&abs(cz-59.435)<.1;
+    const trim=kishimoto?4.2:0,bands=Math.round((len-2*trim)/4.8),dist=(len-2*trim)/bands;
     for(let m=0;m<bands;m++){
-     const ix=x+u*(m+.5)*dist+v*2.57,iz=z+v*(m+.5)*dist-u*2.57;
-     if(onPaving(ix,iz))inst(q,ix,.155,iz,dist,.307,1,0xffffff,a,tactile,-H)
+     const t=trim+(m+.5)*dist,ix=x+u*t+v*2.57,iz=z+v*t-u*2.57;
+     if(onPaving(ix,iz))inst(q,ix,.155,iz,dist,.307,1,0xffffff,a,kishimoto||nyk?slate:tactile,-H)
     }
    }
    const n=max(1,floor(len/(abs(cx+106)<20?10:15)));
@@ -255,7 +277,8 @@ export function realStreets(scene,kit){
      if(hypot(px+105.26,pz+651.14)<.6){px+=5.17;pz-=.60}
      // Align street trees with the piers, keeping both the driveway and
      // the walk-up view to the two entrances clear on 3rd Street.
-     if(hypot(px+144.89,pz-234.29)<.55){px=-152.22;pz-=.15}
+     // The south-west garage exit now occupies the old planter position.
+     if(hypot(px+144.89,pz-234.29)<.55){px=-163.83;pz+=.35}
      if(hypot(px+145.84,pz-247.4)<.55){px=-149.42;pz-=.073}
      if(hypot(px+163.55,pz-247.04)<.55){px=-169.88;pz-=.128}
      if(hypot(px+30.63,pz+175.68)<.62){px-=9.13;pz-=.207}
@@ -277,6 +300,23 @@ export function realStreets(scene,kit){
     }
    }
   }
+ }
+ // Lead to the surviving bars across 2nd and 3rd, never to the median.
+ // Align each last bend to the actual PLATEAU kerb and centre of the paint.
+ function landing(points,material=tactile){
+  for(let j=1;j<points.length;j++){
+   const [x,z]=points[j-1],[a,b]=points[j];
+   inst(q,(x+a)/2,.157+j*.001,(z+b)/2,hypot(a-x,b-z)+.025,.307,1,0xffffff,atan2(z-b,a-x),material,-H)
+  }
+ }
+ landing([[-207.32,109.51],[-204.44,111.24]],slate);
+ landing([[-202.69,111.29],[-202.75,113.73]],slate);
+ landing([[-207.93,133.63],[-207.86,130.82],[-204.80,125.59]],slate);
+ landing([[-202.97,125.65],[-202.91,123.18]],slate);
+ landing([[-210.30,227.82],[-210.37,230.78],[-208.65,232.51],[-208.71,233.95]],slate);
+ landing([[-210.77,247.00],[-209.19,246.70],[-209.13,245.14]]);
+ for(const [x,z] of [[-202.91,123.37],[-208.71,233.79]]){
+  for(let k=-2;k<=2;k++)inst(q,x+.307*k,.162,z+.008*k,.305,.307,1,0xffffff,-.026,studs,-H)
  }
  // Short tactile branch across the landing to the D3 crossing.
  inst(q,-204.5,.157,-169.54,2.45,.307,1,0xffffff,0,tactile,-H);
@@ -347,6 +387,16 @@ export function realStreets(scene,kit){
   tree(x,z,.145,1.14);
   for(let k=-3;k<=3;k++)bush(x,z+k*1.05,1.14,.79,H,k%2)
  }
+ // Low clipped planting follows the avenue side of the stone pavement.
+ // Keep breaks for the existing trees and for both crossing approaches.
+ for(const [a,b] of [[129.8,135.7],[140.2,152.8],[208.6,221.2],[225.7,231.4]]){
+  const z=(a+b)/2,x=-209.32-(z-129.37)*.02515;
+  planter(x,z,b-a,1.09,-H-.025,.14,.12);
+  for(let p=a+.4;p<b;p+=.69)bush(x-(p-z)*.02515,p,1,.52,-H,0);
+  block(x,z,1.09+(b-a)*.02515,b-a)
+ }
+ for(const [x,z] of [[-208.55,128.24],[-211.69,232.21]])
+  inst(q,x,.156,z,.78,.78,1,0xffffff,0,cover,-H);
  // Site poles last, after the furniture and actual tree positions are known.
  for(const {arm,x,z,u,v,radius,ang,ox,oz,tx,tz,width=3.66} of signalSites(zebras,kit.obstacles)){
    const stop=width/2+1.55;

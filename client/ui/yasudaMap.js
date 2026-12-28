@@ -1,4 +1,5 @@
 import {vendors,aisle,hallBack,hallEast,hallWest} from '../world/yasudaFoodHall.js';
+import {yasudaFlight} from '../world/yasudaLink.js';
 // The visitor diagram is rotated with the station at the top. Use the same
 // transform on the walking heading, including the different x/z scales.
 export function yasudaMap(c,x,z,zoom,{line,marker,dot,text,ink,water,paper,gold,muted,localYaw}){
@@ -49,9 +50,19 @@ export function yasudaMap(c,x,z,zoom,{line,marker,dot,text,ink,water,paper,gold,
   }
  }
  // Four low-rise lift doors face the middle of the hall. They are not
- // connections to another floor. The retail directory only marks entrances.
+ // connections to another floor. West of them the two escalators rise to B1.
  for(const u of [-49.35,-47.12,-43.88,-41.65])box(u-.872,u+.872,5.63,5.92,'#a5b6ba');
- for(const [u,name] of [[-62.4,'エレベーター'],[-55.82,'お手洗い'],[-45.5,'低層棟 EV'],[-28.21,'階段']]){
+ {
+  const f=yasudaFlight;
+  box(f.x0,f.x1,f.z0,f.z1,paving);
+  for(const [lane,color,up] of [[f.laneUp,water,true],[f.laneDown,gold,false]]){
+   line(color,5,[X(lane),Z(f.end)],[X(lane),Z(f.start)]);
+   const [tx,ty]=up?[X(lane),Z(f.start)]:[X(lane),Z(f.end)],dir=up?1:-1;
+   c.fillStyle=color;c.beginPath();c.moveTo(tx,ty+dir*8);c.lineTo(tx-7,ty-dir*4);c.lineTo(tx+7,ty-dir*4);c.closePath();c.fill()
+  }
+  cap('B1 へ ↑',X(f.laneDown)-30,Z(f.end)-16,88,20,water)
+ }
+ for(const [u,name] of [[-57,'エスカレーター'],[-45.5,'低層棟 EV・お手洗い'],[-28.21,'階段']]){
   const edge=X(u===-45.5?5.92:3.14);
   cap(name,edge*.49,Z(u),edge-.22*edge,zoom?23:21,muted);
   line('#87a4ab',2,[edge*.82,Z(u)],[edge-2,Z(u)])

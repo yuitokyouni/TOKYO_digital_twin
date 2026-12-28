@@ -2,13 +2,15 @@
 // Shared endpoints drive the openings, visible flights, landings and walker.
 import {storeBounds,storeFlights} from './maruzenLayout.js';
 import {run,depth,beltSpeed} from './keiyoLayout.js';
+import {northTies} from '../sim/northPlan.js';
 import {oazoDoor} from './oazoExteriorLayout.js';
 export const idFor=n=>n?'oazo'+n:'oazoB1';
 export const floorFor={oazoB1:0,oazo1:1,oazo2:2,oazo3:3,oazo4:4};
 const {abs,PI}=Math;
 const gallery=[[-10,-45,-1.5,-15],[-1.5,-42,10,-38]];
+export const oazoStationZ=northTies.oazo[1]-oazoDoor.z;
 export const publicBounds=[
- [[-4.5,0,4.5,71.7],[-10,-34,10,0]],
+ [[-4.5,0,4.5,oazoStationZ+.6],[-10,-34,10,0]],
  [[-10,-46,10,0],[-7.22,-58.435,7.22,-46]],
  gallery,gallery,gallery
 ];
@@ -31,7 +33,8 @@ export const banks=list.map(({n,x,z,dir,axis='z'})=>{
 const labels=['丸の内オアゾ　地下連絡口 B1','丸の内オアゾ　アトリウム 1F','丸善　丸の内本店 2F','丸善　丸の内本店 3F','丸善　丸の内本店 4F'];
 const starts=[[0,7.2,0],[0,-4,.1],[14,-40,PI/2],[14,-40,PI/2],[14,-40,PI/2]];
 const publicLinks=[
- [{x:0,z:71.1,width:8.1,yaw:PI,to:'stationNorthB1',arrive:[100.5,-144.8,PI],label:'東京駅　北側地下連絡通路へ'}],
+ [{x:0,z:oazoStationZ,width:8.1,yaw:PI,to:'stationNorthB1',arrive:[northTies.oazo[0],northTies.oazo[1]+1.1,PI],label:'東京駅　北側地下連絡通路へ'},
+  {oazoRail:true,x:0,z:-33.5,width:5.8,yaw:0,to:'tokyoOte',arrive:[118,-252,0],label:'オアゾ 地下店舗街・大手町駅へ'}],
  [{x:0,z:-.5,width:7.02,yaw:PI,to:'oazoDoor',label:'東京駅 丸の内北口方面へ'}]
 ];
 export const inside=([a,b,c,d],x,z)=>x>=a&&x<=c&&z>=b&&z<=d;

@@ -1,7 +1,7 @@
 // Same floor rectangles, escalator endpoints and floor addresses as oazo.js.
 // Orient the page with Tokyo Station at the foot of the plan. The B1
 // passage is shown wider for legibility, including the transformed gaze.
-import {floorFor,publicBounds,banks} from '../world/oazoLayout.js';
+import {floorFor,publicBounds,banks,oazoStationZ} from '../world/oazoLayout.js';
 import {storeBounds} from '../world/maruzenLayout.js';
 const blue='#9eceff',furniture='#476976';
 const title=['地下連絡口','○○広場・丸善','丸善　文芸・絵本','丸善　専門書','丸善　洋書・文具'];
@@ -23,11 +23,11 @@ export function oazoMap(c,id,x,z,yaw,{line,text,dot,marker,water,ink,gold,paper,
  for(const rect of publicBounds[n])fill(rect,'#284f57');
  for(const rect of storeBounds[n]||[])fill(rect,'#314c5c');
  if(!n){
-  line(water,4,[u(0),v(-6)],[u(0),v(71.1)]);
+  line(water,4,[u(0),v(-33.5)],[u(0),v(oazoStationZ)]);
   line(water,4,[u(-6),v(-6)],[u(0),v(-6)]);
   tag('地下広場',1.4,-26);
   text('東京駅　北側地下通路へ',375,832,24,water);
-  text('大手町側',375,113,21,muted)
+  text('↑  地下店舗街・大手町駅へ',375,113,21,water)
  }else{
   // Keep the long shelving runs and cross aisles visible under zone labels.
   function row(a,b,d){fill([a-d/2,b-.42,a+d/2,b+.42],furniture)}

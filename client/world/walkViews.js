@@ -3,6 +3,7 @@ import {kitteView} from './kitteLayout.js';
 // Angles in radians: yaw is clockwise from local north, elevation is positive up.
 import {metroExits} from './nijubashi.js';
 import {bearing,scenic,doors,inside,outside,onPaving,onRoad} from './realLayout.js';
+import {villageStreet} from './villageLayout.js';
 const {sin,cos,PI,round}=Math;
 export const views={};
 const add=(id,label,x,z,yaw,elevation=0)=>views[id]={id,label,x,z,yaw,elevation};
@@ -27,6 +28,11 @@ add('stationNorthFront','東京駅 丸の内北口外観',113,-116.88,PI/2,.04);
 add('stationCentralFront','東京駅 丸の内中央口外観',116,-36.26,PI/2,.09);
 add('oazo','丸の内オアゾ　東京駅から',137,-173,-.44,.28);
 add('oazoDoor','丸の内オアゾ　正面',115,-195,.12,.40);
+add('oazoKitaguchi','丸の内北口ビル　線路側',178,-360,-2.63,.35);
+add('oazoPilotis','丸の内北口ビル　列柱と玄関',170,-333,-1.61,.19);
+add('oazoNissay','日本生命丸の内ビル',115,-146,-.70,.58);
+add('oazoCenter','新丸の内センタービル　永代通り側',127,-398,-2.60,.54);
+add('oazoHotel','丸ノ内ホテル　曲面の客室棟',174,-210,-.60,.42);
 add('oazoGlass','丸の内オアゾ　ガラスの庇',118,-202,0,.29);
 add('stationNorthDoor','東京駅 丸の内北口入口',121.83,-116.88,PI/2,.12);
 add('stationM12','東京駅 M12 地下入口',121.25,-143,-PI/2,-.04);
@@ -45,12 +51,20 @@ add('station','東京駅 丸の内口',30,-5,PI*.5+.03,.09);
 for(const [id,{label,foot,tilt}] of Object.entries(scenic)){
  if(!foot)continue;
  const {x,z,yaw}=foot;
- add(id,label,x,z,yaw,({meiji:.158,nakadori:.24,garage:.14,escalator:.155,startup:.087})[id]??(tilt||.04))
+ add(id,label,x,z,yaw,({meiji:.158,walk:.26,nakadori:.24,garage:.14,escalator:.155,startup:.087})[id]??(tilt||.04))
 }
 for(const p of Object.values(doors))add(p.id,p.label,p.x,p.z,p.yaw,.08);
 add('escalator','明治安田ヴィレッジ 1F',-160.5,270.365,-PI/2,-.03);
 add('otemachi','大手町ビル',-105,-494,-.027,.27);
 add('nakadori','丸の内仲通りビル',-145.15,249,.09,.21);
+add('walkNorth','丸仲WALK 北口',-154.46,121,-PI+.03,.125);
+add('walkSouth','丸仲WALK 南口',-157.7,242,0,.203);
+add('walkTerrace','丸仲WALK テラス',-157.7,176,PI,.12);
+add('nykGap','日比谷通り 郵船ビルと三菱商事ビルの間',-214.4,64.05,1.605,.17);
+add('nykPassage','郵船ビル 南側の通路',-204.4,61.52,PI/2+.0107,.07);
+add('nykEast','三菱商事ビル 北側の通路',-139.4,62.2,-PI/2+.0107,.09);
+add('mcMedian','三菱商事ビル前 日比谷通り',-223.45,115.5,.01,.02);
+add('kishimotoNear','日比谷通り 岸本ビル角',-207.6,236.78,-.65,-.135);
 add('atrium','明治安田ヴィレッジ アトリウム',-132,286,-1.58,.294);
 add('passage','北口からアトリウムへ',-161.8,278.3,-2.39,.28);
 add('atriumSouth','アトリウム 南通路',-161.82,309.48,PI-.054,.053);
@@ -92,6 +106,8 @@ add('glassPlaza','東京国際フォーラム ガラス棟',80,505,1.192,0.69);
 add('hallEntrance','ホールA 入口',101,437.5,-1.57,0.19);
 add('babasakiEast','馬場先通りからフォーラムへ',136,380,-2.67,0.33);
 add('notice','明治安田ヴィレッジ 北口の掲示',-159.42,253.24,3.14,-0.28);
+// Street side of the Meiji Yasuda Village thresholds (client/world/villageLayout.js).
+for(const p of villageStreet)if(!p.hidden)add(p.key,p.label,p.stand[0],p.stand[1],p.yaw,p.key==='villageExpress'?.12:.02);
 add('maruNear','丸ビル 東京駅側玄関',-5.01,56,-1.57,0.12);
 add('cross3b','日比谷通り・丸の内3rd',-208.3,251.75,-1.046,0.075);
 add('garb','GARB Tokyo',-113.62,143.896,-1.570796,0.192);
@@ -211,6 +227,9 @@ add('tokiaRail','東京ビル 線路側',168,300,-1.57,.66);
 add('tokia11','東京ビル 11番方面',103,365.8,0,-.14);
 views.tokia7=views.tokia11; // previously shared URL
 add('stationDoor','東京駅 丸の内南口',110,98.88,PI/2,.18);
+add('stationStone','東京駅 駅名碑と御車寄せ',105.5,-1,1.05,.06);
+add('stationPorch','東京駅 貴賓玄関 車寄せ',108,-9,PI/2,.12);
+add('stationPavilionNorth','東京駅 貴賓玄関 北側から',103,-30,2.05,.32);
 add('jpMorgan','東京ビル 東面',148.4,257,-PI/2,.046);
 add('kitteSide','KITTE 駅側',169,171,-1.37,.202);
 add('kitteEntry','KITTE 駅前広場側入口',kitteView.x,kitteView.z,kitteView.yaw,.24);
@@ -361,8 +380,9 @@ export const viewOrder=[
  'shinFromClub','shinGarage','shinCorner','shinAvenue','skyOverhead','renren','byebye','kitteKabanNear','shinTokyoLobb','shinTokyoPilot','shinTokyoPapas','shinTokyoCafe',
  'yurakuRail','kotsuSquare','tib','yurakuchoEast','kotsuGarage','yurakuchoOverpass','otemonFoot','sankeiNorth','stationCloser','maruFacing','maruRoad','forestRoad',
  'maruCorner','maruRibs','maruBeamsStreet','maruSky',
+ 'walkNorth','walkSouth','walkTerrace','mcMedian','kishimotoNear','nykGap','nykPassage','nykEast',
  'maruNaka','mcNaka','mcNakaDoor','nykRolex','maruNorth','maruSide','shinEast','shinSouth','urban','tokioWorks',
- 'oazo','oazoDoor','oazoGlass','stationNorthDoor','stationM12','stationCentralDoor','shinmaruEast','shinmaruWest','stationDoor','kitteSide','kitteEntry','kitteWatch','viron','pcm','hibiyaMain','hibiyaAcross','hibiyaNorth','hibiyaLobby','jpMorgan',
+ 'oazo','oazoDoor','oazoGlass','oazoNissay','oazoHotel','oazoKitaguchi','oazoPilotis','oazoCenter','stationNorthDoor','stationM12','stationCentralDoor','shinmaruEast','shinmaruWest','stationDoor','stationStone','stationPorch','stationPavilionNorth','kitteSide','kitteEntry','kitteWatch','viron','pcm','hibiyaMain','hibiyaAcross','hibiyaNorth','hibiyaLobby','jpMorgan',
  'stationEnd','stationTrack','hatobus','tokiaRail','tokia11',
  'maruWest','maruSouth','maruDown','maruFlight','maruStairs','forumSteps',
  'club','station','maruNear','mcHibiya','mc231a','nykEntry','park','parkSouthEast','tokiaTower','tokiaGarden','tokiaBench','mufg','brick','hanahiro','robuchon','garden','maru2','kaneko','tumi','walk','nakadori',

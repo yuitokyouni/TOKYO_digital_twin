@@ -1,5 +1,6 @@
 // South elevation on Marunouchi 3rd Street. Local +X runs towards Naka-dori.
-// Four bays, from the timber showroom to the shop on the corner.
+// Garage exit and timber showroom share the western bay at ground level.
+import {garageEnds,walkFront} from './marunakaFront.js';
 export function nakadori({box,beam,quad,panel,solid,surface,shade,paving,stoneFloor,door,display,opal,planter},
  {right:L,east:R,north:N,south:S}){
  const X=(L+R)/2,Z=(N+S)/2,W=R-L,D=S-N,B=W/4,F=S-4.05;
@@ -46,13 +47,17 @@ export function nakadori({box,beam,quad,panel,solid,surface,shade,paving,stoneFl
  },true);
  // First storey, except the deeper recesses along 3rd Street.
  const back=(N+F)/2;
- solid(X,back,W,F-N);
- display(X,back,W,F-N,4.97,(side,[,,v],k)=>{
-  if(side===1)return v<-D*.31?3:v<0?2:v<D*.16?4:v<D*.314?0:3;
-  if(side===3&&Math.abs(v)<6)return 5;
-  return (side*3+2*k+1)%5
- },[1,2,3]);
- box(X,.27,back,W+.14,.21,F-N+.08,alum);
+ // Leave both short ends of the lane free of the repeated shop artwork.
+ // The light wells beside the restaurant are set back from the upper piers.
+ const inset=2.18;
+ solid(X+inset/2,back,W-inset,F-N);
+ // display() emits a full floor as well as its selected facades. Confine
+ // the shop floor to the east strip, clear of the ramp and café deck.
+ display(R-1.2,back,2.4,F-N,4.97,(side,[,,v])=>v<-D*.31?3:v<0?2:v<D*.16?4:v<D*.314?0:3,[1]);
+ display(X+B/2,N+2,W-B,4,4.97,3,[2]);
+ const kit={box,panel,quad,beam,solid,surface,paving,opal,face,windows,flutes};
+ garageEnds(kit,L,N,S);
+ walkFront(kit,L,N,S,inset);
  // Windows run in continuous horizontal bands between stone piers.
  const pitch=3.59;
  box(X,4.84+pitch*4.5,Z,W-.23,pitch*9,D-.23,white,windows,W*3/4,pitch*2);
@@ -86,7 +91,9 @@ export function nakadori({box,beam,quad,panel,solid,surface,shade,paving,stoneFl
    const q=u-span/2;
    const stone=(y,w,h,d,c)=>box(...p(q,y,0),nx?d:w,h,nx?w:d,c,face,(nx?d:w)*4,1.34);
    stone(23.38,.64,28.73,.67,0xf8f6f3);
+   if(side===0&&j===0)continue; // Upper return over the garage is offset west.
    stone(8.04,1.01,2.11,.82,white);
+   if(side===3&&j>=3&&j<=9)continue;
    stone(2.61,1.01,4.8,.84,white);
    box(...p(q,.375,0),nx?.9:1.04,.36,nx?1.04:.9,0x918e8b);
    box(...p(q,5.94,0),nx?.84:1.02,2,nx?1.02:.84,0x534937);
@@ -95,7 +102,7 @@ export function nakadori({box,beam,quad,panel,solid,surface,shade,paving,stoneFl
    }
   }
  }
- const showroom=L+B*.5,entry=L+B*1.5,shop=R-B*.5;
+ const entry=L+B*1.5,shop=R-B*.5;
  const left=entry-B/2+.51,right=entry+1.06;
  solid((left+L)/2,S-1.96,left-L,4.23);
  solid((R+right)/2,S-1.96,R-right,4.23);
@@ -155,19 +162,14 @@ export function nakadori({box,beam,quad,panel,solid,surface,shade,paving,stoneFl
   g.font='500 42px "Yu Mincho","Noto Serif CJK JP",serif';
   [...'古河林業の家'].forEach((c,i)=>g.fillText(c,423+87*i,65))
  });
- const x=showroom;
- box(x,4.27,S-.07,B-.84,1.14,.46,alum);
- panel(x,4.28,S+.17,B-1.03,.96,0,white,blue);
- for(const y of [3.73,4.85])box(x,y,S+.165,B-.94,.083,.13,0xb2b5b4);
- box(x,3.69,S-2,B-.8,.14,4.27,0xc2986e);
- box(x,.266,S-2,B-.9,.15,4.1,0x9c744e);
- box(x,2,F+.19,B-.96,3.61,.18,0xc39566);
- // A glazed return closes the end of the showroom towards Marunaka Walk.
- box(L+.2,2.46,S-2.025,.51,4.64,4.05,0xbf9770);
- panel(L-.061,2.45,S-2.02,3.97,4.35,-pi/2,0xfcead8,windows,.114,.5);
- box(L-.07,4.48,S-2.02,.12,.51,4,alum);
- box(L-.07,2.35,F,.15,4.4,.13,alum);
- for(const z of [.51,1.85,3.13])for(const u of [-2.61,-1.29,0,1.29,2.61])
+ const x=L+5.72,gw=5.48;
+ box(x,4.27,S-.07,gw-.84,1.14,.46,alum);
+ panel(x,4.28,S+.17,gw-1.03,.96,0,white,blue);
+ for(const y of [3.73,4.85])box(x,y,S+.165,gw-.94,.083,.13,0xb2b5b4);
+ box(x,3.69,S-2,gw-.8,.14,4.27,0xc2986e);
+ box(x,.266,S-2,gw-.9,.15,4.1,0x9c744e);
+ box(x,2,F+.19,gw-.96,3.61,.18,0xc39566);
+ for(const z of [.51,1.85,3.13])for(const u of [-1.71,0,1.71])
   box(x+u,3.61,S-z,.51,.035,.47,white,opal);
  const bookcase=surface('naka-wood-interior',768,384,(g,w,h,r,rand)=>{
   const t=g.createLinearGradient(0,0,0,h);
@@ -187,9 +189,9 @@ export function nakadori({box,beam,quad,panel,solid,surface,shade,paving,stoneFl
    r(u+28,200,29,14,'#63482e')
   }
  });
- panel(x,1.98,F+.29,B-1,3.29,0,white,bookcase);
+ panel(x,1.98,F+.29,gw-1,3.29,0,white,bookcase);
  for(const t of [-1,1]){
-  const u=x+t*2.38;
+  const u=x+t*1.19;
   box(u,.72,S-1.31,1.98,.76,.74,0xb78659);
   box(u,1.14,S-1.31,2.08,.08,.8,0xe1b277);
   for(const v of [-.51,.51]){
@@ -198,9 +200,9 @@ export function nakadori({box,beam,quad,panel,solid,surface,shade,paving,stoneFl
    box(u+v,1.31,S-1.47,.48,.29,.05,0x524d46)
   }
  }
- if(planter)planter(x+3.26,S-2.23,.42);
- door(x,S-.1,0,B-.88,3.61);
- for(const y of [.26,2.85,3.67])box(x,y,S+.09,B-.92,.06,.078,alum);
+ if(planter)planter(x+1.8,S-2.23,.42);
+ door(x,S-.1,0,gw-.88,3.61);
+ for(const y of [.26,2.85,3.67])box(x,y,S+.09,gw-.92,.06,.078,alum);
  for(const t of [-1,1])box(x+t*.134,1.38,S+.182,.043,.91,.044,0xe4e3e0);
  const notice=surface('naka-brochure',128,192,(g,w,h,r)=>{
   r(0,0,w,h,'#faf7ed');r(12,13,103,9,'#37548a');r(12,35,103,76,'#b1956c');

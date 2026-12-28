@@ -177,7 +177,7 @@ at('west',-6.75);at('south',-37.4);carry('oazo4','oazo3',0,-27.6,'z',1);
 at('south',-26.16);at('east',-4.55);at('north',-28.1);carry('oazo3','oazo2',0,-38,'z',-1)
 at('north',-40);at('west',-6.75);at('south',-37.4);carry('oazo2','oazo1',0,-27.6,'z',1)
 at('south',-22);at('east',-5.1);at('south',-18.95);carry('oazo1','oazoB1',0,-9,'z',1)
-at('south',-3.8);at('east',0);at('south',68);thru('south','stationNorthB1')
+at('south',-3.8);at('east',0);at('south',40);thru('south','stationNorthB1')
 assert(abs(human.x-100.5)<.06)
 // The bookstore escalators run across the atrium axis. Board and let
 // both directions carry the player across every paired floor boundary.
@@ -452,12 +452,25 @@ assert(human.z<67&&Math.cos(human.yaw)>.99)
 // at both speeds, then return via the neighbouring shop under the canopy.
 {
  const previous=pace;
- for(const id of ['iiyo','iiyoTower','cadeau','bistroDouble','eirakuKoji','nykRolex','nykRolexDoor','mcNaka','mcNakaDoor','mcPlaque','mc231a','nakaBuilding','maruNaka']){
+ for(const id of ['walkNorth','walkSouth','walkTerrace','nykGap','nykPassage','nykEast','mcMedian','kishimotoNear',
+  'iiyo','iiyoTower','cadeau','bistroDouble','eirakuKoji','nykRolex','nykRolexDoor','mcNaka','mcNakaDoor','mcPlaque','mc231a','nakaBuilding','maruNaka']){
   hash(id);assert(!room&&abs(human.x-views[id].x)<.01&&abs(human.z-views[id].z)<.01,id)
   assert(abs(angleDiff(camYaw,views[id].yaw))<.01,id+' bearing')
  }
  for(const speed of [2.24,5.6]){
   pace=speed;
+  // Walk from 3rd to 2nd through both rows of posts. Turn through
+  // the gap in the terrace railing on the way back.
+  hash('walkNorth');push('W',()=>human.z>=232.5);
+  assert(abs(human.x+157.8)<.08,'WALK north approach')
+  hash('walkSouth');push('W',()=>human.z<=127);at('south',186.06);
+  at('east',-151.43);at('west',-157.7);at('south',232.5);
+  assert(!room&&abs(human.x+157.7)<.06,'Marunaka WALK return')
+  // Go straight between the steel posts and planters, then turn around.
+  hash('nykPassage');push('W',()=>human.x>=-112);
+  assert(!room&&abs(human.z-62.51)<.06,'NYK passage eastbound')
+  camYaw-=PI;push('W',()=>human.x<=-205.25);
+  assert(!room&&abs(human.z-61.51)<.06,'NYK passage return')
   // Enter between the stainless posts, turn after the tables, pass the
   // planted arch on the bank side, and return through the same gap.
   visit({id:'bistroDouble',x:-90,z:-277.1,yaw:PI/2})
@@ -512,8 +525,10 @@ console.log('Keiyo public passages to both signs, Forum – TOKIA roundtrip PASS
 hash('keiyoFront')
 {
  const same=scene
- at('east',57);thru('east','keiyoB3');at('east',-4)
- at('north',-5.36);at('east',54.8)
+ // The Marunouchi flight faces away from the gate: pass its head on the
+ // side aisle, turn and descend westwards, then leave its foot sideways.
+ at('east',57);at('south',4);at('east',69.9);at('north',0)
+ thru('west','keiyoB3');at('west',-22);at('north',-5.36);at('east',54.8)
  for(const z of [-9.6,9.6]){
   at(z<0?'north':'south',z)
   thru('west','keiyoB4');at('west',-49)
@@ -618,14 +633,21 @@ hash('keiyoFront')
 }
 hash('forumSteps');thru('north','forumB1')
 thru('north','brickWay');at('north',0);at('east',57)
-thru('east','keiyoB3');at('east',-4)
+at('south',4);at('east',69.9);at('north',0)
+thru('west','keiyoB3');at('west',-22);at('north',-5.36);at('east',-4);at('south',0)
 for(const sign of [-1,1]){
- at(sign<0?'north':'south',9.6*sign);at('east',1)
- thru('east','keiyoB4');assert(abs(human.z-9.6*sign)<.1)
- save();thru('west','keiyoB3')
- at('west',-4);at(sign<0?'south':'north',0)
+ if(sign<0){
+  // 3・4: the west flight also faces away from the gate. Pass its head on
+  // the centre line, turn and descend westwards; ride back up the same way.
+  at('east',13);at('north',-9.6);thru('west','keiyoB4');assert(abs(human.z+9.6)<.1)
+  save();thru('east','keiyoB3');at('east',13);at('south',0);at('west',-4)
+ }else{
+  at('south',9.6);at('east',1);thru('east','keiyoB4');assert(abs(human.z-9.6)<.1)
+  save();thru('west','keiyoB3');at('west',-4);at('north',0)
+ }
 }
-at('west',-9);thru('west','brickWay')
+at('north',-5.36);at('west',-22);at('south',0);thru('east','brickWay')
+at('east',70.5);at('south',4);at('west',57);at('north',0)
 at('west',37);at('south',6);thru('south','forumB1')
 at('south',6);thru('south',null)
 assert.equal(location.hash,'#forumSteps')
@@ -709,8 +731,8 @@ for(const [id,[name,x,z,yaw]] of Object.entries(routeViews)){
 // a painted wall, so a successful walk alone is insufficient.
 hash('parkLanding')
 scene.updateMatrixWorld(true)
-function sight(x,z,X,Z,h){
- const origin=new T.Vector3(x,h,z),direction=new T.Vector3(X-x,0,Z-z)
+function sight(x,z,X,Z,h,H=h){
+ const origin=new T.Vector3(x,h,z),direction=new T.Vector3(X-x,H-h,Z-z)
  const cast=new T.Raycaster(origin,direction.clone().normalize(),.01,direction.length())
  return cast.intersectObjects(scene.children.filter(obj=>obj!==person),true).some(hit=>{
   const mat=hit.object.material,m=Array.isArray(mat)?mat[hit.face.materialIndex]:mat
@@ -718,7 +740,9 @@ function sight(x,z,X,Z,h){
  })
 }
 assert(!sight(41,0,-85,0,1.6),'wall in Babasaki')
-assert(!sight(-13.75,0,-13.75,-63,1.6),'wall at the Art Road junction')
+assert(!sight(-13.75,0,-13.75,-33.5,1.6),'wall at the Art Road junction')
+// Beyond z=-33.5 the Daimyo-koji passage climbs 3.3 m on a ramp. Follow its floor at eye height.
+assert(!sight(-13.75,-33.5,-13.75,-79.5,1.6,4.9),'wall on the Daimyo-koji ramp')
 assert(!sight(-13.75,-28,-26,-28,1.6),'wall at 12')
 assert(sight(-90,-40,-90,-48,1.6),'control wall not found')
 for(const h of [1.22,1.6,1.81]){

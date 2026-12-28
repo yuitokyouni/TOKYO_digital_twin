@@ -2,7 +2,7 @@ import {eiraku,eirakuId} from './eiraku.js';
 import {maruCenter} from './maruCenter.js';
 import {gardenTower} from './gardenTower.js';
 import {taisei,northHall} from './taisei.js';
-import {kitaguchiId,hotelId} from './oazoExteriorLayout.js';
+import {oazoIds,oazoRoof} from './oazoExteriorLayout.js';
 import {oazoExterior} from './oazoExterior.js';
 import {stationNorthCanopy} from './stationRooms.js';
 import {eitai} from './eitai.js';
@@ -134,14 +134,16 @@ export function* realCitySteps(scene,block,low){
  if(bank)mizuho(scene,block,bank);yield
  const terrace=base.find(b=>b.id==='bldg_2247a8b1-3c64-48a4-bc0e-0b28999a03de');
  if(terrace)smbcEastAnnex(scene,block,terrace);yield
- const oazo=base.filter(b=>b.id===kitaguchiId||b.id===hotelId);
+ const oazo=base.filter(b=>oazoIds.has(b.id));
  oazoExterior(scene,block,oazo);yield
  const bespoke=new Set([two,park,gate,smbc,center,east,bank,terrace,...oazo,...parkPodium]);
  const materials=plateauTowers(scene,base.filter(b=>!bespoke.has(b)&&b.id!==clubId&&!mizuhoCanopies.has(b.id)),low);yield
  industrialClub(scene,block);yield
  // Keep the surveyed Eiraku roof plant inside the custom tower crown.
  const eirakuRoof=buildings.find(b=>b.id===eirakuId);
- skyline(scene,eirakuRoof?[...base,{...streetBase(eirakuRoof),minHeight:139}]:base,materials);yield
+ const roofs=base.map(oazoRoof);
+ if(eirakuRoof)roofs.push({...streetBase(eirakuRoof),minHeight:139});
+ skyline(scene,roofs,materials);yield
  tokiaFins(scene,block);yield
  tokiaGarden(scene,block);yield
  shinNorth(scene,block);yield

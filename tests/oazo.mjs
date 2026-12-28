@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import * as T from '../client/lib/three.js';
 import {oazoRooms,stackOazo} from '../client/world/oazo.js';
-import {idFor,banks,oazoViews} from '../client/world/oazoLayout.js';
+import {idFor,banks,oazoViews,oazoStationZ} from '../client/world/oazoLayout.js';
 import {streetLinks,nearbyLink} from '../client/sim/links.js';
 import {stationRooms} from '../client/world/stationRooms.js';
 import {mapPosition} from '../client/sim/undergroundAtlas.js';
@@ -69,7 +69,7 @@ for(const b of banks)for(const lane of b.lanes){
   assert(!head,'headroom '+[id,x,z,head?.object.parent.name,head?.point.y])
  }
 }
-for(let i=-39;i<=701;i++)clear('oazoB1',0,i/10);
+for(let i=-39;i<=10*oazoStationZ;i++)clear('oazoB1',0,i/10);
 for(let i=0;i<=562;i++)clear('oazo1',0,-.5-i/10);
 for(let j=2;j<=4;j++)for(let i=-60;i<=160;i++)clear(idFor(j),i/10,-40);
 console.log('Oazo: '+samples+' public clearance checks, '+steps.length+' moving lanes, return links, sight lines and station thresholds passed')

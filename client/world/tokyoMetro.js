@@ -14,7 +14,9 @@ const {abs,PI,cos,sin}=Math,H=PI/2,S=[-1,1];
 const white=0xffffff,steel=0xaab0b1,dark=0x242930,red=0xbd1c31;
 const level=s=>-12+4.5*s;
 const southAxis=33.75, southHalf=2.45;
-const inside=(x,z)=>x>=-41&&x<=53&&abs(z)<=3.4||
+// The paid island's east wall opens into Gransta Tokyo B1 (its own
+// scene, street-grid metres): a short stub carries the walker to the seam.
+const inside=(x,z)=>x>=-41&&x<=53&&abs(z)<=3.4||x>53&&x<=53.7&&abs(z)<=2.4||
   abs(x)<=12&&z>=-26&&z<=16||x>=28&&x<=53&&abs(z)<=9||
   abs(x-southAxis)<=southHalf&&z>=9&&z<=15.6||abs(x-7)<2.3&&z>=-30&&z<=-26;
 export const tokyoRooms={
@@ -22,6 +24,7 @@ export const tokyoRooms={
   contains:(x,z,r=0)=>S.every(i=>S.every(j=>inside(x+i*r,z+j*r))),
   floor:(x,z)=>abs(x)<1.8&&abs(z+12)<5.2?-Math.max(0,abs(z+12)-3.7)*.5:0,
   links:[{x:7,z:-25.4,yaw:0,width:4.6,to:'stationNorthB1',arrive:[39.2,-13,0],label:'丸の内地下北口・新丸ビルへ'},
+   {x:53.3,z:0,yaw:H,width:4.5,to:'granstaB1',seam:true,seamless:true,remote:true,arrive:[107.7,76.5,H],label:'グランスタ東京 B1・デリゾーンへ'},
    {x:-11.45,z:-18,yaw:-H,width:5.6,to:'niju7',arrive:[220.4,-288,-H],label:'行幸地下通路・大手町へ'},
    {x:-40,z:0,yaw:-H,width:5,to:'maruB1',arrive:[154,-232.3,PI],label:'丸ビル B1へ'},
    {x:southAxis,z:14.5,yaw:PI,width:4.1,to:'tokyoSouth',arrive:[0,3,PI],label:'丸の内地下南口・京葉線へ'},
@@ -532,7 +535,14 @@ function concourse(scene,block){
  panel(southAxis,1.45,23.89,4.57,2.71,PI,white,maruGlass,.93);
  hang(28.5,2.12,-H,2.45,.404,southGuide('→'),west,2.533);
  tactile(40.73,0,5,.31);
- flank(53,0,18,-H);gates(k,block,39,0,5,true);
+ // East wall with the opening into Gransta B1 and its preview stub.
+ flank(53,-5.725,6.55,-H);flank(53,5.725,6.55,-H);
+ panel(53,2.86,0,4.9,.52,-H,white,wall,1);cube(53,2.6,0,.19,.08,4.9,0x4c4c4d);
+ wing(56.5,0,7,4.9);
+ panel(56.5,1.56,-2.45,7,3.12,0,white,wall,7/4.8);panel(56.5,1.56,2.45,7,3.12,PI,white,wall,7/4.8);
+ panel(60,1.56,0,4.9,3.12,-H,white,wall,1);
+ hang(55.2,0,-H,3.9,.62,sign('グランスタ東京 B1　デリゾーン・銀の鈴','Gransta Tokyo B1    Deli Zone / Silver Bell','→'),sign('丸の内地下中央口・丸ノ内線','Marunouchi Underground Central Exit / Marunouchi Line','↑','#ffdb47','#15191d'),2.58);
+ gates(k,block,39,0,5,true);
  const entrance=sign('東京駅　丸の内地下中央口','Tokyo Station    Marunouchi Underground Central Entrance','JR','#1e1b1c');
  const exit=sign('丸の内地下中央口','Marunouchi Underground Central Exit','↑','#ffdb47','#15191d');
  hang(38.43,0,-H,5.07,.83,entrance,exit,2.634);
@@ -542,11 +552,13 @@ function concourse(scene,block){
  for(const s of S){
   hang(38.43,4.512*s,-H,3.91,.83,jj,s<0?backMetro:backWest,2.634);
   hang(44.25,2.303*s,-H,4.12,.832,departures,entrance,2.627);
-  panel(52.87,1.26,3.98*s,7.81,2.48,-H,white,maruGlass,1.33);
-  panel(52.84,2.76,3.98*s,4.71,.56,-H,white,sign('GRANSTA     TOKYO','グランスタ東京','','#463831'));
-  for(let i=0;i<6;i++)cube(52.74,1.28,s*(.53+1.41*i),.17,2.56,.067,0x453b36)
+  // Gransta showcases either side of the opening into the B1 deli zone.
+  panel(52.87,1.26,5.1675*s,5.435,2.48,-H,white,maruGlass,.93);
+  panel(52.84,2.76,5.1675*s,4.71,.56,-H,white,sign('GRANSTA     TOKYO','グランスタ東京','','#463831'));
+  cube(52.74,1.28,s*2.45,.17,2.56,.067,0x453b36);
+  for(let i=2;i<6;i++)cube(52.74,1.28,s*(.53+1.41*i),.17,2.56,.067,0x453b36);
+  block(52.88,5.275*s,.35,5.65)
  }
- block(52.88,0,.35,16.2);
  finish()
 }
 

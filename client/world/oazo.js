@@ -1,3 +1,4 @@
+import {arcade} from './arcade.js';
 import {lower} from "./oazoLower.js";
 // Shared stack for the station passage, atrium, bridges and bookshop.
 import * as T from '../lib/three.js';
@@ -67,7 +68,11 @@ export function stackOazo(scene){
    tiles(k,r,holes(true),4.5,m.ceiling,4.8)
   }
   for(const b of wells)if(b.n===n)lift(level,b,m);
-  if(!n)lower(k,m);
+  if(!n){
+   lower(k,m);
+   const north=facadeTools(level,(x,z,w,d)=>{if(z<=-33.8)block(x,z,w,d)},'オアゾ 地下店舗街',-118,217,0);
+   arcade(north,m.solid,0,true);north.finish()
+  }
   else{
    if(n===1)court(k,m);
    else upper(k,m,n);

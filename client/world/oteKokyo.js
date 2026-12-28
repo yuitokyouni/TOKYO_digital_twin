@@ -386,6 +386,7 @@ export function drawKokyo({tools,ink,flat,steel,h,originX,originZ,yaw}){
  lawson(util,-4.6,12.962);
  for(let i=0;i<16;i++){
   const z=19.594+i*1.186;
+  if(originX-z-.6< -211)break; // public C2 corridor beyond the guide column
   b(-2.986,1.535,z,.047,3.069,1.173,i%3?0x938977:0xa9a192)
  }
  // Stone return with a route guide mounted perpendicular to the walk.

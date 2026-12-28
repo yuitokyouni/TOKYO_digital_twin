@@ -1,6 +1,7 @@
 // Paid route. JR 1F and Keiyo B2 plans and photo sequence in
 // scripts/audit/keiyo-transfer.md. Model distances and levels are estimates.
 import {transferDoor,transferWidth,landingEast,depth,run} from './keiyoLayout.js';
+import {finishKit,tone} from './stationFinish.js';
 const {PI,abs}=Math,H=PI/2;
 export const southEnd={x:137.9822485207101,z:279.12};
 const {x:X,z:end}=southEnd;
@@ -150,8 +151,169 @@ function westPosters(ink){
  });
 }
 
+// ---------------------------------------------------------------------------
+// Finishes of the transfer hall (x 87..151, z −27..−9) and of Keiyo Street.
+// Bays along the north wall, west to east, follow the 2026-08-01 station
+// map: そば, the JR East 南のりかえ口 (tracks 20〜23), 土産・弁当, the JR
+// Central 南のりかえ口 (tracks 14〜19, up a short flight), then the Yaesu
+// South gates. Bay widths, recess depths, gate counts, poster spacing, the
+// ceiling fittings and the band positions are model estimates.
+const hallZ=-27,southZ=-9;
+function hallNorth(F,{wall,box,panel,ink,lit}){
+ const z=hallZ;
+ wall(87,z,92.02,z);
+ const k=F.posterRow(87,z,92,z,0,{y:2.0,start:.1});
+ F.transferGate(0,z,92,103,'east',{label:'南',en:'South',tracks:'20〜23',ceil:3.555});
+ // The third shop faces the Keiyo Street mouth: arriving from the Keiyo
+ // Line a bento shop is straight ahead and the JR Central gate is reached
+ // past its left side (1rankup.jp/tokyoeki/ke-s.html, t-ke-s-15/16).
+ const shops=[[103,107,'soba','そば処','Soba & Udon'],[107,113,'souvenir','土産・弁当','Souvenirs & Bento'],
+  [133.5,139.5,'bento','駅弁・おにぎり','Ekiben & Onigiri']];
+ for(const [u0,u1,kind,name,en] of shops){
+  F.kiosk(0,z,u0,u1,3.2,kind,name,en,3.57);
+  // Lid over the slot between the hall ceiling and the kiosk fascia.
+  box((u0+u1)/2,3.605,z-.12,u1-u0,.06,.24,0x3a2e24,lit)
+ }
+ wall(112.98,z,117.02,z);
+ F.mapBoard(114.1,1.5,z,0);
+ F.exitSign(114.1,2.62,z,0,'→');
+ aed(115.45,1.3,z,{box,panel,ink,lit});
+ F.hoseCabinet(116.35,.6,z,0);
+ F.transferGate(0,z,117,131,'central',{label:'南',en:'South',lines:'東海道・山陽新幹線',
+  linesEn:'Tokaido / Sanyo Shinkansen',tracks:'14〜19',steps:7,ceil:3.555});
+ wall(130.98,z,133.52,z);wall(139.48,z,151,z);
+ F.posterRow(139.5,z,151,z,0,{y:2.0,start:.3,first:k})
+}
+// Wall-mounted AED cabinet. Original pictogram, not a product image.
+function aed(x,y,z,{box,panel,ink,lit}){
+ const tex=ink(256,320,(g,r,t)=>{
+  r(0,0,256,320,'#f7f7f3');r(0,0,256,52,'#d7232b');t('AED',128,27,38,200,'#ffffff');
+  g.fillStyle='#d7232b';g.beginPath();g.moveTo(128,262);
+  g.bezierCurveTo(30,190,50,98,128,136);g.bezierCurveTo(206,98,226,190,128,262);g.fill();
+  g.fillStyle='#ffffff';g.beginPath();g.moveTo(142,140);g.lineTo(104,200);g.lineTo(128,200);
+  g.lineTo(114,248);g.lineTo(154,182);g.lineTo(130,182);g.closePath();g.fill();
+  t('自動体外式除細動器',128,296,19,236,'#3b3b3b')
+ });
+ box(x,y,z+.09,.44,.54,.18,0xf1f1ec,lit);
+ panel(x,y,z+.185,.40,.50,0,0xffffff,tex);
+ box(x,y+.29,z+.09,.46,.03,.2,0xd7232b,lit)
+}
+// South wall: poster cases, vending machines well away from the walked
+// line (z −15.2) and from the Keiyo turn (opening x 133.2..142.8).
+function hallSouth(F){
+ const z=southZ;
+ const k=F.posterRow(88,z,128,z,PI,{y:2.0,first:40});
+ F.vending(130,z,PI,3);
+ F.posterRow(143,z,149.6,z,PI,{y:2.0,first:k})
+}
+// Warm panelled ceiling, rows of downlights, two light troughs and lowered
+// soffits with cove lighting along the plain wall segments. Rows avoid the
+// post tops (z −22.5, −11.1) and every hanger rod.
+function hallCeiling(F,{box,lit}){
+ const y=3.555;
+ F.ceilingPanels(87,151,hallZ,southZ,y,'warm');
+ // Riser closing the step up to the 3.57 cap of the passage west of x 87.
+ box(87,(y+3.57)/2,(hallZ+southZ)/2,.03,3.57-y,southZ-hallZ,0xc9c0b0,lit);
+ for(const [a,b] of [[87,92],[113,117],[131,133.5],[139.5,151]])F.soffit(a,b,hallZ,hallZ+1.3,3.2,y+.005,tone.soffit,'s');
+ for(const [a,b] of [[87,X-width],[X+width,151]])F.soffit(a,b,southZ-1.3,southZ,3.2,y+.005,tone.soffit,'n');
+ F.soffit(149.7,151,hallZ+1.3,southZ-1.3,3.2,y+.005,tone.soffit,'w');
+ for(const z of [-24.4,-20.5,-18.4,-16.3,-14.2,-12.2])F.downlights(87,151,z-.5,z+.5,y,1.8);
+ for(const z of [-21.5,-13.2])F.troughs(87,z,151,z,y,{len:2.4,pitch:4.8,start:1.2})
+}
+// Black bands across the passage, read walking east, each just before its
+// gate (the JR East band in frame 7 of the owner's video hangs over the gate
+// zone). The backs point the other way to the Marunouchi South gate.
+function hallBands(F,ink){
+ const back=F.bandTex('丸の内南口','Marunouchi South Exit','中央通路・北通路','Central / North Passage','↑','↑');
+ const front=(jp,en,accent)=>ink(2048,240,(g,r,t)=>{
+  r(0,0,2048,240,'#1b1e22');r(0,226,2048,14,accent);
+  t('↑',100,118,150,160,'#ffffff');
+  t('新幹線 南のりかえ口',580,84,94,800,'#ffffff');
+  t('Shinkansen South Transfer',580,178,44,800,'#e4e6e8');
+  r(1020,30,3,176,'#5a6066');
+  t(jp,1536,78,46,960,'#ffffff');t(en,1536,166,28,960,'#e4e6e8')
+ });
+ F.band(91.6,-18,-H,14,2.75,3.57,front('東北・山形・秋田・北海道・上越・北陸（長野経由）新幹線のりば',
+  'Tōhoku · Yamagata · Akita · Hokkaidō · Jōetsu · Hokuriku (via Nagano) Shinkansen Tracks','#1f8a4c'),back);
+ F.band(112.4,-18,-H,14,2.75,3.57,front('東海道・山陽新幹線のりば','Tōkaidō · Sanyō Shinkansen Tracks','#1b84cd'),back)
+}
+// White-clad round columns. The north row nearest each gate carries a
+// wrapped operator sign, after the columns in frames 8–9 of the owner's
+// video (white shafts, blue JR Central sign). The shaded jrSouth post stays
+// inside for collision; the cladding is visual only.
+function cladPosts({quad,ink,lit}){
+ const n=28,r=.475,white=0xffffff;
+ const wrap=op=>{
+  const [c,lines,en,tracks]=op==='central'?['#1b84cd','東海道・山陽新幹線','Tōkaidō · Sanyō Shinkansen','14〜19']:['#1f8a4c','東北・上越・北陸新幹線','Tōhoku · Jōetsu · Hokuriku Shinkansen','20〜23'];
+  return ink(1536,512,(g,r_,t)=>{
+   r_(0,0,1536,512,c);r_(0,0,1536,6,'#ffffff66');r_(0,506,1536,6,'#ffffff66');
+   for(let k=0;k<3;k++){
+    const x=256+k*512;
+    t('新幹線',x,78,74,440,'#ffffff');t('南のりかえ口',x,160,62,470,'#ffffff');
+    t('Shinkansen South Transfer',x,228,30,470,'#eaf3ff');
+    r_(x-180,262,360,3,'#ffffff99');
+    t(lines,x,318,40,470,'#ffffff');t(en,x,372,24,470,'#eaf3ff');
+    t('のりば '+tracks+'　Tracks '+tracks,x,448,34,470,'#ffffff')
+   }
+  })
+ };
+ const signs={east:wrap('east'),central:wrap('central')};
+ for(const x of [89,98,107,116,125])for(const z of [-22.5,-11.1]){
+  const op=z===-22.5&&(x===98||x===125)?(x===98?'east':'central'):null;
+  for(let i=0;i<n;i++){
+   const a=2*PI*i/n,b=2*PI*(i+1)/n,p=(j,h,rr=r)=>[x+rr*Math.sin(j),h,z+rr*Math.cos(j)];
+   quad(p(a,0),p(b,0),p(b,3.58),p(a,3.58),0xf1eee6,lit);
+   if(op)quad(p(a,2.1,r+.009),p(b,2.1,r+.009),p(b,3.4,r+.009),p(a,3.4,r+.009),white,signs[op],1/n,1,i/n,0)
+  }
+ }
+}
+// Keiyo Street 1F: white panelled ceiling with troughs along the street, a
+// lowered soffit over the shop side and a poster row on the plain west wall.
+function streetFinish(F){
+ const y=3.555,first=descents[0];
+ F.ceilingPanels(X-width,X+width,southZ,first,y,'white');
+ for(const s of [-1,1])F.troughs(X+2.1*s,southZ,X+2.1*s,first,y,{len:2.4,pitch:3.6,start:.6});
+ F.soffit(X+3.3,X+width,southZ,first,3.25,y+.005,tone.soffit,'w');
+ F.posterRow(X-width+.15,1.1,X-width+.15,10.9,H,{y:2.0,first:60})
+}
+// First descent: stone-surrounded black sign cases on the closed west wall
+// and a green lit information panel, after frame 14 of the owner's video.
+// Lettering is original. The dark band under the ceiling follows the slope.
+function descentFinish(F,{box,panel,quad,ink,lit},y){
+ const u=X+westFace,a=descents[0],b=a+run,white=0xffffff;
+ const stone=ink(256,256,(g,r,t,R)=>{
+  r(0,0,256,256,'#5b5047');
+  for(let k=0;k<5000;k++)r(R()*256,R()*256,1+R()*2,1+R()*2,k%3?'#3f362f':'#8c8075')
+ });
+ const info=ink(1024,480,(g,r,t)=>{
+  r(0,0,1024,480,'#17b24a');r(0,0,1024,10,'#0d7d33');r(0,470,1024,10,'#0d7d33');
+  t('京葉線・武蔵野線 のりば',512,118,80,940,'#ffffff');
+  t('動く歩道では手すりにおつかまりください',512,232,50,940,'#ffffff');
+  t('Keiyō Line  /  Musashino Line  —  moving walkways ahead',512,330,34,940,'#eafff0');
+  t('Please hold the handrail on the moving walkways',512,416,30,940,'#eafff0')
+ });
+ const bay=ink(768,256,(g,r,t,R)=>{
+  const sky=g.createLinearGradient(0,0,0,256);
+  sky.addColorStop(0,'#0f2a55');sky.addColorStop(.72,'#7fb6c9');sky.addColorStop(1,'#2f6f82');
+  r(0,0,768,256,sky);
+  for(let n=0;n<60;n++)r(R()*768,R()*120,1.5,1.5,'#fff6cd');
+  g.fillStyle='#fff2ce';g.beginPath();g.arc(600,70,34,0,2*PI);g.fill();
+  for(let x=0;x<768;){const w=8+Math.floor(R()*22),h=20+R()*70;r(x,196-h,w,h,'#17304a');x+=w+1}
+  for(let n=0;n<220;n++)r(R()*768,198+R()*56,2+R()*24,1.5,n%3?'#e2f3ff59':'#ffda8466');
+  r(0,0,290,256,'#0b1e36cc');t('ベイエリアへ',145,96,46,250,'#fff9ef');
+  t('K E I Y Ō   L I N E',145,160,20,250,'#f4d8ab');r(40,190,210,2,'#dbb27b')
+ });
+ quad([u+.012,y(a)+3.05,a],[u+.012,y(b)+3.05,b],[u+.012,y(b)+3.57,b],[u+.012,y(a)+3.57,a],0x7b6b59,lit);
+ for(const [z,tex,w,h] of [[23.5,info,2.3,1.08],[27.6,bay,2.1,.7]]){
+  const yc=y(z)+2.05;
+  box(u+.06,yc,z,.12,h+.56,w+.56,white,stone,.5,.5);
+  box(u+.15,yc,z,.06,h+.14,w+.14,0x141619,lit);
+  panel(u+.185,yc,z,w,h,H,white,tex)
+ }
+}
+
 // Reuse the marble, floor, ceiling, paving and signs of the adjoining passage.
-export function transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post,hang,
+export function transferHall(scene,{box,block,quad,beam,side,panel,ink,board,wall,post,hang,
  horizontal,shell,lamp,tactile,pad,floor,ceiling,greyTile,lit,white,black,steel}){
  const red=0xc92139,way='#cc173b',up=board('出口・のりかえ　連絡通路','Passageway to Exit & Transfer','↑',false,'#288651');
  const onward=board('京葉線（武蔵野線）','Keiyō Line   /   Musashino Line','↑',false,way);
@@ -159,10 +321,14 @@ export function transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post
  const down=board('京葉線のりば　武蔵野線','Keiyō Line   /   Musashino Line','↘',false,way);
  const turn=board('京葉線　舞浜方面','Keiyō Line   for Maihama','→',false,way);
  const west=board('丸の内南口・中央通路','Marunouchi South / Central Passage','↑',true);
- shell(87,151,-27,-9);
- wall(87,-27,151,-27);wall(87,-9,X-width,-9);wall(X+width,-9,151,-9);wall(151,-27,151,-9);
- for(let x=84.44;x<150;x+=2.78)for(let z=-11;z> -27;z-=3.35)lamp(x,z);
- for(let x=83.4;x<149;x+=6.74)box(x,3.464,-18,.26,.245,17.99,0xb6b6b1);
+ const F=finishKit({box,panel,quad,beam,ink,block,lit});
+ shell(87,151,-27,-9,false);
+ wall(87,-9,X-width,-9);wall(X+width,-9,151,-9);wall(151,-27,151,-9);
+ hallNorth(F,{wall,box,panel,ink,lit});
+ hallSouth(F);
+ hallCeiling(F,{box,lit});
+ hallBands(F,ink);
+ cladPosts({quad,ink,lit});
  for(let x=89;x<134;x+=9)for(const z of [-22.5,-11.1])post(x,z,.46);
  for(const [x,num,jp,en] of [[63,'7・8','上野東京ライン','Ueno-Tokyo Line'],[79,'9・10','東海道線','Tokaido Line']]){
   hang(x,-23,0,4.25,2.72,board(num+'　'+jp,en,'',false,'#ef8721'))
@@ -228,8 +394,8 @@ export function transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post
     const p=u-s*.018;
     quad([p,A+h,a],[p,B+h,b],[p,B+h+t,b],[p,A+h+t,a],c,lit)
    }
-   if(!westGallery)strip(s*w-.32*s,s*w-.62*s,3.53,0x868781);
-   for(let i=0;i<d-.3;i+=3.15){
+   if(!westGallery&&b!==first)strip(s*w-.32*s,s*w-.62*s,3.53,0x868781);
+   if(b!==first)for(let i=0;i<d-.3;i+=3.15){
     const z=a+i+.12,q=Math.min(z+2.8,b-.04);
     const ax=X+2.1*s;
     quad([ax-.15,y(z)+3.51,z],[ax+.15,y(z)+3.51,z],[ax+.15,y(q)+3.51,q],[ax-.15,y(q)+3.51,q],0xfffeef,lit);
@@ -275,6 +441,8 @@ export function transferHall(scene,{box,block,quad,beam,side,ink,board,wall,post
   for(const s of [-1,1])box(X+s*w*.406,y(z)+3.43,z,.055,.28,.052,steel)
  }
  gransta({box,block,side,ink,post,lit,white,black,steel});
+ streetFinish(F);
+ descentFinish(F,{box,panel,quad,ink,lit},y);
  // Backlit poster cases, pilasters and close-spaced soffit lamps.
  const posters=['舞浜','海浜幕張','東京','蘇我'].map((name,i)=>ink(448,256,(g,r,t)=>{
   r(0,0,448,256,['#427783','#537fa2','#326667','#856355'][i]);

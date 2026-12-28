@@ -1,3 +1,7 @@
+import {jaPath,jaOutline,c2Cut,c6Cut,oazoPath,oazoTip,oazoJamb} from '../sim/northPassages.js';
+import {yoiOutline,yoiPaths} from '../sim/yoimachi.js';
+import {drawYoi} from './yoimachi.js';
+import {drawNorth} from './northPassages.js';
 import {oldGateFace,gateWalls,trimSpur} from '../sim/oteGateJoin.js';
 import {drawWestConcourse,westExitBoard} from './oteWestConcourse.js';
 import {drawMaruPaid} from './oteMaruPaid.js';
@@ -119,7 +123,7 @@ function build(scene,block,mitaOnly=false){
  const faces=[],ceilings=[];
  for(let i=0;i<railFaces.length;i+=3){
   const tri=railFaces.slice(i,i+3),points=tri.map(k=>railVertices[k]);
-  if(points.some(beyondMita)||(mitaOnly&&!points.some(nearMita)))continue;
+  if(points.some(oazoTip)||points.some(beyondMita)||(mitaOnly&&!points.some(nearMita)))continue;
   if(rebuiltFace(points)||oldGateFace(points))continue;
   faces.push(...tri);
   // Replace the low station ceiling across the full B2 shopping aisle.
@@ -142,6 +146,7 @@ function build(scene,block,mitaOnly=false){
  // Segmented wall skirts under the inclined passages. The cuts match the vertical profile.
  for(const loop of railWalls)for(let i=0;i<loop.length;i++){
   const [x,z]=loop[i],[u,v]=loop[(i+1)%loop.length],dx=u-x,dz=v-z;
+  if(oazoJamb(x,z)||oazoTip([x,z]))continue;
   if(x===104&&u===104)continue;
   // Remove the old end walls at the two paid extensions.
   if(x===-25.82&&u===-20.32&&z===-382.31||x===-20.38&&u===-6.98)continue;
@@ -153,11 +158,16 @@ function build(scene,block,mitaOnly=false){
   for(const [start,d,marks] of [[x,dx,[-207,-205,-202,-197,-192,-184,-181,-143,-135,-128,-122,-103,-90,-65,-16,southBank.west,-7,8.7,13.6,25.4,30.4]],[z,dz,[loft.north,loft.south,-540,-501,...forestOpenings.flat(),southBank.landing,-410,-401,-362,-349,-180,-168]]]){
    for(const m of marks){const f=(m-start)/d;if(f>0&&f<1)cuts.push(f)}
   }
+  const c2=c2Cut(z,v,u),c6=c6Cut(x,u,z);
+  if(c2)for(const [edge] of [jaOutline[0],jaOutline.at(-1)])cuts.push((edge-x)/dx);
+  if(c6)for(const [,edge] of [yoiOutline[0],yoiOutline.at(-1)])cuts.push((edge-z)/dz);
   const portal=d6Wall(x,z,u,v);
   if(portal)for(const edge of d6Cuts)cuts.push((edge-z)/dz);
   cuts.sort((a,b)=>a-b);
   for(let j=1;j<cuts.length;j++){
    const a=x+dx*cuts[j-1],b=z+dz*cuts[j-1],c=x+dx*cuts[j],d=z+dz*cuts[j];
+   if(c2&&(a+c)/2<jaOutline[0][0]&&(a+c)/2>jaOutline.at(-1)[0])continue;
+   if(c6&&(b+d)/2>yoiOutline[0][1]&&(b+d)/2<yoiOutline.at(-1)[1])continue;
    if(mzOpening((a+c)/2,(b+d)/2))continue;
    const midZ=(b+d)/2;
    if(midZ>-410&&midZ< -401&&abs(a)===3.5&&a===c)continue;
@@ -254,7 +264,8 @@ function build(scene,block,mitaOnly=false){
   const [x,z]=points[j-1],[u,v]=points[j],l=hypot(x-u,z-v),dx=(u-x)/l,dz=(v-z)/l;
   if(mitaOnly&&!nearMita([x,z])&&!nearMita([u,v]))continue;
   // Walking directions (2017) explicitly describe no tactile strip on the D6 slope.
-  if(points===nichoStair||points===nichoWalk||points===maruWalk||points===maruEscWalk||
+  if(points===jaPath||points===oazoPath||yoiPaths.includes(points)||
+     points===nichoStair||points===nichoWalk||points===maruWalk||points===maruEscWalk||
      points===westPaidWalk||points===northEscWalk||southLanes.includes(points))continue;
   if(points===d6Walk&&x===d6.top&&u===d6.bottom)continue;
   const n=ceil(l/.44);
@@ -431,7 +442,7 @@ function build(scene,block,mitaOnly=false){
  // Recessed, illuminated information cases along the wall, not billboard fare gates.
  for(const loop of railWalls)for(let i=0;i<loop.length;i++){
   const [x,z]=loop[i],[u,v]=loop[(i+1)%loop.length],l=hypot(u-x,v-z);
-  if(l<10)continue;
+  if(l<10||oazoTip([x,z]))continue;
   for(let s=6;s<l-3;s+=16.8){
    const a=x+(u-x)*s/l,b=z+(v-z)*s/l,dx=(z-v)/l,dz=(u-x)/l;
    if(b> -190||styled(a,b)||onFlight(a,b)||!railContains(a+dx*.6,b+dz*.6)&&!railContains(a-dx*.6,b-dz*.6))continue;
@@ -444,6 +455,8 @@ function build(scene,block,mitaOnly=false){
  drawNorthBank({tools,surface,flat,steel});
  drawForest({tools,ink:surface,flat,steel,floor,roof,h:Y(0,-475)});
  const west={tools,ink:surface,flat,steel,h:-4.028};
+ drawYoi(west);
+ drawNorth({...west,yellow,chart});
  drawKokyo({...west,originX:-182.35,originZ:-572.55,yaw:-H});
  const finishes=drawChiyodaWalk(west);
  drawOtemon({...west,...finishes});
@@ -457,6 +470,7 @@ export const railRoom={
  label:'東京駅 B1・大手町駅　地下連絡通路',anchor:{x:117.3,z:-143,yaw:0},
  start:[117,-138.2,.59],contains:railContains,floor:Y,build,
  links:[mitaSouth,
+ {oazoRail:true,x:118,z:-250.5,width:5.8,yaw:PI,to:'oazoB1',arrive:[0,-32.6,PI],label:'丸の内オアゾ 地下広場・東京駅'},
  {x:104.7,z:-138.2,yaw:-H,width:4.35,to:'stationNorthB1',arrive:[102,-138.2,-H],label:'M12・オアゾ・丸ノ内線方面'},...towerLinks(true)]
 };
 

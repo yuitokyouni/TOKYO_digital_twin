@@ -29,6 +29,8 @@ function bank(lower,x,z,dir,belts){
 }
 // Four two-storey banks between the paid B2 hall and B3, 40 m apart, all
 // descending westward. Positions along the hall are estimates from the section.
+// A walk reported from the 3・4 platform (December 2026) agrees: from the
+// gate you pass the top of a flight and board westwards.
 for(const x of [-16,24,64,104])bank(3,x,0,1,[-1,1]);
 // Five single-storey banks per island, also descending westward.
 for(const z of islands)for(const [x,belt] of [[-80,1],[-40,-1],[0,1],[40,-1],[80,0]])

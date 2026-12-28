@@ -8,6 +8,8 @@ import {maruViews,oazoLabels,passageLabels,oteLabels} from '../client/ui/menuEnt
 import {routeViews as parkViews} from '../client/world/brickWay.js';
 import {oazoViews} from '../client/world/oazoLayout.js';
 import {railViews,railName} from '../client/sim/rail.js';
+import {villageViews,villageLabels} from '../client/world/villageLevels.js';
+import {granstaViews,granstaLabels} from '../client/world/granstaLevels.js';
 import {places} from '../client/catalogue/places.js';
 import {occupants} from '../client/catalogue/occupants.js';
 import {buildIndex,search,suggestions,suggested,target,sections} from '../client/ui/search.js';
@@ -15,10 +17,10 @@ import {tagsFor,fold,terms} from '../client/ui/glossary.js';
 
 const railNames=Object.fromEntries(Object.entries(railViews).filter(([id])=>!oteLabels[id]).map(([id,[,x,z]])=>[id,railName(x,z)]));
 const interiors={kitte:'KITTE 丸の内',maru:'丸ビル',palace:'パレスホテル東京',hoshinoya:'星のや東京'};
-const entries=buildIndex({views,viewOrder,undergroundViews,levels,maruViews,oazoLabels,passageLabels,oteLabels,railNames,interiors,places,occupants});
+const entries=buildIndex({views,viewOrder,undergroundViews,levels,maruViews,oazoLabels,passageLabels:{...passageLabels,...villageLabels,...granstaLabels},oteLabels,railNames,interiors,places,occupants});
 
 // Every hash resolves the way viewFromLink resolves it.
-const routeViews={...parkViews,...oazoViews,...railViews};
+const routeViews={...parkViews,...oazoViews,...railViews,...villageViews,...granstaViews};
 const resolvable=hash=>{
  const id=target(hash);
  const [base,part]=id.split('-');

@@ -2,7 +2,7 @@ import {mita,mitaDZ} from './mitaSeam.js';
 import {hibRender,hibMove} from './hibiyaFrame.js';
 import {northPaths,northTies} from './northPlan.js';
 import {hib,y18,flights,hibB2,hibSpurs} from './hibiya.js';
-import {floorFor} from '../world/oazoLayout.js';
+import {floorFor,oazoStationZ} from '../world/oazoLayout.js';
 import {oazoDoor} from '../world/oazoExteriorLayout.js';
 import {chika} from './maruFrame.js';
 import {maruLinks,onNaka,onSecond} from './maruLinks.js';
@@ -23,12 +23,13 @@ const {x:forumX,z:forumZ}=streetLinks.find(v=>v.key==='forumSteps');
 const c10=passageLinks.find(v=>v.to==='yasudaB2');
 const xWest=-218,zWest=325;
 export const mapped=id=>['oteB1','tokyoOte','brickWay','keiyoGate','keiyoB3','keiyoB4','tokyoSouth','yasudaB2','niju1','niju3','forumB1','tokyoB1','kitteB1','shinmaruB1','stationNorthB1'].includes(id);
-export const facilityMapped=id=>Object.hasOwn(floorFor,id)||['kitte','shinmaru','stationNorth','stationCentral','stationConcourse','southDome','jrSouth'].includes(id);
+// The village rooms already use street-grid metres: their map transform is the identity.
+export const facilityMapped=id=>Object.hasOwn(floorFor,id)||['kitte','shinmaru','stationNorth','stationCentral','stationConcourse','southDome','jrSouth','village1','villageB1','village3','granstaB1'].includes(id);
 export function facilityGrid(id,x,z){
  if(Object.hasOwn(floorFor,id)){
   // Finish the small eastward bend before the south doorway. Both sides
   // of the shared threshold then preserve heading and lateral offset.
-  const t=Math.max(0,Math.min(1,z/64));
+  const t=Math.max(0,Math.min(1,z/(oazoStationZ-7)));
   return [oazoDoor.x+x+(100.5-oazoDoor.x)*t,oazoDoor.z+z]
  }
  if(id==='kitte'||id==='kitteB1')return kitteGrid(x,z);

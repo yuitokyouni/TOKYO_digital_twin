@@ -27,10 +27,14 @@ import {jr,art,fromSouth,toSouth,offset} from './world/southFrame.js';
 import {routeViews as parkViews} from './world/brickWay.js';
 import {parkBelt,parkRise,parkLanding,parkPier} from './world/parkCafe.js';
 import {oazoRooms,stackOazo} from './world/oazo.js';
-import {oazoViews} from './world/oazoLayout.js';
+import {oazoViews,oazoStationZ} from './world/oazoLayout.js';
 import {railViews,railName} from './sim/rail.js';
-const routeViews={...parkViews,...oazoViews,...railViews};
-import {restoreYasuda,yasudaPosition} from './world/yasudaLink.js';
+import {villageViews,villageLabels,villageInfo,villageName,villageIds} from './world/villageLevels.js';
+import {granstaViews,granstaLabels,granstaInfo,granstaName,granstaIds} from './world/granstaLevels.js';
+import {villageStreetBlocked,toLocal as villageLocal,beltSpeed as villageBelt} from './world/villageLayout.js';
+import {escalatorMotion} from './world/villageFloors.js';
+const routeViews={...parkViews,...oazoViews,...railViews,...villageViews,...granstaViews};
+import {restoreYasuda,yasudaPosition,yasudaWing,onYasudaFlight,yasudaFlight} from './world/yasudaLink.js';
 import {maruViews,oazoLabels,passageLabels,oteLabels} from './ui/menuEntries.js';
 import {gridPath,sceneRoute,approach,beyond,nearestOnPath,clear} from './sim/route.js';
 import {makeRibbon,disposeRibbon} from './world/ribbon.js';
@@ -134,7 +138,7 @@ const paidConnection=link=>link?.transfer||
  (room?.id==='jrSouth'&&link?.to==='stationConcourse');
 function manualLink(){
  const link=nearbyLink(linksHere(),actor);
- if(link?.keiyo||link?.oazo||link?.tower||link?.mita||paidConnection(link))return null;
+ if(link?.keiyo||link?.oazoRail||link?.oazo||link?.tower||link?.mita||link?.seam||paidConnection(link))return null;
  if(link&&['brickWay','yasudaB2','keiyoGate'].some(id=>room?.id===id||link.to===id)&&cos(link.yaw-camYaw)<-.1)return null;
  return link&&(link.joint||room&&Object.hasOwn(maruRooms,room.id))&&cos(camYaw-link.yaw)<.22?null:link
 }
@@ -144,6 +148,25 @@ const coords=([x,z,yaw])=>({x,z,yaw});
 // offset) through the matching reverse door. 'arrive' is for manual visits.
 function crossThreshold(link,x,z){
  const north='stationNorthB1',from=room?.id;
+ // Meiji Yasuda Village: the lobby threshold, the express foot and the
+ // escalator seams keep street-grid metres on both sides. Keep walking.
+ if(link.village||link.seamless){
+  const dest=entrances[link.to];
+  if(!dest){
+   if(!streetBlocked(x,z,.278)){leave({id:link.to,x,z},true);setLink(link.to)}
+   return true
+  }
+  let p=dest.level.snap?.(x,z)??{x,z};
+  if(link.remote){
+   // The far side is another scene in its own metres. Keep the lateral
+   // position in the lane and continue one short step past the seam.
+   const [ax,az]=link.arrive,c=cos(link.yaw),s=sin(link.yaw);
+   const d=(x-link.x)*c+(z-link.z)*s;
+   p={x:ax+d*c+.04*s,z:az+d*s-.04*c}
+  }
+  if(dest.level.contains(p.x,p.z,.278)&&enter(dest,p,null,true))setLink(shareHash().slice(1));
+  return true
+ }
  // Carry the attempted step through the opening, never the bookmark
  // inset. A diagonal step near a jamb can land outside the next mask.
  if(link.mita||link.tower){
@@ -163,7 +186,7 @@ function crossThreshold(link,x,z){
    setLink(shareHash().slice(1));
   return true
  }
- if(from!==north&&link.to!==north)return false;
+ if(!link.oazoRail&&from!==north&&link.to!==north)return false;
  const [gx,gz]=from?grid(from,x,z):[x,z];
  const to=entrances[link.to];
  if(!to){
@@ -269,6 +292,12 @@ function snapshot(){
 }
 function restore(s){
  if(!s||!s.walk||s.room&&!Object.hasOwn(entrances,s.room))throw Error();
+ // The station scene now owns the southern end of the old Oazo link.
+ // Carry legacy bookmarks across the seam without losing their heading.
+ if(s.room==='oazoB1'&&s.walk.z>oazoStationZ&&s.walk.z<=71.7&&abs(s.walk.x)<=4.5){
+  const [x,z]=northTies.oazo;
+  enter(entrances.stationNorthB1,{...s.walk,x:x+s.walk.x,z:z+s.walk.z-oazoStationZ},s.version===2?s.elevation:null);return
+ }
  // A section of the former Shin-Maru east corridor moved into the
  // station scene. Its old saves already have the right grid coordinates.
  if(s.room==='shinmaruB1'&&s.walk.x>northTies.shin[0]&&s.walk.x<=10&&
@@ -321,8 +350,14 @@ function enter(place,position=null,elevation=null,continuous=false){
  // Reopening a local bookmark should not rebuild the district's meshes.
  // Both OOTEMORI floors are in the same mesh. Keep the live scene and
  // swap collision layers, including when the initial bookmark was on B1.
+ const layers=scene.userData.layerBlocks;
  if(place!==room&&scene.userData.railBlocks&&scenes.sceneGroups.rail.has(place.id)){
   const blocks=scene.userData.railBlocks[place.id];
+  if(continuous&&hitsBlock(blocks,position.x,position.z,.278))return false;
+  room=place;roomBlocks=blocks
+ }else if(place!==room&&layers&&Object.hasOwn(layers,place.id)){
+  // The village floors are one mesh. Only the walk mask changes.
+  const blocks=layers[place.id];
   if(continuous&&hitsBlock(blocks,position.x,position.z,.278))return false;
   room=place;roomBlocks=blocks
  }else if(place!==room){
@@ -342,6 +377,8 @@ function enter(place,position=null,elevation=null,continuous=false){
    blocks=hall.userData.railBlocks[place.id]
   }else if(place.level)place.level.build(hall,record);else if(place.platform)platform(hall,record);else if(place.metro)concourse(hall,record);else interior(hall,record,place.id);
   if(continuous&&hitsBlock(blocks,position.x,position.z,.278)){disposeHall(hall);return false}
+  // Driven treads in any hall, including the B2 pair in the Park Building scene.
+  hall.userData.animate??=escalatorMotion(hall,villageBelt);
   if(room)releaseHall();
   if(mobile&&!place.metro&&life&&!(renderer instanceof CPU))releaseGpu(scene);
   roomBlocks=blocks;oazoLayer=nextOazo;stationLayer=nextStation;
@@ -490,6 +527,7 @@ async function buildCity(){
  await loading('東京駅と皇居のお濠を描画中');
  landmarks(scene,block,true);
  streets=avenue(scene,block,low||mobile,realStreets,obstacles);
+ scene.userData.animate=escalatorMotion(root,villageBelt);
  if(renderer instanceof CPU){await loading('端末用の描画データを準備中');renderer.capture(scene)}
  villageDoor=villageMotion(scene);
  await loading('車と歩行者を配置中');
@@ -567,6 +605,8 @@ function locationName(){
   if(id==='tokyoSouth'&&point.z>123)return '京葉アートロード　突き当たり';
   if(id==='tokyoSouth')return abs(point.z-art.door)<6.3?'12番 丸の内パークビル':point.z>63.6?'大名小路　地下通路':southRoom.label;
   const b2=yasudaPosition(actor);
+  if(b2&&onYasudaFlight(b2.x,b2.z))return '明治安田 B2　B1へのエスカレーター';
+  if(b2&&b2.x<yasudaFlight.x1&&b2.x>yasudaFlight.x0&&b2.z>yasudaFlight.z0)return '明治安田 B2　エスカレーターホール';
   if(b2&&b2.x< -30.5&&b2.x> -63.8&&b2.z< -3.14)return '明治安田 B2　丸の内 FOOD HALL';
   if(b2)return b2.x> -3.2?'ブリックスクエア　B2連絡口':b2.x> -20.78?'仲通り 地下連絡口':entrances.yasudaB2.label;
   if(actor.z>3){
@@ -593,6 +633,8 @@ function locationName(){
   return '丸の内オアゾ　'+(actor.x> -1.5?'空中通路':'吹き抜け')+' '+n+'F'
  }
  if(room?.id==='keiyoB4')return '京葉線　'+(human.z>0?'1・2':'3・4')+'番線 B4';
+ if(room&&villageIds.has(room.id))return villageName(room.id,actor.x,actor.z);
+ if(room&&granstaIds.has(room.id))return granstaName(actor.x,actor.z);
  if(room?.level)return room.label;
  if(room?.platform)return '千代田線　二重橋前駅 B2';
  if(room?.metro){
@@ -667,11 +709,13 @@ function showMenu(){
    actor.z>=-3?'京葉線を背に進むと突き当たりの右がパークビル、左が新東京ビルです。丸の内二重橋ビルへは左へ進み、新東京ビル側で右折します。':
    actor.z>=-14?'パークビルから下りて直進すると新東京ビル、左折すると京葉地下丸の内口です。':
    actor.x< -87?'明治安田側から見て左は出口12経由で京葉線へ。正面の下りは新東京ビル経由で丸の内二重橋ビルへ。':'12番からスターバックスを右手に見て左、すぐ右へ。ローソンを過ぎ、まんてん鮨の角を右に進むとB2への下りです。',
-  yasudaB2:'仲通りの下を通って明治安田へ。右に丸亀製麺、相馬庵、丸の内 FOOD HALLの順に並び、奥で二重橋前駅につながります。',
+  yasudaB2:'仲通りの下を通って明治安田へ。右に丸亀製麺、相馬庵、丸の内 FOOD HALLの順に並び、奥で二重橋前駅につながります。低層棟エレベーターの西隣のエスカレーターでB1のレストランフロアへ上がれます。',
   maru:'ビームス ハウス横の階段はB1・B2へ。奥の店舗沿いにもエスカレーターがあります。',
   maruF2:'吹き抜け側は踊り場で横に曲がり、3Fへ。奥の店舗沿いでも乗り継げます。',
   maru3:'吹き抜けの回廊と奥の店舗側から2Fへ下りられます。',
-  maruB2:'階段ホールまでの再現です。階段を上がるとB1 丸チカです。'
+  maruB2:'階段ホールまでの再現です。階段を上がるとB1 丸チカです。',
+  ...villageInfo,
+  ...granstaInfo
  };
  $('position').textContent=floorInfo[p.id]||(room?.level?'構内図を参考にした概略再現　｜　階段や改札に向かって歩けます':room?.platform?'階段から B1 改札へ':room?.metro?'北は大手町、南は日比谷・有楽町。東京駅へは7番の行幸地下通路、または5a・5bから丸ビル経由。':lat.toFixed(5)+'° N　'+lon.toFixed(5)+'° E');
  const pose=registeredPose();
@@ -957,7 +1001,7 @@ async function finderIndex(){
   import('./ui/search.js'),import('./catalogue/places.js'),import('./catalogue/occupants.js')]);
  const railNames=Object.fromEntries(Object.entries(railViews).filter(([id])=>!oteLabels[id]).map(([id,[,x,z]])=>[id,railName(x,z)]));
  const interiors=Object.fromEntries([...document.querySelectorAll('#interiors button')].map(b=>[b.id,b.textContent]));
- const entries=buildIndex({views,viewOrder,undergroundViews,levels,maruViews,oazoLabels,passageLabels,oteLabels,railNames,interiors,places:sites,occupants});
+ const entries=buildIndex({views,viewOrder,undergroundViews,levels,maruViews,oazoLabels,passageLabels:{...passageLabels,...villageLabels,...granstaLabels},oteLabels,railNames,interiors,places:sites,occupants});
  return finder={entries,search,suggestions,sections,target}
 }
 async function openFinder(){
@@ -1042,10 +1086,10 @@ function controls(){
   const b=document.createElement('button');b.id='nav-'+id;b.textContent=label;
   b.onclick=()=>{setLink(id);viewFromLink()};$('oazoRoute').append(b)
  }
- for(const [id,label] of Object.entries(passageLabels)){
+ for(const [id,label] of Object.entries({...passageLabels,...villageLabels,...granstaLabels})){
   const button=document.createElement('button');button.id=id;button.textContent=label;
   button.onclick=()=>{setLink(id);viewFromLink()};
-  $(/^(park|yasuda)/.test(id)?'diningRoute':'parkRoute').append(button)
+  $(/^(gransta|ginnosuzu|squareZero)/.test(id)?'granstaRoute':/^(park|yasuda)/.test(id)?'diningRoute':'parkRoute').append(button)
  }
  for(const [id,[label]] of Object.entries(maruViews)){
   const button=document.createElement('button');button.id=id;button.textContent=label;
@@ -1058,7 +1102,7 @@ function controls(){
   button.onclick=()=>{setLink(id);viewFromLink()};$('oteRoute').append(button)
  }
  for(const [id,level] of Object.entries(levels)){
-  if(oazoRooms[id]||id==='maru'||id==='brickWay'||id==='kitte')continue;
+  if(oazoRooms[id]||id==='maru'||id==='brickWay'||id==='kitte'||villageIds.has(id)||granstaIds.has(id))continue;
   const button=document.createElement('button');button.id=id;button.textContent=level.label;
   button.onclick=()=>{enter(entrances[id]);setLink(id)};
   $(id==='oteZC'?'oteRoute':'rail').append(button)
@@ -1176,6 +1220,7 @@ function isBlocked(x,z,r){
 }
 function streetBlocked(x,z,r){
   if(m12StreetBlocked(x,z,r)||villageDoor?.blocked(x,z,r)||town.outside(x,z,r)||town.inside(x,z,r))return true;
+  if(x> -200&&x< -128&&z>262&&z<300){const {u,v}=villageLocal(x,z);if(villageStreetBlocked(u,v,r))return true}
 
  for(const b of obstacles)if(abs(x-b.x)<b.w+r&&abs(z-b.z)<b.d+r)return true;
  return false
@@ -1227,10 +1272,11 @@ function walk(dt){
  }
  // Keep carrying the player when they release the controls on an escalator.
  const dx=(room?.id==='brickWay'&&parkBelt(human.x,human.z))||(stationLayer&&beltAt(room.id,human.x,human.z));
- const ride=oazoLayer||room?.id==='jrSouth'?room.level.belt(human.x,human.z):dx?[dx,0]:null;
+ const ride=room?.level?.belt?.(human.x,human.z)||(dx?[dx,0]:null);
  if(ride){
   const x=human.x+ride[0]*dt,z=human.z+ride[1]*dt;
   const seam=nearbyLink(linksHere(),human,{x,z});
+  if(seam?.village||seam?.seamless){crossThreshold(seam,x,z);return}
   if(seam?.keiyo||seam?.oazo){passDoor(seam);return}
   if(!isBlocked(x,z,.278)){human.x=x;human.z=z}
  }
@@ -1250,7 +1296,7 @@ function footY(x,z){
  if(z>261.2&&z<285.1&&x>=141.12-.05395*(z-251.55)&&x<146)return .152;
  const court=masakadoFloor(x,z);if(court!==null)return court;
  if(onRoad(x,z,9.58))return .014;
- if(z>253.36&&z<371.2&&((x>-166.55&&x< -157.04)||(x>-206.26&&x< -122.4&&z>=275.45&&z<297.8)||(x>-178.1&&x<-166.4&&z>266.69&&z<275.46)))return .207;
+ if(z>253.36&&z<371.2&&((x>-166.55&&x< -157.04)||(x>-206.26&&x< -122.4&&z>=275.45&&z<297.8)||(x>-182.05&&x<-166.4&&z>266.69&&z<275.46)))return .207;
  if(x>=-101&&x<=-65&&z>=340&&z<=376)return .144;
  const woodland=forestFloor(x,z);if(woodland!==null)return woodland;
  if(town.onPaving(x,z))return .152;
@@ -1358,7 +1404,7 @@ function updateCamera(dt,snap=false){
   nearStairs=true;
   if(autoStairs&&easeView&&abs(camPitch)<.12)aim=-cs*(cs<0?.46:.25)
  }
- if(mode===2&&room?.id==='brickWay'&&parkBelt(actor.x,actor.z)){
+ if(mode===2&&room?.id==='brickWay'&&(parkBelt(actor.x,actor.z)||onYasudaFlight(actor.x-yasudaWing.x,actor.z-yasudaWing.z))){
   nearStairs=true;
   if(autoStairs&&easeView&&abs(camPitch)<.12)aim=sn*(sn>0?.46:.24)
  }
@@ -1381,7 +1427,7 @@ function updateCamera(dt,snap=false){
   if(autoStairs&&easeView&&abs(camPitch)<.12)
    aim=down*(down>0?.45:.25)*clamp(Math.min(along+2.4,f.n*(f.step??.32)+2.4-along)/2.4,0,1)
  }
- if(mode===2&&(room?.id==='tokyoOte'||room?.id==='oteB1'||room?.id==='oteZC')){
+ if(mode===2&&(room?.id==='tokyoOte'||room?.id==='oteB1'||room?.id==='oteZC'||room?.level?.sloped)){
   const {x,z}=actor;
   const drop=room.level.floor(x-sn*1.5,z+cs*1.5)-room.level.floor(x+sn*1.5,z-cs*1.5);
   if(abs(drop)>.18){
@@ -1494,6 +1540,7 @@ function frame(t){
  if(!room)life.update(dt,clock,actor);
  else if(room?.id==='jrSouth'&&!(renderer instanceof CPU))scene.userData.moveWalks?.(clock);
  else if((stationLayer||oazoLayer)&&!(renderer instanceof CPU))(stationLayer||oazoLayer).animate(clock);
+ if(scene.userData.animate&&!(renderer instanceof CPU))scene.userData.animate(clock);
  updateCamera(dt);guideFrame(dt);updateUI();drawWalk()
 }
 function loadError(e){

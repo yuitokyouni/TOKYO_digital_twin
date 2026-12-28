@@ -54,7 +54,7 @@ import {renderNetwork} from '../scripts/audit/north-network.mjs';
 import {renderFootprint,northFootprint} from '../scripts/audit/north-footprint.mjs';
 const footprint=northFootprint(),fine=northFootprint(undefined,.05);
 assert.equal(footprint.rooms,123);
-assert.equal(footprint.perRoute.length,11);
+assert.equal(footprint.perRoute.length,12);
 assert(Math.abs(footprint.total.outsideM-fine.total.outsideM)<.5);
 assert(footprint.total.outsideM>0,'estimate must report unresolved segments');
 for(const [id,svg] of [['network',renderNetwork()],['footprint',renderFootprint()]]){

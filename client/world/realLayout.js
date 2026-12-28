@@ -1,4 +1,4 @@
-import {oazoRing} from './oazoExteriorLayout.js';
+import {oazoRing,kitaguchiId,kitaguchiFootprint} from './oazoExteriorLayout.js';
 import {mizuhoId,mizuhoCanopies,mizuhoFootprint} from './mizuhoLayout.js';
 import {squareHall,hallFootprint} from './firstSquareLayout.js';
 import {shinTokyoId,shinTokyoFootprint} from './shintokyoLayout.js';
@@ -83,6 +83,7 @@ export const northCanopy='bldg_368795e4-4ea5-4aad-92d8-1524d8463f4a';
 // floors and map. Both closed doors are recessed behind the east piers.
 export const mcPilotis={depth:5.27,span:30};
 function streetFootprints(b){
+ if(b.id===kitaguchiId)return kitaguchiFootprint(b);
  // The links across Wadakura Koji, the south drive and East Tower canopy are overhead.
  if(mizuhoCanopies.has(b.id)||b.id==='bldg_af522b82-e98e-4452-8d29-16b04b1674b2')return [];
  if(b.id===mizuhoId)return mizuhoFootprint(b);

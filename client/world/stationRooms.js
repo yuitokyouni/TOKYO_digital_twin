@@ -13,10 +13,17 @@ import {facadeTools} from './marunouchi.js';
 import {facilityGrid} from '../sim/undergroundAtlas.js';
 import {stationOutlook} from './stationOutlook.js';
 import {northDomeRoom,northThreshold,northPaidThreshold,northGateX} from './southDome.js';
+import {buildLink,linkMaterials} from './oazoLink.js';
+import {oazoStationZ} from './oazoLayout.js';
 import {northExits} from '../sim/northExits.js';
 import {northRects,northRoutes,northTies} from '../sim/northPlan.js';
 import {buildNorthExits,northStairViews} from './northExits.js';
 import {m12Rise,m12Flights,buildM12Street} from './stationM12.js';
+import {finishKit,tone} from './stationFinish.js';
+import {finishNorthB1} from './northB1Finish.js';
+import * as G from './granstaLayout.js';
+import {escalatorFlight,treads,clearGlass} from './villageStairs.js';
+import {surface} from './marunouchi.js';
 const {abs,PI,cos,sin,min,max}=Math,H=PI/2,S=[-1,1];
 const white=0xffffff, dark=0x232b30, metal=0x939c9f, pale=0xd4d4cc;
 const north=-116.88,central=-36.26,axis=39.2,m12=-143;
@@ -34,6 +41,10 @@ const paidRects=[
 ];
 const centralRects=[[-9.2,-5.3,-1.85,1.85],[-5.5,5.52,-4.6,4.6],[5.51,6.17,-.69,3.6],[6.16,10.63,-4.6,4.6]];
 const m12floor=(x,z)=>z>m12-1.55&&z<m12+1.55?m12Rise(x):0;
+// The central passage owns the upper half of the escalator pair down to
+// Gransta B1; the rest of the well (balustrades, the lower half) is solid.
+const paidPlan=(x,z)=>G.wellWalkable(G.wells.central,x,z,'upper')??area(paidRects,x,z);
+const paidContains=(x,z,r=0)=>paidPlan(x,z)&&S.every(i=>S.every(j=>paidPlan(x+i*r,z+j*r)));
 export const stationRooms={
  stationNorth:{...northDomeRoom,build(scene,block){
   northDomeRoom.build(scene,block);
@@ -46,8 +57,12 @@ export const stationRooms={
    {x:9.4,z:1.24,yaw:H,width:3.62,to:'stationConcourse',arrive:[150.5,central,H],manual:true,label:'丸の内中央口改札を入る'}
   ]},
  stationConcourse:{
-  label:'東京駅 1F　北通路・中央通路（改札内）',start:[151,north,H],contains:within(paidRects),build:paidHall,
+  label:'東京駅 1F　北通路・中央通路（改札内）',start:[151,north,H],contains:paidContains,build:paidHall,sloped:true,
+  floor:(x,z)=>G.wellFloor(G.wells.central,x,z)??0,belt:(x,z)=>G.wellBelt(G.wells.central,x,z),
   links:[
+   // Mid-flight seams of the escalators down to Gransta B1 (granstaLevels.js).
+   ...['laneDown','laneUp'].map(lane=>({x:G.wells.central.seam,z:G.wells.central[lane],yaw:H,width:1.04,to:'granstaB1',seam:true,seamless:true,
+    arrive:[G.wells.central.seam,G.wells.central[lane],H],label:'B1 グランスタ東京・銀の鈴へ'})),
    {x:148.3,z:north,yaw:-H,width:7.8,to:'stationNorth',arrive:[8.05,0,-H],manual:true,label:'丸の内北口改札を出る'},
    {x:148.3,z:central+1.24,yaw:-H,width:3.62,to:'stationCentral',arrive:[8.12,0,-H],manual:true,label:'丸の内中央口改札を出る'},
    {x:149.5,z:60.38,yaw:PI,width:4.7,to:'jrSouth',arrive:[5.5,-36,PI],label:'南通路・京葉線方面'}
@@ -58,9 +73,10 @@ export const stationRooms={
    ...northExits.map(w=>w.hall),
    {...threshold(northTies.shin),yaw:-H,width:4,to:'shinmaruB1',arrive:[-10.7,-88,-H],label:'新丸ビル 地下連絡口'},
    {...threshold(northTies.central),yaw:PI,width:4.6,to:'tokyoB1',arrive:[7,-23,PI],label:'丸の内地下中央口・南口方面'},
-   {...threshold(northTies.oazo),yaw:0,width:8.1,to:'oazoB1',arrive:[0,69.7,0],label:'丸の内オアゾ・丸善方面へ'},
+   {...threshold(northTies.oazo),yaw:0,width:8.1,to:'oazoB1',arrive:[0,oazoStationZ-1.4,0],label:'丸の内オアゾ・丸善方面へ'},
    {...threshold(northTies.east),yaw:H,width:4.35,to:'tokyoOte',arrive:[106.4,-138.2,H],label:'丸の内地下北口・東西線大手町駅方面'},
-   {...threshold(northTies.m12),yaw:H,width:2.6,to:'stationM12',label:'M12 丸の内北口・地上へ'}
+   {...threshold(northTies.m12),yaw:H,width:2.6,to:'stationM12',label:'M12 丸の内北口・地上へ'},
+   {...threshold(northTies.jrGate),yaw:H,width:5,to:'granstaB1',arrive:[G.gates.northGate.x,north,H],label:'丸の内地下北口改札　グランスタ東京 B1へ'}
   ]}
 };
 function ink(w,h,draw){
@@ -80,7 +96,8 @@ function sign(jp,en,arrow='↑',yellow=false){
   t(jp,585,56,65,827);t(en,585,131,38,820)
  })
 }
-function kit(scene,block,name,warm=false){
+function kit(scene,block,name,warm=false,link=null){
+ const gallery=(x,z)=>link&&x>=38&&z< -133;
  const q=facadeTools(scene,block,name,0,0,0),{box,quad,panel}=q;
  const plain=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
  const tiles=ink(768,768,(g,r,t,R)=>{
@@ -123,7 +140,8 @@ function kit(scene,block,name,warm=false){
  }
  function wallAt(x,z,X,Z,h){
   const w=Math.hypot(X-x,Z-z),ang=Math.atan2(z-Z,X-x);
-  panel((x+X)/2,h/2,(z+Z)/2,w,h,ang,white,wall,w/3.6,warm?1:h/3.4);
+  const stone=gallery((x+X)/2,(z+Z)/2);
+  panel((x+X)/2,h/2,(z+Z)/2,w,h,ang,white,stone?link.wall:wall,w/(stone?4.8:3.6),warm||stone?1:h/3.4);
   box((x+X)/2,.085,(z+Z)/2,abs(X-x)||.12,.17,abs(Z-z)||.12,0x545954,plain);
   box((x+X)/2,h-.05,(z+Z)/2,abs(X-x)||.12,.1,abs(Z-z)||.12,0x747975,plain)
  }
@@ -132,9 +150,16 @@ function kit(scene,block,name,warm=false){
   for(let i=0;i<X.length-1;i++)for(let j=0;j<Z.length-1;j++){
    const a=X[i],b=X[i+1],c=Z[j],d=Z[j+1],x=(a+b)/2,z=(c+d)/2;
    if(!area(rs,x,z))continue;
-   if(!cut(x,z))slab(a,b,c,d,0,tiles,warm&&(x<-5.3||x>10.7)?0xcbbdaa:white);
-   slab(a,b,c,d,top(x,z),ceiling,white,true);
-   if(!area(rs,x,c-.001))wallAt(a,c,b,c,h);
+   if(gallery(x,z)&&!cut(x,z)){
+    // World-oriented UVs keep the granite joints continuous across
+    // rectangular strips, including the scene transition at Oazo.
+    const skin=(y,m)=>quad([a,y,d],[b,y,d],[b,y,c],[a,y,c],white,m,(b-a)/4.8,(d-c)/4.8,a/4.8,-d/4.8);
+    skin(0,link.floor);skin(top(x,z),link.ceiling)
+   }else{
+    if(!cut(x,z))slab(a,b,c,d,0,tiles,warm&&(x<-5.3||x>10.7)?0xcbbdaa:white);
+    slab(a,b,c,d,top(x,z),ceiling,white,true)
+   }
+   if(!area(rs,x,c-.001)&&!opening(x,c))wallAt(a,c,b,c,h);
    if(!area(rs,x,d+.001))wallAt(b,d,a,d,h);
    if(!area(rs,a-.001,z)&&!opening(a,z))wallAt(a,d,a,c,h);
    if(!area(rs,b+.001,z)&&!opening(b,z))wallAt(b,c,b,d,h)
@@ -352,29 +377,212 @@ function northPassageView(scene,street=false){
  paidPassage(k,north,end);
  k.finish()
 }
-function paidPassage(k,z,end=205){
- const {panel,hang,light,tactile,pier}=k;
- for(let x=151;x<end;x+=4)for(const s of S)light(x,z+s*2.1,H,2.1,3.72);
- for(let x=164;x<end;x+=9)for(const s of S)pier(x,z+s*3.6,.36,3.72);
+// Finishes of the paid passages (client/world/stationFinish.js). `block` is
+// optional: the north passage is also drawn as a sight line from the dome,
+// where nothing collides.
+function paidFinish(k,block=()=>{}){
+ return finishKit({box:k.box,panel:k.panel,quad:k.quad,beam:k.beam,ink,block,lit:k.plain})
+}
+const halfOf=z=>z===north?5.3:4.6;
+// GRANSTA-style shops let into the passage walls: [z, facing, x0, x1, kind,
+// name, en]. The official 1F map puts 土産・そば along the north passage and
+// 弁当・スイーツ along the central one; their spans and depth are estimates.
+const shops=[
+ [north,PI,173.5,179.5,'souvenir','土産・雑貨','Gifts & Goods'],
+ [north,0,186,190.5,'soba','そば処','Soba Stand'],
+ [central,0,170,176,'bento','駅弁','Ekiben'],
+ [central,PI,186.5,191.5,'souvenir','スイーツ','Sweets']
+];
+// Recess footprints, outside the walkable rectangles.
+const shopRect=([z,a,x0,x1])=>{const h=halfOf(z);return a===0?[x0,x1,z-h-3.2,z-h]:[x0,x1,z+h,z+h+3.2]};
+// Poster cases along the wall z=wall between x0 and x1, skipping the reserved
+// x spans; every run is centred in its gap. Returns the next poster index.
+function posterRuns(F,wall,a,x0,x1,reserved,first=0){
+ const gaps=[],spans=reserved.filter(([p,q])=>q>x0&&p<x1).sort((p,q)=>p[0]-q[0]);
+ let x=x0;
+ for(const [p,q] of spans){if(p>x)gaps.push([x,p]);x=max(x,q)}
+ if(x<x1)gaps.push([x,x1]);
+ for(const [p,q] of gaps){
+  const L=q-p-.2,n=Math.floor(L/1.22);
+  if(n<1)continue;
+  first=F.posterRow(p+.1,wall,q-.1,wall,a,{y:2,start:(L-n*1.22)/2-.04,first})
+ }
+ return first
+}
+// A clock bracketed to the passage side of a round pier.
+function clockOnPier(k,F,x,z){
+ k.box(x,2.62,z+.24,.34,.34,.3,0x2b2f33,k.plain);
+ F.clock(x,2.62,z+.36,0)
+}
+// Backlit frosted-glass sign wall on the right before the JR East north
+// transfer gates (owner's reference frame): the title stacked vertically,
+// the rotated English, the line list and a blue pointer to the JR Central
+// lines. Size and lettering are estimates from the frame.
+function glassSign(k,block){
+ const {box,panel,plain}=k,x=202.5,zc=north+5.09,w=4.4,h=3.42;
+ const tex=ink(1280,1024,(g,r,t)=>{
+  const f=g.createLinearGradient(0,0,0,1024);f.addColorStop(0,'#cfe6da');f.addColorStop(.45,'#eef8f1');f.addColorStop(1,'#cbe2d6');r(0,0,1280,1024,f);
+  r(0,0,1280,8,'#8fa89c');
+  const column=(s,x,y0,size,step,col)=>{[...s].forEach((c,i)=>t(c,x,y0+i*step,size,size*1.1,col))};
+  column('新幹線',120,100,96,104,'#1b2b26');column('北のりかえ口',120,440,96,104,'#1b2b26');
+  g.save();g.rotate(H);
+  // Rotated 90° clockwise: a point (X,Y) of this frame lands at (-Y,X).
+  t('Shinkansen North Transfer',540,-250,44,900,'#2d4a3f');
+  t('Tōhoku・Yamagata・Akita・Hokkaidō・Jōetsu・Hokuriku (via Nagano) Shinkansen',560,-640,30,980,'#3f5d52');
+  g.restore();
+  column('東北・山形・秋田・',370,96,58,62,'#1b2b26');column('北海道・上越・北陸',460,96,58,62,'#1b2b26');column('（長野経由）新幹線',550,96,58,62,'#1b2b26');
+  r(680,100,150,150,'#1f8a4c');g.fillStyle='#ffffff';g.beginPath();g.arc(755,165,46,PI,2*PI);g.fill();r(709,165,92,52,'#ffffff');r(725,190,60,12,'#1f8a4c');
+  r(720,560,520,400,'#1b6fc2');t('東海道・山陽新幹線',980,640,54,480,'#ffffff');t('Tōkaidō・Sanyō Shinkansen',980,710,30,470,'#dcebff');t('→',980,860,170,300,'#ffffff')
+ });
+ box(x,h/2,zc,w,h,.4,0xdcefe4,plain);
+ panel(x,h/2,zc-.205,w,h,PI,white,tex);
+ box(x,3.57,zc,w,.3,.42,0x3a332d,plain);
+ box(x,.04,zc,w+.04,.08,.46,0x4a4d50,plain);
+ block(x,zc,w,.4)
+}
+// Free-standing backlit station-map pillar with a digital clock on the north
+// side before the north transfer gates (owner's reference frame). The clock
+// is a fixed display, not the current time.
+function mapPillar(k,F,block,x,z){
+ const {box,panel,plain}=k;
+ box(x,1.86,z,1.9,3.72,.52,0x2b2e32,plain);
+ const clock=ink(512,144,(g,r,t)=>{r(0,0,512,144,'#0a0c0f');r(14,14,484,116,'#111519');t('12:00',256,74,108,440,'#9fe6ff')});
+ for(const s of S){
+  const a=s>0?0:PI;
+  F.mapBoard(x,1.5,z+s*.26,a);
+  box(x,3.22,z+s*.29,1.5,.42,.06,0x101214,plain);
+  panel(x,3.22,z+s*.325,1.44,.38,a,white,clock)
+ }
+ for(const s of S)box(x+s*.97,1.86,z,.06,3.72,.56,0x44484d,plain);
+ block(x,z,1.9,.52)
+}
+// JR Central's blue sign band, drawn twice around so it reads from the
+// passage and from the gates.
+function centralColumnTex(){
+ return ink(1024,512,(g,r,t)=>{
+  r(0,0,1024,512,'#1b84cd');
+  for(const cx of [256,768]){
+   t('新幹線',cx,80,64,400,'#ffffff');t('中央のりかえ口',cx,160,54,400,'#ffffff');
+   t('Shinkansen Central Transfer',cx,222,26,400,'#e3f1ff');
+   r(cx-170,262,340,3,'#ffffff88');
+   t('東海道・山陽新幹線',cx,330,46,400,'#ffffff');t('Tōkaidō・Sanyō Shinkansen',cx,388,24,400,'#e3f1ff');
+   g.fillStyle='#ffffff';g.beginPath();g.arc(cx,455,34,PI,2*PI);g.fill();r(cx-34,455,68,30,'#ffffff');r(cx-24,470,48,8,'#1b84cd')
+  }
+ })
+}
+// A white round column wrapped with a sign band (frames 8/9 of the owner's
+// reference: the JR Central central transfer).
+function signColumn(k,block,x,z,r,tex){
+ const {quad,plain}=k,n=24,p=(a,y,rr)=>[x+rr*sin(a),y,z+rr*cos(a)];
+ for(let j=0;j<n;j++){
+  const a=2*PI*j/n,b=a+2*PI/n;
+  quad(p(a,0,r),p(b,0,r),p(b,3.72,r),p(a,3.72,r),0xf1efe9,plain);
+  quad(p(a,.06,r+.02),p(b,.06,r+.02),p(b,.18,r+.02),p(a,.18,r+.02),0x55595c,plain);
+  quad(p(a,1.75,r+.012),p(b,1.75,r+.012),p(b,3.25,r+.012),p(a,3.25,r+.012),white,tex,1/n,1,j/n,0)
+ }
+ block(x,z,2*r,2*r)
+}
+// Dark polished stone: the pier cladding and the floor bands along the walls
+// of the owner's reference frame (grain and tone are estimates).
+const darkStone=(tiles=1)=>ink(512,512,(g,r,t,R)=>{
+ r(0,0,512,512,'#34373b');
+ for(let k=0;k<9000;k++)r(R()*512,R()*512,1+R()*3,1,k%3?'#43474c':'#23262a');
+ for(let k=0;k<40;k++)r(R()*512,R()*512,20+R()*120,1,'#4a4e5366');
+ for(let i=1;i<tiles;i++){r(i*512/tiles,0,2,512,'#1f2225');r(0,i*512/tiles,512,2,'#1f2225')}
+});
+function paidPassage(k,z,end=205,F=null){
+ const {box,panel,hang,light,tactile,pier,plain}=k,half=halfOf(z),isNorth=z===north,gate=isNorth?'北':'中央',gateEn=isNorth?'North':'Central';
+ const clad=darkStone();
+ for(let x=164;x<end;x+=9)for(const s of S){
+  pier(x,z+s*3.6,.36,3.72);
+  box(x,1.86,z+s*3.6,.72,3.72,.72,white,clad,.72,3.72);
+  box(x,.06,z+s*3.6,.8,.12,.8,0x202326,plain);
+  box(x,3.66,z+s*3.6,.78,.12,.78,0x202326,plain)
+ }
  hang(151.6,z,H,7.6,sign(z===north?'丸の内北口':'丸の内中央口',z===north?'Marunouchi North Exit':'Marunouchi Central Exit','↑',true),3.72,2.89,sign('JR線 1–10番線　京葉線 →','JR Lines 1–10    Keiyō Line →'));
- tactile((151+end)/2,z,end-151,.32);
+ if(z===central){const a=G.wells.central.top-1.2,b=G.wells.central.bottom+1.2;tactile((151+a)/2,z,a-151,.32);tactile((b+end)/2,z,end-b,.32)}
+ else tactile((151+end)/2,z,end-151,.32);
  if(z===central){
   tactile(148.99,central+1.24,3.89,.32);tactile(151,central+.62,.32,1.56)
  }
- if(end<174)return;
- hang(173,z,-H,6.2,sign('在来線・新幹線','JR Lines / Shinkansen'),3.72,2.94);
- hang(194,z,H,6.2,sign('丸の内口・南通路','Marunouchi Exits / South Passage','←',true),3.72,2.94);
+ if(end<174){
+  // Street glimpse through the gates: plain troughs are enough at that distance.
+  for(let x=151;x<end;x+=4)for(const s of S)light(x,z+s*2.1,H,2.1,3.72);
+  return
+ }
+ F??=paidFinish(k);
+ // Panelled ceiling with a grid of downlights and two rows of light troughs
+ // (the troughs run between the hanging boards' rods).
+ F.ceilingPanels(147.2,end,z-half,z+half,3.71,'white');
+ const band=darkStone(4);
+ for(const s of S)k.quad([151,.006,z+s*(half-2.2)],[end,.006,z+s*(half-2.2)],[end,.006,z+s*half],[151,.006,z+s*half],white,band,(end-151)/2.4,2.2/2.4);
+ for(const s of S){
+  F.troughs(151,z+s*2.1,end,z+s*2.1,3.71,{len:2.4,pitch:4.8,start:.2});
+  for(const d of [1.25,half-.45])F.downlights(151,end,z+s*d-.01,z+s*d+.01,3.71,2.4)
+ }
+ hang(173,z,-H,6.2,sign('在来線・新幹線','JR Lines / Shinkansen'),3.72,2.94,sign('丸の内'+gate+'口','Marunouchi '+gateEn+' Exit','↑',true));
+ hang(194,z,H,6.2,sign('丸の内口・南通路','Marunouchi Exits / South Passage','←',true),3.72,2.94,sign('新幹線 '+gate+'のりかえ口','Shinkansen '+gateEn+' Transfer','↑'));
+ // Black overhead band in the JR East style, one face per direction.
+ F.band(160,z,-H,2*half-1,2.78,3.72,
+  F.bandTex('新幹線 '+gate+'のりかえ口','Shinkansen '+gateEn+' Transfer','八重洲'+gate+'口','Yaesu '+gateEn+' Exit','↑','↑',isNorth?'#1f8a4c':'#1b84cd'),
+  F.bandTex('丸の内'+gate+'口','Marunouchi '+gateEn+' Exit','南通路・京葉線','South Passage / Keiyō Line','↑','←'));
  // Known platform approach direction and line colour, not fictitious
  // stairs to train platforms where the surveyed positions are missing.
+ const boards=[];
  for(const [i,n] of [[0,'中央線 1・2番線'],[1,'山手線・京浜東北線 3–6番線'],[2,'東海道線・上野東京ライン 7–10番線']]){
   const x=169+i*14;
-  panel(x,2.34,z+4.5,5.8,.74,PI,white,sign(n,'JR Lines','←'))
+  box(x,2.34,z+half-.05,5.9,.84,.08,tone.ink,plain);
+  panel(x,2.34,z+half-.1,5.8,.74,PI,white,sign(n,'JR Lines','←'));
+  boards.push([x-2.95,x+2.95])
  }
+ // Map board, hose cabinet and exit sign by the gates; rows of backlit
+ // poster cases on both walls, clear of the shops, boards and furniture.
+ F.mapBoard(163.5,1.62,z-half,0);
+ F.hoseCabinet(152.5,.6,z-half,0);
+ F.exitSign(152.5,2.95,z-half,0,'←');
+ const reserve=a=>shops.filter(s=>s[0]===z&&s[1]===a).map(s=>[s[2]-.1,s[3]+.1]);
+ let next=posterRuns(F,z-half,0,151,154,[],isNorth?0:2);
+ next=posterRuns(F,z-half,0,162,end,[[162.5,164.5],...reserve(0),...(isNorth?[]:[[177.3,179.2]])],next);
+ next=posterRuns(F,z+half,PI,151,154,[],next);
+ posterRuns(F,z+half,PI,162,end,[...boards,...reserve(PI),...(isNorth?[[200.1,end]]:[])],next);
+ clockOnPier(k,F,173,z-3.6)
+}
+// Upper half of the escalator pair from the central passage down to
+// Gransta B1: the whole flight is drawn, the floor opening is rimmed, and a
+// pale pit with a B1 landing stub stands in for the room below.
+function centralWell(k,w,[u0,u1,v0,v1]){
+ const {box,panel,quad,beam,plain}=k,yB1=G.yB1,dy=yB1-.215+.008;
+ const config={start:w.bottom,end:w.top,lip:w.bottom+1.25,top:w.top-.87,base:.215,high:.215+G.rise,glass:clearGlass(surface),step:treads(surface),C:w.c,alloy:0xa2abb9,edge:0x414855};
+ const tools={box,panel,beam,quad,shade(){}};
+ escalatorFlight(tools,config,w.laneDown,false,dy,-1);
+ escalatorFlight(tools,config,w.laneUp,false,dy,1);
+ const stone=darkStone();
+ for(const [z,a] of [[v0+.012,0],[v1-.012,PI]])panel((u0+u1)/2,yB1/2,z,u1-u0,-yB1,a,white,stone,(u1-u0)/2.4,1.2);
+ panel(u0+.012,yB1/2,(v0+v1)/2,v1-v0,-yB1,H,white,stone,1,1.2);
+ panel(u1-.012,(yB1-.2)/2,(v0+v1)/2,v1-v0,-yB1-.2,-H,white,stone,1,1.2);
+ quad([w.bottom-.3,yB1+.004,v1],[u1,yB1+.004,v1],[u1,yB1+.004,v0],[w.bottom-.3,yB1+.004,v0],0xd7cfc2,plain);
+ quad([w.top,yB1+.006,w.laneUp+.6],[w.bottom,yB1+.006,w.laneUp+.6],[w.bottom,yB1+.006,w.laneDown-.6],[w.top,yB1+.006,w.laneDown-.6],0xd7cfc2,plain);
+ const rim=(x1,x2,z1,z2)=>box((x1+x2)/2,-.2,(z1+z2)/2,x2-x1,.42,z2-z1,0x3f4347,plain);
+ rim(u0-.12,u0,v0-.12,v1+.12);rim(u1,u1+.12,v0-.12,v1+.12);rim(u0,u1,v0-.12,v0);rim(u0,u1,v1,v1+.12);
+ for(const s of S)box(w.top-.1,.52,w.c+s*(.73+.72),1.3,1.02,.06,0xbfc7cc,plain);
+ // Glass railing on the three open sides of the floor cut.
+ const rail=(x1,x2,z1,z2)=>{box((x1+x2)/2,.55,(z1+z2)/2,x2-x1||.05,1.06,z2-z1||.05,0xd6e4ea,clearGlass(surface));box((x1+x2)/2,1.1,(z1+z2)/2,(x2-x1)||.07,.05,(z2-z1)||.07,0x9aa3a8,plain)};
+ rail(w.top+1.1,u1+.12,v0-.14,v0-.14);rail(w.top+1.1,u1+.12,v1+.14,v1+.14);rail(u1+.14,u1+.14,v0-.14,v1+.14);
+ box(w.top-2.2,2.3,w.c,.1,.52,2.3,dark,plain);
+ panel(w.top-2.26,2.3,w.c,2.2,.46,-H,white,sign('B1 グランスタ東京・銀の鈴','Gransta Tokyo B1 / Silver Bell','↓'));
+ panel(w.top-2.14,2.3,w.c,2.2,.46,H,white,sign('中央通路','Central Passage','↑'))
 }
 function paidHall(scene,block){
  const k=kit(scene,block,'東京駅　在来線改札内 1F');
- const {hang,light,tactile,pier}=k;
- k.shell([...paidRects,[146.9,152.1,61.9,72],[146.9,163,67,72]],3.72,undefined,undefined,(x,z)=>x===147&&(abs(z-central)<4.6||abs(z-north)<5.3));
+ const {hang,tactile,pier}=k,F=paidFinish(k,block);
+ // The shops are recesses outside the walkable floor: the shell leaves their
+ // mouths open and draws no floor under them. Both passages open at x=205
+ // into the Shinkansen transfer recesses, which walkers cannot enter.
+ const recess=shops.map(shopRect);
+ const w=G.wells.central,opening=[w.top-.9,w.bottom+.9,w.c-1.5,w.c+1.5];
+ k.shell([...paidRects,[146.9,152.1,61.9,72],[146.9,163,67,72],...recess,opening],3.72,(x,z)=>area(recess,x,z)||area([opening],x,z),undefined,
+  (x,z)=>(x===147||x===205)&&(abs(z-central)<4.6||abs(z-north)<5.3));
+ centralWell(k,w,opening);
  // Leave a single gate bank and a single floor across the north boundary.
  // Only the paid room registers the collision, matching the existing links.
  const dome=new T.Group();
@@ -389,32 +597,63 @@ function paidHall(scene,block){
  scene.add(hall);
  centralHall(hall,()=>{},'paid');
  block(147,central,1.82,9.2);
- for(const z of [north,central])paidPassage(k,z);
- // North/south 1F passages join via the public paid-side longitudinal
- // circulations. No transfer to the Shinkansen paid area is fabricated.
- for(let z=north+8;z<48;z+=5.5){
-  for(const s of S)light(158+s*1.65,z,0,3.4,3.72);
-  if((Math.round(z*2)%5)===0)pier(161.25,z,.24,3.72)
+ for(const z of [north,central])paidPassage(k,z,205,F);
+ for(const [z,a,x0,x1,kind,name,en] of shops)F.kiosk(a,a===0?z-halfOf(z):z+halfOf(z),x0,x1,3.2,kind,name,en,3.72);
+ F.vending(178.2,central-4.6,0,2);
+ // East ends: JR East's north transfer gates (tracks 20–23) and JR Central's
+ // central transfer gates (14–19) up the short granite flight of the owner's
+ // frames 8/9, with the backlit sign wall, the map pillar and the white sign
+ // columns in front of them. Gate counts and the flight are estimates.
+ F.transferGate(-H,205,north-5.3,north+5.3,'east',{label:'北',en:'North',tracks:'20〜23',ceil:3.7});
+ F.transferGate(-H,205,central-4.6,central+4.6,'central',{label:'中央',en:'Central',lines:'東海道・山陽新幹線',linesEn:'Tokaido / Sanyo Shinkansen',tracks:'14〜19',steps:7,ceil:3.7});
+ glassSign(k,block);
+ mapPillar(k,F,block,196,north-2.6);
+ const columnTex=centralColumnTex();
+ for(const s of S)signColumn(k,block,203.6,central+s*3.3,.43,columnTex);
+ // Spine between the passages and down to the south link: panelled ceiling,
+ // two rows of troughs, downlights and poster cases on both walls. No
+ // transfer to the Shinkansen paid area is fabricated here.
+ for(let z=north+8;z<48;z+=5.5)if((Math.round(z*2)%5)===0)pier(161.25,z,.24,3.72);
+ for(const [z0,z1] of [[north+5.3,central-4.6],[central+4.6,53.5]]){
+  F.ceilingPanels(154,162,z0,z1,3.71);
+  for(const s of S)F.troughs(158+s*2.85,z0,158+s*2.85,z1,3.71,{len:2.4,pitch:4.8,start:1.2});
+  F.downlights(154.8,161.2,z0+.4,z1-.4,3.71,3.2);
+  F.posterRow(154,z0+.4,154,z1-.4,H,{y:2});
+  F.posterRow(162,z0+.4,162,z1-.4,-H,{y:2,first:3});
+  F.exitSign(154,2.95,z0+1.2,H,'→')
  }
+ // The corner and the corridor to the south passage (owner's frame 13:
+ // paired troughs, poster cases on both walls, exit sign).
+ F.ceilingPanels(146.9,154,48.8,55.1,3.71);F.ceilingPanels(154,162,53.5,55.1,3.71);
+ F.ceilingPanels(146.9,152.1,55.1,72,3.71);F.ceilingPanels(152.1,163,67,72,3.71);
+ F.downlights(147.3,153.7,49.3,54.6,3.71,2.4);
+ for(const s of S)F.troughs(149.5+s*.55,55.1,149.5+s*.55,72,3.71,{len:2.4,pitch:3.6,start:.6});
+ F.posterRow(147.2,48.8,153.8,48.8,0,{y:2,first:1});
+ F.posterRow(152.4,55.1,161.7,55.1,PI,{y:2,first:4});
+ F.posterRow(146.9,49.1,146.9,71.8,H,{y:2,first:2});
+ F.posterRow(152.1,55.4,152.1,66.8,-H,{y:2,first:5});
+ F.exitSign(152.1,2.95,57.2,-H,'→');
  tactile(158,(north+53.5)/2,.32,53.5-north);
  tactile(153.75,51.5,8.5,.32);tactile(149.5,58,.32,16);
  for(let z=-100;z<48;z+=26)hang(158,z,0,5.7,sign('北通路・丸の内北口','North Passage / North Exit','↑',true),3.72,2.9,sign('南通路・京葉線','South Passage / Keiyō Line','↑'));
- hang(158,47.4,PI,5.7,sign('南通路・京葉線','South Passage / Keiyō Line','→'),3.72,2.9,sign('中央通路・北通路','Central / North Passage'));
+ F.band(158,49.6,PI,7,2.78,3.72,F.bandTex('南通路・京葉線','South Passage / Keiyō Line','','','→'),F.bandTex('中央通路・北通路','Central / North Passage','丸の内口','Marunouchi Exits','↑','↑'));
  hang(149.5,54.5,PI,4.7,sign('南通路・京葉線','South Passage / Keiyō Line'),3.72,2.9,sign('中央通路・北通路','Central / North Passage'));
  k.finish()
 }
 function northB1(scene,block){
- const k=kit(scene,block,'東京駅 B1 北連絡通路');
+ const m=linkMaterials(),k=kit(scene,block,'東京駅 B1 北連絡通路',false,m);
  const {box,quad,panel,plain,slab,hang,light,tactile,pier}=k;
  // A single union drives the shell, collision and map. The extra stubs
  // are sight lines into adjoining scenes, never new walkable routes.
  const stairs=northExits.map(w=>w.span(-1,w.seam));
  const high=(x,z)=>z>m12-1.55&&z<m12+1.55&&x>104.99||area(stairs,x,z);
  k.shell([...B1Rects,...stairs,[105,118,m12-1.55,m12+1.55],[104,122,-140.6,-135.7],
-  [117,122,-150,-136],[96,105,-177,northTies.oazo[1]],[-26,-9.9,-90.25,-85.75],
+  [117,122,-150,-136],[-26,-9.9,-90.25,-85.75],
   [axis-4.5,axis+4.5,northTies.central[1],-9.5],[axis-19,axis+5,-9.6,8],
   [axis-18,axis+5,7,18]],
-  3.34,high,(x,z)=>high(x,z)?7.22:3.34);
+  3.34,high,(x,z)=>high(x,z)?7.22:3.34,
+  (x,z)=>x>96&&x<105&&z<northTies.oazo[1]||x===148.9&&abs(z-north)<4.6);
+ buildLink(k,plain,m,true);
  northStairViews(scene);
  const daylight=ink(128,256,(g,r)=>{
   const sky=g.createLinearGradient(0,0,0,256);
@@ -441,6 +680,7 @@ function northB1(scene,block){
    const horizontal=x!==u;
    tactile((x+u)/2,(z+v)/2,abs(u-x)||.32,abs(v-z)||.32);
    if(i<points.length-1)tactile(u,v,.49,.49,.019);
+   if(id==='oazo'||(id==='gallery'&&i===points.length-1)||id==='east'||id==='M12')continue;
    const count=Math.max(1,Math.round(length/5.2));
    for(let j=0;j<count;j++){
     const t=(j+.5)/count,a=x+(u-x)*t,b=z+(v-z)*t;
@@ -466,7 +706,6 @@ function northB1(scene,block){
  const jrSign=sign('JR 丸の内地下北口・大手町','JR North Gate / Otemachi');
  const plazaSign=sign('丸ノ内線・新丸ビル','Marunouchi Line / Shin-Marunouchi');
  const northSign=sign('北改札方面・M8〜M12','North Gate / Exits M8–M12');
- const oazoSign=sign('丸の内オアゾ・丸善','Marunouchi oazo / MARUZEN');
  const way=(x,z,a,w,front,reverse)=>hang(x,z,a,w,front,3.34,2.69,reverse);
  way(33,-13.4,-H,5.9,sign('丸の内地下中央口・南口','Central / South Underground Exit','→',true),northSign);
  way(14,-13.4,H,5.8,sign('北改札方面・M8〜M12','North Gate / Exits M8–M12','→'),centralSign);
@@ -497,23 +736,15 @@ function northB1(scene,block){
  way(41.74,-149,PI,3.5,sign('M11 地上','Street','←',true),sign('JR線・M12・オアゾ','JR Lines / Marunouchi oazo','↑'));
  way(41.74,-154,0,3.6,sign('丸ノ内線・M10','Marunouchi Line','←'),sign('M11 地上','Street','↑',true));
  way(41.74,-163.8,0,4.3,sign('JR線・M12・オアゾ','JR Lines / Marunouchi oazo','→'),sign('丸ノ内線・M10','Marunouchi Line','→'));
- way(62,-168,-H,5.4,jrSign,plazaSign);
- way(84,-168,-H,5.4,sign('JR線・M12・オアゾ','JR Lines / Marunouchi oazo','→'),plazaSign);
- way(90,-144,PI,5.5,sign('JR線・M12・オアゾ','JR Lines / Marunouchi oazo','←'),plazaSign);
- way(95.3,-138.2,-H,4.7,sign('M12・オアゾ','Marunouchi North Exit / OAZO','←',true),plazaSign);
- way(100.5,-145.6,0,6.32,oazoSign,sign('東京駅','Tokyo Station'));
- way(105.8,-138.2,-H,4.36,jrSign,plazaSign);
- // Extend the visual cue up to the next scene, with no extra walkable floor.
- tactile(100.5,-161.4,.32,31);tactile(axis,-8.1,.32,4);
- for(let z=-150;z>-177;z-=5)light(100.5,z,0,4.4,3.34);
+ tactile(axis,-8.1,.32,4);
  for(const z of [-6,0,6,12]){
   light(axis,z,0,3.8,3.34);
   for(const s of S)box(axis+s*3,1.67,z,.57,3.34,.57,0x8b8a87,plain)
  }
  way(axis,-3,PI,4.6,centralSign,northSign);
  for(const x of [108,113,118])light(x,-138.2,H,3.5,3.34);
- tactile(111.8,-138.2,13.9,.32);tactile(100.5,-151.6,.32,11.25);
- way(102.8,m12,H,2.8,sign('M12 丸の内北口','Marunouchi North Exit','↑',true),sign('丸ノ内線・JR線','Metro / JR Lines','←'));
+ tactile(111.8,-138.2,13.9,.32);
+ way(104.1,m12,-H,2.8,sign('M12 丸の内北口','Marunouchi North Exit','↑',true),sign('丸ノ内線・JR線','Metro / JR Lines','←'));
  // Ascending from the underground corridor toward its real street exit.
  // Stair dimensions are approximate; smooth actor floor follows treads.
  for(const f of m12Flights)for(let j=0;j<f.n;j++){
@@ -534,6 +765,7 @@ function northB1(scene,block){
  box(118.03,5.49,m12,.13,3.45,3.1,0xb0c8d6,plain);
  slab(105,118,m12-1.53,m12+1.53,7.21,k.ceiling,white,true);
  hang(113.4,m12,-H,2.8,sign('M12 地上・丸の内北口','Marunouchi North Exit','↑',true),7.2,6.3);
+ finishNorthB1(k,block);
  k.finish()
 }
 export function stationNorthCanopy(scene,block,{p,h}){

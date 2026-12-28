@@ -10,9 +10,37 @@ import {canvasTexture} from '../render/texture.js';
 // and wayfinding are interpretations. The street-facing elevators do not run.
 import {foodHall,diningPlan} from './yasudaFoodHall.js';
 import * as T from '../lib/three.js';
-import {facadeTools} from './marunouchi.js';
+import {facadeTools,surface as atlas} from './marunouchi.js';
+import {escalatorFlight,treads,clearGlass} from './villageStairs.js';
 const {PI,sin,cos,abs,max,min}=Math,H=PI/2,W=0xffffff,brass=0xc09965,carbon=0x282424,glow=0xfff8dc;
-const both=[-1,1],floor=x=>min(.24,max(0,(-3.2-x)*.03));
+const both=[-1,1],ramp=x=>min(.24,max(0,(-3.2-x)*.03));
+// Escalator hall west of the low-rise lifts: an up and a down flight to the
+// B1 restaurant floor, 5.095 m above. The northern lane rises. Only the lower
+// half of each flight is walked here; the B1 room (villageLevels.js) owns the
+// upper half, and the two meet at the collision seam in the middle.
+const rise=5.095,overlap=.45;
+export const yasudaFlight={x0:-63.6,x1:-51,z0:3.14,z1:6.34,end:-61.3,start:-52.43,laneUp:4.1,laneDown:5.56,laneHalf:.52,base:.24,rise,speed:.61};
+yasudaFlight.seam=(yasudaFlight.start+yasudaFlight.end)/2;
+const onLane=z=>abs(z-yasudaFlight.laneUp)<yasudaFlight.laneHalf||abs(z-yasudaFlight.laneDown)<yasudaFlight.laneHalf;
+function escalatorPlan(x,z){
+ const f=yasudaFlight;
+ if(x<f.x0||x>f.x1||z<f.z0||z>f.z1)return false;
+ if(x<=f.end)return true;
+ return onLane(z)&&x<=f.seam+overlap
+}
+const floor=(x,z=0)=>{
+ const f=yasudaFlight;
+ if(onLane(z)&&x>f.end&&x<f.start&&z>f.z0)return f.base+(x-f.end)/(f.start-f.end)*rise;
+ return ramp(x)
+};
+const belt=(x,z)=>{
+ const f=yasudaFlight;
+ if(z<f.z0||x<f.end-.4||x>f.start+.4)return null;
+ if(abs(z-f.laneUp)<f.laneHalf)return [f.speed,0];
+ if(abs(z-f.laneDown)<f.laneHalf)return [-f.speed,0];
+ return null
+};
+export const onYasudaFlight=(x,z)=>onLane(z)&&z>yasudaFlight.z0&&x>yasudaFlight.end-.4&&x<yasudaFlight.start+.4;
 // Align the end wall with the north handrail. Walkers can also turn left
 // after walking all the way to the sign.
 const front=-1.52, back=4.3;
@@ -22,12 +50,20 @@ const plan=(x,z)=>
  (x< -11.7&&x> -20.5&&abs(z)<1.92)||
  (x< -21.2&&x> -63.8&&abs(z)<3.14)||
  (x< -40&&x> -51&&z>3&&z<5.92)||
+ escalatorPlan(x,z)||
  diningPlan(x,z);
+// Seams to the B1 room, in local metres; arrive is in street-grid metres.
+// The B1 side of the same flight is at the atlas projection of these points
+// (tests/villageFloors.mjs checks the closure).
+const b1={x:-164.5-28.505,up:313-34.15,down:313-32.69};
+const seam=(lane,arriveZ)=>({x:yasudaFlight.seam,z:lane,yaw:H,width:1.04,to:'villageB1',village:true,seam:true,remote:true,
+ arrive:[b1.x,arriveZ,H],label:'B1 レストランフロアへ'});
 // B2 is an extension of the Park Building scene. Keep the original local
 // metres for old saved walks and shared links, but never teleport at the bend.
 export const yasudaWing={
- x:-90,z:-43.3,plan,floor,build,
- link:{x:-68,z:0,yaw:-H,width:3.31,to:'niju3',arrive:[1.55,-52.6,-H],label:'二重橋前駅　3番出口へ'}
+ x:-90,z:-43.3,plan,floor,belt,build,
+ link:{x:-68,z:0,yaw:-H,width:3.31,to:'niju3',arrive:[1.55,-52.6,-H],label:'二重橋前駅　3番出口へ'},
+ seams:[seam(yasudaFlight.laneUp,b1.up),seam(yasudaFlight.laneDown,b1.down)]
 };
 export function fromYasuda({x,z,...pose}){
  return {...pose,x:x+yasudaWing.x,z:z+yasudaWing.z}
@@ -281,7 +317,9 @@ function build(scene,record){
  // Foot of the low-rise bank. Stainless doors are closed scenic objects.
  plane(-45.5,B,4.56,11,2.84,pale,W,2.3,.59);
  plane(-45.5,3.28,4.56,11,2.84,lit,0xeee3d1);
- for(const x of [-51,-40])panel(x,1.76,4.56,2.865,3.046,x===-51?H:-H,W,pale,.83);
+ // Inset from the shop wall at -40 and the escalator hall at -51: a shared
+ // plane fights in WebGL and the oak shows through the tile.
+ for(const x of [-50.988,-40.012])panel(x,1.76,4.56,2.865,3.046,x< -45?H:-H,W,pale,.83);
  panel(-45.5,1.755,5.981,11,3.03,PI,W,pale,2.9);
  box(-45.5,3.092,3.129,11.08,.532,.27,0xbcac94);
  panel(-45.5,3.092,2.964,2.46,.45,PI,W,sign('低層棟エレベーター','Low-rise elevators','','#e9ded0','#42362d'));
@@ -302,6 +340,7 @@ function build(scene,record){
   t('明治安田生命ビル',160,173,35,286,'white');r(21,235,278,2,'#ab9a7f');
   t('4F　明治安田ホール',160,286,26,293,'white');t('1F　アトリウム',160,351,26,293,'white')
  }));
+ escalatorHall({box,panel,plane,beam,quad,spot,sign,suspended,pale,light,lit,pool,B,roof});
  foodHall({box,panel,plane,block,beam,quad,disk,spot,surface,sign,pale,oak,steel,glazing,lit,pool,glowPool,B,roof});
  // West vestibule ends beside the Metro stairs, not on the street.
  plane(-67,B,0,6.4,3.34,light,W,1.34,.693);
@@ -333,4 +372,44 @@ function build(scene,record){
   for(const a of [-2.4,-.83,.83,2.4])box(-73.4+a,B+3,i*2.5,.13,.026,.13,glow,lit)
  }
  finish()
+}
+
+// Escalator hall at B2. The B2 ceiling opens above the upper half of the
+// flights; a pale shaft and a short landing stand in for the B1 floor, which
+// is walked in its own scene after the seam.
+function escalatorHall({box,panel,plane,beam,quad,spot,sign,suspended,pale,light,lit,pool,B,roof}){
+ const f=yasudaFlight,{x0,x1,z0,z1,start,end,laneUp,laneDown}=f;
+ const high=f.base+f.rise,top=roof+5.8,well=-58.2;
+ const step=treads(atlas),glass=clearGlass(atlas);
+ plane((x0+x1)/2,B,(z0+z1)/2,x1-x0,z1-z0,pale,W,2.6,.67);
+ plane((x0+x1)/2,B+.018,(z0+z1)/2,x1-x0,z1-z0,pool);
+ plane((x0+well)/2,roof,(z0+z1)/2,well-x0,z1-z0,lit,0xe7e4df);
+ for(const x of [x0+1.5,x0+4])for(const z of [z0+.9,z1-.9])spot(x,roof,z);
+ // Walls of the hall; the east wall doubles as the shaft wall up to the top.
+ panel(x0+.012,(B+roof)/2,(z0+z1)/2,z1-z0,roof-B,H,W,pale,.7);
+ panel((x0+x1)/2,(B+roof)/2,z1-.012,x1-x0,roof-B,PI,W,pale,2.6);
+ panel(x1-.012,(B+top)/2,(z0+z1)/2,z1-z0,top-B,-H,W,pale,.7,1.9);
+ // Shaft above the opening, lit from a soffit at the B1 ceiling height.
+ for(const z of [z0+.012,z1-.012])panel((well+x1)/2,(roof+top)/2,z,x1-well,top-roof,z<4?0:PI,W,pale,1.6,1.3);
+ panel(well+.012,(roof+top)/2,(z0+z1)/2,z1-z0,top-roof,H,W,pale,.7,1.3);
+ plane((well+x1)/2,top,(z0+z1)/2,x1-well,z1-z0,lit,0xece7dc);
+ box((well+x1)/2,roof-.1,z0-.01,x1-well,.2,.14,0xbdb19e);
+ for(const z of [laneUp,laneDown])box(start+.44,top-.03,z,1.4,.05,.9,0xfff6dc,lit);
+ // Landing beyond the top combs, with a glimpse of the B1 floor finish.
+ plane((start+x1)/2,high+.008,(z0+z1)/2,x1-start,z1-z0,pale,0xe5dbd2,.4,.7);
+ box(x1-.3,high+1.5,(z0+z1)/2,.1,.62,2.2,carbon);
+ panel(x1-.36,high+1.5,(z0+z1)/2,2.1,.56,-H,W,sign('B1  レストラン','B1  Restaurants','↑'));
+ // The two flights. Lane centre C decides the side of the tread light.
+ const config={start,end,lip:start+1.25,top:end-.87,base:f.base,high,glass,step,C:(laneUp+laneDown)/2,alloy:0xa2abb9,edge:0x414855};
+ const tools={box,panel,beam,quad,shade:(x,z,w,d,h)=>plane(x,h,z,w,d,pool)};
+ escalatorFlight(tools,config,laneUp,true,0,1);
+ escalatorFlight(tools,config,laneDown,true,0,-1);
+ // Deck between the lanes and dark rim under the open ceiling.
+ quad([end,B+.006,laneUp+.6],[start,B+.006,laneUp+.6],[start,B+.006,laneDown-.6],[end,B+.006,laneDown-.6],0xd7cfc2,lit);
+ for(const [a,b] of [[z0,laneUp-.6],[laneDown+.6,z1]])quad([end,B+.006,a],[start,B+.006,a],[start,B+.006,b],[end,B+.006,b],0xd7cfc2,lit);
+ // Wayfinding: a hanging sign at the hall mouth and a floor-level plate.
+ box((x0+end)/2,roof-.42,z0+.25,.14,.56,2.6,carbon);
+ panel((x0+end)/2+.08,roof-.42,z0+.25,2.5,.5,H,W,sign('B1  レストラン','B1  Restaurants  ·  Escalator','↑','#28221c','#fffce7'));
+ suspended(-57.3,2.96,-.6,2.4,1,sign('B1  レストラン','B1  Restaurants   →','','#28221c','#fffce7'),null,.42);
+ spot(x0+1.3,roof,(z0+z1)/2)
 }

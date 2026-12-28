@@ -87,6 +87,7 @@ export const terms=[
  ['福石ビル','Fukuishi Building'],['有南ビル','Yunan Building'],['九重会館ビル','Kokonoe Kaikan Building'],['有楽町店舗ビル','Yurakucho Tenpo Building'],
  ['丸の内消防署有楽町出張所','Marunouchi Fire Station Yurakucho Branch'],['旧都庁第三庁舎','Former Tokyo Government Building No. 3'],
  ['和田倉門','Wadakura Gate'],['国道1号','Route 1'],['都道404号','Route 404'],['Tokyo Innovation Base','Tokyo Innovation Base'],['丸仲WALK','Marunaka WALK'],['TOKYO創業ステーション','Tokyo Startup Station'],['Citi','Citi'],['PwC','PwC'],['AMT','AMT'],
+ ['よいまち','Yoimachi'],['タリーズコーヒー','Tully\'s Coffee'],['カンファレンスセンター','Conference Center'],['C6a','C6a'],['C2','C2'],['銀の鈴','Gin no Suzu (Silver Bell)'],['待ち合わせ場所','Meeting point'],['スクエア ゼロ','Square Zero'],['デリゾーン','Deli zone'],['スイーツ','Sweets'],['レストランフロア','Restaurant floor'],['レストラン','Restaurant'],['オフィスロビー','Office lobby'],['乗り口','Boarding point'],['下る','Down'],['上がる','Up'],['北口ロビー','North entrance lobby'],
  ['ホトリア','Hotoria'],['3×3 Lab Future','3x3 Lab Future'],['グランスタ東京','Gransta Tokyo'],['京葉ストリート','Keiyo Street'],['動輪','Driving wheel'],
  // Shops and tenants
  ['スターバックス','Starbucks'],['ナチュラルローソン','Natural Lawson'],['ローソン','Lawson'],['ドトール','Doutor'],['ミスターミニット','Mister Minit'],['COSTA COFFEE','COSTA COFFEE'],

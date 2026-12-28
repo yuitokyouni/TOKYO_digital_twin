@@ -11,6 +11,7 @@
 import {skylines} from '../data/skylines.js';
 import {surface,facadeTools,masonry} from './marunouchi.js';
 import {frontage} from './frontage.js';
+import {nykPassage,mcPassage} from './nykGap.js';
 import {mcPilotis} from './realLayout.js';
 
 const {sin,cos,atan2,hypot,PI}=Math,half=PI/2,white=0xffffff;
@@ -142,17 +143,17 @@ function stoneGrid(f,width,base,top,n,floors,glass,stone,low){
  }
  for(let a of [-1,1])f.slab(a*(width/2-.36),y,-.28,1.04,top-base,.97,warm,stone,7,7)
 }
-function verticalGlass(f,width,base,top,n,floors,glass,stone,low){
+function verticalGlass(f,width,base,top,n,floors,glass,stone,low,solidCorner=false){
  const pitch=width/n,high=top-base,y=(base+top)*.5;
  f.pane(0,y,-.27,width,high,white,glass,n/6,floors/4);
- for(let i=0;i<=n;i++){
+ for(let i=solidCorner?2:0;i<=n;i++){
   const u=(i-n/2)*pitch;
   f.slab(u,y,-.02,.18,high,.64,0x242d30);
   f.slab(u,y,.25,low?.21:.32,high,.61,0xe5e1d9,stone,6,8);
   f.slab(u+pitch/2,y,-.17,.045,high,.22,0x8d9696)
  }
  for(let j=1;j<floors;j++)f.slab(0,base+high*j/floors,-.21,width,.13,.22,0x4a504e);
- for(let s of [-1,1])f.slab(s*(width/2-.27),y,-.25,.72,high,.62,warm,stone,6,8);
+ for(let s of solidCorner?[1]:[-1,1])f.slab(s*(width/2-.27),y,-.25,.72,high,.62,warm,stone,6,8);
  f.slab(0,top-.12,-.05,width,.24,.67,0xc2c4c0)
 }
 function diamond(){
@@ -347,12 +348,13 @@ function hibiyaEntrance(k,stone){
   f.slab(a*7.9,4,-1.32,1.5,7.98,2.68,0xe7e0d8,stone,8,6);
   f.slab(a*7.9,.31,-1.32,1.53,.33,2.76,0x6a6660);
   f.post(a*5.86,-.84,[[.13,.63],[.38,.63,0x686255],[.42,.599,0x9e988e],[7.76,.599,0xc3bbb0],[8,.6,0x625d56]],12);
+  for(let i=0;i<4;i++)f.slab(a*(.91+1.38*i),3.9,-1.59,.12,.025,.12,white,k.opal)
+  if(a<0)continue; // Windowless corner and recessed service windows in mcPassage.
   f.slab(a*13.53,4,-1.05,9.78,7.99,1.96,0xddd8ce,stone,7,6);
   f.slab(a*13.53,.41,-.65,9.89,.57,1.27,0x817c75);
   f.pane(a*13.4,4.22,-.042,7.64,6.11,white,foyer(false),.8,1);
   for(let j=-2;j<=2;j++)f.slab(a*13.4+j*1.9,4.2,.023,.109,6.24,.21,ink);
   for(let h of [1.16,3.82,7.27])f.slab(a*13.4,h,.011,7.68,.14,.23,0x706a60);
-  for(let i=0;i<4;i++)f.slab(a*(.91+1.38*i),3.9,-1.59,.12,.025,.12,white,k.opal)
  }
  // Slender projecting glass-and-metal canopy and the portal piers.
  f.slab(0,4.11,-1.19,end*2,.34,3.51,0xa6a395);
@@ -366,20 +368,21 @@ function hibiyaEntrance(k,stone){
 }
 function mcLane(k,s,z,stone){
  const f=face(k,0,s*z,s===1?0:PI);
+ if(s<0){
+  mcPassage(k);
+  f.pane(0,2.05,-.73,7.28,3.97,white,foyer(false),.8,1);
+  portals(f,0,-.68,5.3,2,ink);
+  f.slab(0,3.98,-.11,7.54,.24,2.98,0x816e5d);
+  f.pane(0,3.57,-.6,3.71,.48,white,plate('三 菱 商 事 ビ ル','#383937','#e6dfd2'));
+  return
+ }
  f.slab(0,4,-2.65,84.25,8,1.21,0xd4c8be,stone,7,6);
- // North door on the street connecting Nakadori and Hibiya-dori.
  for(let j=-5;j<=5;j++){
   const x=j*7.54;
   f.pane(x,4,-1.99,7.55,7.78,white,foyer(false),.76,1,j*.22,0);
   f.slab(x,1.03,-1.66,7.62,1.81,.66,0xcac1b1,stone,5,8);
   f.slab(x,.28,-1.52,7.65,.28,.97,0x706e63);
   f.slab(x,5.47,-1.88,7.66,.14,.29,ink);
-  if(j===0&&s<0){
-   f.pane(0,2.05,-.73,7.28,3.97,white,foyer(false),.8,1);
-   portals(f,0,-.68,5.3,2,ink);
-   f.slab(0,3.98,-.11,7.54,.24,2.98,0x816e5d);
-   f.pane(0,3.57,-.6,3.71,.48,white,plate('三 菱 商 事 ビ ル','#383937','#e6dfd2'))
-  }
  }
  for(let i=0;i<12;i++){
   const x=(i-5.5)*7.54;
@@ -408,7 +411,7 @@ export function mitsubishi(scene,block,b){
   const high=face(k,.28,side*18.64,side===1?0:PI);
   // PLATEAU roof lines at 29.7 and 96.17 m above this parcel.
   stoneGrid(long,83.74,8.57,29.15,28,5,glass,stone,true);
-  verticalGlass(end,37.22,8,29.74,12,5,glass,stone,true);
+  verticalGlass(end,37.22,8,29.74,12,5,glass,stone,true,side<0);
   stoneGrid(high,66.51,30.04,95.46,20,15,glass,stone,false);
   verticalGlass(face(k,.28+33.52*side,0,side*half),37.27,29.61,96.15,12,15,glass,stone,false)
  }
@@ -697,26 +700,14 @@ export function yusen(scene,block,b){
  nykCanopy(k,stone,b);
  nykUpper(k,stone,60.76);
  nykNorth(k,stone);
- const west=face(k,-42.52,1.09,-half),south=face(k,0,23.92,0);
+ const west=face(k,-42.52,1.09,-half);
  // Daylit west windows and the service elevation facing Mitsubishi.
  west.pane(0,3.39,-1.06,25.96,6.78,white,foyer(true),2.5,1);
  west.slab(0,.59,-.84,26,1.08,.59,0xb4a493,stone,4,4);
  west.slab(0,5.21,-.88,26,.23,.6,0x685a4a);
  for(let j=-5;j<=5;j++)west.slab(j*2.13,3.45,-.96,.091,6.39,.28,0x615447);
- south.slab(-.63,3.38,-1.46,83.5,6.81,1.12,0xd6ccbd,stone,5.8,4.8);
- for(let j=-4;j<=4;j++){
-  const u=j*8.45;
-  south.pane(u,3.26,-.86,7.45,5.12,0xc2c6c6,foyer(true),.75,1,j*.15,0);
-  south.slab(u,5.83,-.74,7.55,.19,.44,ink);
-  south.slab(u,.62,-.79,7.54,.28,.4,0x72665c)
- }
- for(const side of [-1,1]){
-  if(side===-1){
-   k.box(-41.72,3.43,18.99,1.43,6.85,9.84,0xd5c3b4,stone,6,5);
-   k.box(-41.72,.36,18.99,1.49,.49,9.92,0x5b514b)
-  }
-  k.box(side*41.72,3.43,-11.43,1.43,6.85,1.57,0xe0cab8,stone,6,5)
- }
+ nykPassage(k);
+ for(const side of [-1,1])k.box(side*41.72,3.43,-11.43,1.43,6.85,1.57,0xe0cab8,stone,6,5);
  boutique(k,face(k,42.5,1.72,half));
  nykCorner(k);
  k.finish()

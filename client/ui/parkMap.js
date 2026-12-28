@@ -1,4 +1,4 @@
-import {northBounds} from '../sim/northPlan.js';
+import {northBounds,northTies} from '../sim/northPlan.js';
 import {northExits} from '../sim/northExits.js';
 import {inBrickPlan,brickMap} from './brickMap.js';
 // The map uses the model's walkable floor plan. Project the routes, POIs
@@ -78,7 +78,7 @@ const stops=[
  [B,-137,26,'丸の内二重橋ビル','s',1],[B,-90,26,'新東京ビル','e',1],
  [F,0,5,'4  国際フォーラム','s',1],[B,37,-19.6,'11  TOKIA','n',1],
  [B,-13.75,0,'大名小路','n',2],[B,kLink.x-13.75,kLink.z-133.5,'KITTE B1','s',1],
- ['shinmaruB1',-23,-48,'新丸ビル B1','w',1],['stationNorthB1',7.6,-88,'丸の内地下北口方面','e',1],['stationNorthB1',100.5,-145.9,'オアゾ方面','n',1],['stationNorthB1',105.2,-143,'M12','e',2],
+ ['shinmaruB1',-23,-48,'新丸ビル B1','w',1],['stationNorthB1',7.6,-88,'丸の内地下北口方面','e',1],['stationNorthB1',...northTies.oazo,'オアゾ方面','n',1],['stationNorthB1',105.2,-143,'M12','e',2],
  [B,-13.75,-109.5,'丸の内地下南口','n',1],
  [B,-6.79,-109.5,'南口ドーム','s',2],[B,-13.75,-73,'京葉アートロード','w',2],
  [T,33.75,0,'東京駅','n',1],[M,146,-230,'丸ビル','s',1],
