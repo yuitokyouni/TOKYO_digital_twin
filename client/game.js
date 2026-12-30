@@ -1,3 +1,5 @@
+import {centerRuns} from './sim/route.js';
+import {turns,upcoming,turnText,southCue} from './ui/turns.js';
 import {language,destination,direction,areaName,keiyoPassage,mapControls} from './ui/english.js';
 let english=false;
 function setupLanguage(){
@@ -919,8 +921,7 @@ function autopilotStep(dt){
  // point must be in clear sight, or a corner cut would wedge the walker
  // against a rail; otherwise fall back to the line itself.
  const near=nearestOnPath(leg.points,human),pts=leg.points;
- // No aim point in sight (a doorway, a corner): follow the line's next
- // vertex, which the planner already checked.
+ if(guide.south&&leg.final&&near.ahead<1.3)return false;
  // No aim point in sight (a doorway, a lane divider): rejoin the line
  // itself half a metre ahead, which the planner already checked.
  let x=near.x,z=near.z;
@@ -947,7 +948,10 @@ async function startGuide(hash,label='',en='',auto=false){
  const plan=sceneRoute(guideEdges,{scene:sceneId(),point:{x:actor.x,z:actor.z}},dest);
  if(!plan){cue('ここからの経路が見つかりません · No route from here',3);return false}
  endGuide();
- guide={hash,label,en,dest,plan,leg:null,nextCheck:0,arrived:0,auto};
+ const south=hash==='keiyoB4'&&plan.map(s=>s.scene).join('/')==='southDome/brickWay/keiyoB3/keiyoB4';
+ guide={hash,label,en,dest,plan,leg:null,nextCheck:0,arrived:0,auto,south,held:false};
+ $('guidePause').hidden=!auto;
+ $('guidePause').textContent=english?'Pause':'一時停止';
  $('guide').hidden=false;$('guideTo').textContent=english?en:label;
  tagsFor??=(await import('./ui/glossary.js').catch(()=>null))?.tagsFor;
  if(guide)planLeg();
@@ -973,6 +977,22 @@ function legOracle(from,to,margin){
  // walker's own radius.
  return (x,z,r)=>at(x,z,r)||(r!==.278&&at(x,z,.278))
 }
+// Model centre lines, anchored in the same coordinates as walls and gates.
+// Only use a run if its full width is clear for the walking avatar.
+function previewAxis(id,from,goal,blocked){
+ let anchors;
+ if(id==='brickWay'&&from.z< -100&&goal.x>70&&goal.x<76&&goal.z< -1){
+  anchors=[[art.x,-101],[art.x,-1.5],[jr.west,-1.5],[43,0],[53,0],
+   [64,-4.1],[85,-4.1],[85,goal.z]]
+ }else if(id==='keiyoB3'&&from.x< -6&&goal.z< -9&&goal.x>13&&goal.x<16){
+  anchors=[[-18,from.z],[-18,-8.6],[4,-8.6],[12,-5.6],[22,-5.6],[22,goal.z]]
+ }else return null;
+ const points=[from,...anchors.map(([x,z])=>({x,z})),goal];
+ for(let i=1;i<points.length;i++){
+  if(!clear(blocked,points[i-1],points[i],.32,.1))return null
+ }
+ return {points}
+}
 function planLeg(){
  if(!guide||streetLoading)return;
  const id=sceneId();
@@ -982,15 +1002,20 @@ function planLeg(){
   if(!plan){clearRibbon();guide.leg={scene:id,lost:true,points:[]};guideCard();return}
   guide.plan=plan;step=plan[0]
  }
- const final=!step.link,goal=final?guide.dest.point:approach(step.link);
+ const final=!step.link;
+ // On the demo's last descent, finish clear of the stairs rather than
+ // walking around the rail to the default camera point on the same island.
+ if(final&&guide.south&&guide.auto&&id==='keiyoB4'&&actor.x< -74&&actor.x> -80&&actor.z< -8)
+  guide.dest.point={x:-82.6,z:-9.6};
+ const goal=final?guide.dest.point:approach(step.link);
  // Plan with more clearance than the walker's own radius, so the line and
  // a walker following it stay off corners; narrow lanes still get a path.
  const oracle=legOracle({x:actor.x,z:actor.z},goal,room?16:36),opts={margin:room?16:36,limit:room?700000:1000000};
- const path=gridPath(oracle,{x:actor.x,z:actor.z},goal,{...opts,radius:.4})||gridPath(oracle,{x:actor.x,z:actor.z},goal,opts);
+ const path=(guide.south&&previewAxis(id,{x:actor.x,z:actor.z},goal,oracle))||gridPath(oracle,{x:actor.x,z:actor.z},goal,{...opts,radius:.4})||gridPath(oracle,{x:actor.x,z:actor.z},goal,opts);
  clearRibbon();
- const points=path?[...path.points]:[{x:actor.x,z:actor.z},goal];
+ const points=path?(room&&!guide.south?centerRuns(oracle,path.points):[...path.points]):[{x:actor.x,z:actor.z},goal];
  if(!final)points.push(beyond(step.link));
- guide.leg={scene:id,link:step.link,final,points,lost:!path};
+ guide.leg={scene:id,link:step.link,final,points,bends:turns(points),lost:!path};
  if(path){guideRibbon=makeRibbon(points,footY);scene.add(guideRibbon)}
  guideCard()
 }
@@ -1015,13 +1040,22 @@ function guideCard(){
   if(hint)hint=leg.link.door?'Tap Enter or press F':'Tap the gate button or press F'
  }
  const rest=leg.final&&near.ahead<1.6?'到着 · Arrived':Math.round(near.ahead)+' m';
+ let dist=english?(hint||(leg.final&&guide.hash==='keiyoB4'?'Check the departure board for Maihama':'3D preview · Routes may include stairs')):hint||rest;
+ if(!leg.lost&&!hint){
+  const bend=upcoming(leg.bends,near.ahead);
+  if(guide.south){
+   [next,en,dist]=southCue(leg.scene,locationName(),bend,english,actor.x)
+  }else if(bend){
+   en=next;next=turnText(bend,english)
+  }
+ }
  if($('guideNext').textContent!==next)$('guideNext').textContent=next;
  if($('guideEn').textContent!==en)$('guideEn').textContent=en;
- const dist=english?(hint||(leg.final&&guide.hash==='keiyoB4'?'Check the departure board for Maihama':'3D preview · Routes may include stairs')):hint||rest;
+
  if($('guideDist').textContent!==dist)$('guideDist').textContent=dist
 }
 function guideFrame(dt){
- if(!guide)return;
+ if(!guide||guide.held)return;
  const leg=guide.leg;
  if(!leg||leg.scene!==sceneId()){planLeg();return}
  guide.nextCheck-=dt;
@@ -1211,6 +1245,11 @@ function controls(){
  $('search').onclick=()=>$('finder').hidden?openFinder():closeFinder();
  finderControls();
  $('guideClose').onclick=endGuide;
+ $('guidePause').onclick=()=>{
+  if(!guide?.auto)return;
+  guide.held=!guide.held;
+  $('guidePause').textContent=guide.held?(english?'Resume':'再開'):(english?'Pause':'一時停止')
+ };
  $('sound').onclick=()=>setSound(muted);
  $('camera').onclick=changeView;
  $('doorAction').onclick=()=>portal();
@@ -1287,8 +1326,15 @@ function walk(dt){
  if(turn){camYaw+=turn;chase.turn(turn)}
  let rx=+k.right-Number(k.left)+joy.x,f=+k.up-Number(k.down)-joy.y;
  // Any input of the player's own ends the guide's autopilot.
- if(guide?.auto&&(rx||f||turn||finger.id!==null))guide.auto=false;
- if(autopilotStep(dt))f=1;
+ if(guide?.auto&&(rx||f||turn||finger.id!==null)){
+  guide.auto=false;guide.south=false;guide.held=false;$('guidePause').hidden=true
+ }
+ if(guide?.held){human.v=0;return}
+ if(autopilotStep(dt)){
+  const leg=guide?.leg;
+  const near=leg&&nearestOnPath(leg.points,human);
+  f=near&&upcoming(leg.bends,near.ahead)?Math.min(1,2.1/pace):1
+ }
  const yaw=chase.intent(dt,rx,f,camYaw,mode===2,finger.id!==null);
  const power=yaw===null?0:hypot(rx,f);
  const tilt=(+key.has('KeyK')-Number(key.has('KeyI')))*dt*1.24;

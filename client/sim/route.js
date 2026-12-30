@@ -192,3 +192,35 @@ export function approach(link,back=.35){
 export function beyond(link,ahead=.8){
  return approach(link,-ahead)
 }
+
+// Bias long indoor runs toward the middle of a continuous free lane.
+// Skip broad halls, openings and changing widths. Keep both endpoints,
+// including gate approaches, fixed. Never smooth across a partition.
+export function centerRuns(blocked,points){
+ const out=[points[0]],radius=.32;
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],dx=b.x-a.x,dz=b.z-a.z,len=hypot(dx,dz);
+  if(len>=14){
+   const at=(d,s)=>({x:a.x+(dx*d-dz*s)/len,z:a.z+(dz*d+dx*s)/len});
+   const span=(d,k)=>{
+    for(let r=.25;r<=8;r+=.25){
+     const p=at(d,k*r);
+     if(blocked(p.x,p.z,radius))return r
+    }
+    return Infinity
+   };
+   const samples=[];
+   for(const d of [4,len/2,len-4]){
+    const l=span(d,-1),r=span(d,1);
+    samples.push({width:l+r,offset:(r-l)/2,d})
+   }
+   const widths=samples.map(s=>s.width);
+   if(max(...widths)<12&&max(...widths)-min(...widths)<1&&samples.some(s=>abs(s.offset)>.45)){
+    const run=[a,...samples.map(s=>at(s.d,s.offset)),b];
+    if(run.every((p,j)=>!j||clear(blocked,run[j-1],p,radius,.12)))out.push(...run.slice(1,-1))
+   }
+  }
+  out.push(b)
+ }
+ return out
+}

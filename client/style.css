@@ -104,3 +104,7 @@ label{display:flex;justify-content:space-between;align-items:center;border-top:1
 .walkLang button{border:1px solid #ffffff4d;border-radius:20px;padding-inline:14px}
 html:lang(en) #guideNext,html:lang(en) #guideEn{white-space:normal;overflow-wrap:anywhere}
 html:lang(en) #guideDist{font-size:12px;color:#d4e1df}
+#guidePause{padding:9px 11px;background:#a6f0d3;color:#102730;font-weight:650;font-size:13px;border-radius:16px;white-space:nowrap}
+#guideNext,#guideEn{white-space:normal;overflow-wrap:anywhere}
+#guideDist{font-size:12px;color:#cfdfdd}
+@media(max-width:480px){#guide{gap:5px;padding-left:12px}#guidePause{padding:10px 8px}#guideClose{width:30px}}
