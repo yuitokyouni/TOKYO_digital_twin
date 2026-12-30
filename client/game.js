@@ -1,3 +1,36 @@
+import {centerRuns} from './sim/route.js';
+import {turns,upcoming,turnText,southCue} from './ui/turns.js';
+import {language,destination,direction,areaName,keiyoPassage,mapControls} from './ui/english.js';
+let english=false;
+function setupLanguage(){
+ let saved;
+ try{saved=localStorage.getItem('keiyo.lang')}catch{}
+ const lang=language(location.href,saved,navigator.language);
+ english=lang==='en';
+ document.documentElement.lang=lang;
+ try{localStorage.setItem('keiyo.lang',lang)}catch{}
+ $('keiyoPreview').href='/keiyo.html?lang='+lang;
+ $('switchLang').onclick=()=>{
+  const url=new URL(location.href);
+  url.searchParams.set('lang',english?'ja':'en');
+  url.hash=shareHash();
+  location.replace(url.href)
+ };
+ if(!english)return;
+ document.title='Tokyo Station · 3D walking preview';
+ for(const [id,label] of Object.entries({
+  screen:'3D walking preview',area:'Map and places',search:'Search destinations (/)',sound:'Ambient sound',
+  camera:'Change view',menu:'Map and settings',guideClose:'End preview',finderInput:'Search destinations',
+  hits:'Search results',steer:'Walk',closemenu:'Close',overlay:'Walking map'
+ })){
+  $(id).title=label;$(id).setAttribute('aria-label',label)
+ }
+ $('switchLang').textContent='日本語';
+ $('keiyoPreview').textContent='Keiyo Line preview for Maihama';
+ $('finderInput').placeholder='Search a station, gate or shop';
+ $('finderHint').textContent='Select a name to jump there, or Guide to walk from here. Preview only. Routes may include stairs.';
+ $('retryload').textContent='Reload';
+}
 import {mitaStep} from './sim/mitaSeam.js';
 import {walkEye} from './sim/perspective.js';
 import {northRecovery,northTies} from './sim/northPlan.js';
@@ -465,10 +498,11 @@ function cue(text,duration=2.3){
 }
 function icon(id,name){$(id).setAttribute('href','#'+name)}
 async function loading(message){
- $('loadtext').textContent=message;
+ $('loadtext').textContent=english?'Loading the 3D model…':message;
  await new Promise(resolve=>setTimeout(resolve,20))
 }
 async function init(){
+ setupLanguage();
  await loading('大手町・丸の内の街区を準備中');
  const gl=canvas.getContext('webgl2',{antialias:profile.antialias,alpha:false,powerPreference:mobile?'low-power':'high-performance'});
 
@@ -505,6 +539,7 @@ async function init(){
  if(!direct)await buildCity();
  if(mobile){$('bigmap').width=750;$('bigmap').height=950}
  onResize();controls();saves($,snapshot,restore);
+ if(english)mapControls(document);
  viewFromLink();
  guideFromQuery();
  if(!streetLoading){
@@ -723,6 +758,10 @@ function showMenu(){
   const h=Math.abs(pose.relative)<.05?'±0.0':(pose.relative>0?'+':'')+pose.relative.toFixed(1);
   $('position').textContent=(pose.level==='maruB1'?'ビームス ハウス側の階段は1FとB2へ。東京駅側にも階段とエスカレーターがあります。':floorInfo[pose.level])+'　'+pose.floor+' ｜ 1F基準 '+h+' m（推定）'
  }
+ if(english){
+  $('place').textContent=areaName(room?.id,locationName());
+  $('position').textContent='3D preview · Use Search to choose a destination. Check station signs on the day.'
+ }
  $('street').hidden=!!room;
  const ref=!room&&comparisonAt(p);
  $('streetInfo').hidden=!ref;
@@ -869,7 +908,7 @@ async function guideFromQuery(){
  if(!hash||!/^[\w:-]{1,40}$/.test(hash))return;
  const {entries}=await finderIndex();
  const e=entries.find(x=>x.hash===hash)||entries.find(x=>x.hash.replace(/^[bs]:/,'')===hash);
- if(e)startGuide(e.hash,e.label,e.en,params.get('auto')==='1')
+ if(e)startGuide(e.hash,e.label,destination(e),params.get('auto')==='1')
 }
 // Autopilot: the guide walks for the player, for demonstrations and shared
 // links. Aim at the next vertex of the leg, press F at a manual link.
@@ -882,8 +921,7 @@ function autopilotStep(dt){
  // point must be in clear sight, or a corner cut would wedge the walker
  // against a rail; otherwise fall back to the line itself.
  const near=nearestOnPath(leg.points,human),pts=leg.points;
- // No aim point in sight (a doorway, a corner): follow the line's next
- // vertex, which the planner already checked.
+ if(guide.south&&leg.final&&near.ahead<1.3)return false;
  // No aim point in sight (a doorway, a lane divider): rejoin the line
  // itself half a metre ahead, which the planner already checked.
  let x=near.x,z=near.z;
@@ -910,10 +948,17 @@ async function startGuide(hash,label='',en='',auto=false){
  const plan=sceneRoute(guideEdges,{scene:sceneId(),point:{x:actor.x,z:actor.z}},dest);
  if(!plan){cue('ここからの経路が見つかりません · No route from here',3);return false}
  endGuide();
- guide={hash,label,en,dest,plan,leg:null,nextCheck:0,arrived:0,auto};
- $('guide').hidden=false;$('guideTo').textContent=label;
+ const south=hash==='keiyoB4'&&plan.map(s=>s.scene).join('/')==='southDome/brickWay/keiyoB3/keiyoB4';
+ guide={hash,label,en,dest,plan,leg:null,nextCheck:0,arrived:0,auto,south,held:false};
+ $('guidePause').hidden=!auto;
+ $('guidePause').textContent=english?'Pause':'一時停止';
+ $('guide').hidden=false;$('guideTo').textContent=english?en:label;
  tagsFor??=(await import('./ui/glossary.js').catch(()=>null))?.tagsFor;
  if(guide)planLeg();
+ if(guide?.auto&&guide.south&&!guide.leg?.lost){
+  const target=guide.leg?.points.find(p=>hypot(p.x-human.x,p.z-human.z)>.1);
+  if(target)camYaw=human.yaw=atan2(target.x-human.x,human.z-target.z)
+ }
  return true
 }
 function endGuide(){
@@ -936,6 +981,22 @@ function legOracle(from,to,margin){
  // walker's own radius.
  return (x,z,r)=>at(x,z,r)||(r!==.278&&at(x,z,.278))
 }
+// Model centre lines, anchored in the same coordinates as walls and gates.
+// Only use a run if its full width is clear for the walking avatar.
+function previewAxis(id,from,goal,blocked){
+ let anchors;
+ if(id==='brickWay'&&from.z< -100&&goal.x>70&&goal.x<76&&goal.z< -1){
+  anchors=[[art.x,-101],[art.x,-1.5],[jr.west,-1.5],[43,0],[53,0],
+   [64,-4.1],[85,-4.1],[85,goal.z]]
+ }else if(id==='keiyoB3'&&from.x< -6&&goal.z< -9&&goal.x>13&&goal.x<16){
+  anchors=[[-18,from.z],[-18,-8.6],[4,-8.6],[12,-5.6],[22,-5.6],[22,goal.z]]
+ }else return null;
+ const points=[from,...anchors.map(([x,z])=>({x,z})),goal];
+ for(let i=1;i<points.length;i++){
+  if(!clear(blocked,points[i-1],points[i],.32,.1))return null
+ }
+ return {points}
+}
 function planLeg(){
  if(!guide||streetLoading)return;
  const id=sceneId();
@@ -945,21 +1006,27 @@ function planLeg(){
   if(!plan){clearRibbon();guide.leg={scene:id,lost:true,points:[]};guideCard();return}
   guide.plan=plan;step=plan[0]
  }
- const final=!step.link,goal=final?guide.dest.point:approach(step.link);
+ const final=!step.link;
+ // On the demo's last descent, finish clear of the stairs rather than
+ // walking around the rail to the default camera point on the same island.
+ if(final&&guide.south&&guide.auto&&id==='keiyoB4'&&actor.x< -74&&actor.x> -80&&actor.z< -8)
+  guide.dest.point={x:-82.6,z:-9.6};
+ const goal=final?guide.dest.point:approach(step.link);
  // Plan with more clearance than the walker's own radius, so the line and
  // a walker following it stay off corners; narrow lanes still get a path.
  const oracle=legOracle({x:actor.x,z:actor.z},goal,room?16:36),opts={margin:room?16:36,limit:room?700000:1000000};
- const path=gridPath(oracle,{x:actor.x,z:actor.z},goal,{...opts,radius:.4})||gridPath(oracle,{x:actor.x,z:actor.z},goal,opts);
+ const path=(guide.south&&previewAxis(id,{x:actor.x,z:actor.z},goal,oracle))||gridPath(oracle,{x:actor.x,z:actor.z},goal,{...opts,radius:.4})||gridPath(oracle,{x:actor.x,z:actor.z},goal,opts);
  clearRibbon();
- const points=path?[...path.points]:[{x:actor.x,z:actor.z},goal];
+ const points=path?(room&&!guide.south?centerRuns(oracle,path.points):[...path.points]):[{x:actor.x,z:actor.z},goal];
  if(!final)points.push(beyond(step.link));
- guide.leg={scene:id,link:step.link,final,points,lost:!path};
+ guide.leg={scene:id,link:step.link,final,points,bends:turns(points),lost:!path};
  if(path){guideRibbon=makeRibbon(points,footY);scene.add(guideRibbon)}
  guideCard()
 }
 function guideCard(){
  const leg=guide?.leg;if(!leg)return;
  const near=leg.points.length>1?nearestOnPath(leg.points,actor):{distance:0,ahead:0};
+ let icon='',stage=0;
  let next,en='',hint='';
  if(leg.lost){next='経路を計算できませんでした';en='No path here · walk on and the guide re-plans'}
  else if(leg.final){next='目的地　'+guide.label;en=guide.en||''}
@@ -968,14 +1035,37 @@ function guideCard(){
   const toLink=hypot(leg.link.x-actor.x,leg.link.z-actor.z);
   if(leg.link.manual&&toLink<2.6)hint=leg.link.door?'ボタンか F で入る · Press F or the button':'ボタンか F で改札を通る · Press F or the button at the gate'
  }
+ if(english){
+  const japanese=leg.final?guide.label:leg.link?.label;
+  next=leg.lost?'No path found. Move to try again.':leg.final?'Destination · '+guide.en:direction(leg.link,en);
+  en=leg.lost?'':japanese||'';
+  if(!leg.lost&&!leg.final&&guide.hash==='keiyoB4'&&leg.scene==='brickWay'&&leg.link.to==='keiyoB3'){
+   [next,en]=keiyoPassage(locationName())
+  }
+  if(hint)hint=leg.link.door?'Tap Enter or press F':'Tap the gate button or press F'
+ }
  const rest=leg.final&&near.ahead<1.6?'到着 · Arrived':Math.round(near.ahead)+' m';
+ let dist=english?(hint||(leg.final&&guide.hash==='keiyoB4'?'Check the departure board for Maihama':'3D preview · Routes may include stairs')):hint||rest;
+ if(!leg.lost&&!hint){
+  const bend=upcoming(leg.bends,near.ahead);
+  if(guide.south){
+   [next,en,dist,icon,stage]=southCue(leg.scene,locationName(),bend,english,actor.x,actor.z)
+  }else if(bend){
+   en=next;next=turnText(bend,english)
+  }
+ }
+ $('guide').setAttribute?.('data-step',stage);
+ $('guideArrow').hidden=!icon;
+ $('guideSymbol').setAttribute?.('d',icon||'');
+ $('guideProgress').hidden=!stage;
+ $('guideProgress').style.width=(stage*100/6)+'%';
  if($('guideNext').textContent!==next)$('guideNext').textContent=next;
  if($('guideEn').textContent!==en)$('guideEn').textContent=en;
- const dist=hint||rest;
+
  if($('guideDist').textContent!==dist)$('guideDist').textContent=dist
 }
 function guideFrame(dt){
- if(!guide)return;
+ if(!guide||guide.held)return;
  const leg=guide.leg;
  if(!leg||leg.scene!==sceneId()){planLeg();return}
  guide.nextCheck-=dt;
@@ -985,7 +1075,7 @@ function guideFrame(dt){
  if(leg.lost||near&&near.distance>2.6){planLeg();return}
  if(leg.final&&near&&near.ahead<1.6){
   guide.arrived+=.4;
-  if(guide.arrived>3.2){endGuide();cue('到着しました · You have arrived',3);return}
+  if(guide.arrived>3.2){endGuide();cue(english?'Preview complete':'到着しました · You have arrived',3);return}
  }
  guideCard()
 }
@@ -1033,12 +1123,12 @@ function renderHits(){
   const b=document.createElement('button');b.className='go';
   const small=document.createElement('small'),tag=document.createElement('i');
   tag.textContent=finder.sections[e.section][1];
-  small.append(tag,e.en);
-  b.append(document.createTextNode(e.label),small);
+  small.append(tag,english?e.label:e.en);
+  b.append(document.createTextNode(english?destination(e):e.label),small);
   b.onmousedown=ev=>ev.preventDefault();
   b.onclick=()=>chooseHit(e);
-  const g=document.createElement('button');g.className='guide';g.textContent='案内';g.title='ここから歩いて案内 · Guide me there';
-  g.setAttribute('aria-label',e.label+' へ案内');
+  const g=document.createElement('button');g.className='guide';g.textContent=english?'Guide':'案内';g.title='ここから歩いて案内 · Guide me there';
+  g.setAttribute('aria-label',english?'Guide me to '+destination(e):e.label+' へ案内');
   g.onmousedown=ev=>ev.preventDefault();
   g.onclick=()=>guideHit(e);
   row.append(b,g);
@@ -1063,7 +1153,7 @@ function chooseHit(e){
 }
 async function guideHit(e){
  closeFinder();
- if(await startGuide(e.hash,e.label,e.en))cue('案内を開始　'+e.label,2.6)
+ if(await startGuide(e.hash,e.label,destination(e)))cue(english?'Follow the blue line to '+destination(e):'案内を開始　'+e.label,2.6)
 }
 function finderControls(){
  const input=$('finderInput');
@@ -1127,6 +1217,7 @@ function controls(){
  for(const {id} of places)$(id).onclick=()=>go(id,true);
  $('copy').onclick=async()=>{
   const url=new URL(location.pathname,location.origin);url.hash=shareHash();
+  if(english)url.searchParams.set('lang','en');
   try{
    await navigator.clipboard.writeText(url.href);
    $('feedback').textContent='この場所と向きのリンクをコピーしました';$('feedback').hidden=false
@@ -1142,7 +1233,7 @@ function controls(){
  const changeView=()=>{
   chase.reset();inspect=false;openingTilt=0;mode=(mode+1)%3;camPitch=0;
   if(mode!==2)human.yaw=camYaw;
-  cue(['後方からの視点','遠景','歩行者の目線'][mode],1.18)
+  cue((english?['Behind','Overview','First person']:['後方からの視点','遠景','歩行者の目線'])[mode],1.18)
  };
  addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||paused)return;
@@ -1164,6 +1255,11 @@ function controls(){
  $('search').onclick=()=>$('finder').hidden?openFinder():closeFinder();
  finderControls();
  $('guideClose').onclick=endGuide;
+ $('guidePause').onclick=()=>{
+  if(!guide?.auto)return;
+  guide.held=!guide.held;
+  $('guidePause').textContent=guide.held?(english?'Resume':'再開'):(english?'Pause':'一時停止')
+ };
  $('sound').onclick=()=>setSound(muted);
  $('camera').onclick=changeView;
  $('doorAction').onclick=()=>portal();
@@ -1240,8 +1336,15 @@ function walk(dt){
  if(turn){camYaw+=turn;chase.turn(turn)}
  let rx=+k.right-Number(k.left)+joy.x,f=+k.up-Number(k.down)-joy.y;
  // Any input of the player's own ends the guide's autopilot.
- if(guide?.auto&&(rx||f||turn||finger.id!==null))guide.auto=false;
- if(autopilotStep(dt))f=1;
+ if(guide?.auto&&(rx||f||turn||finger.id!==null)){
+  guide.auto=false;guide.south=false;guide.held=false;$('guidePause').hidden=true
+ }
+ if(guide?.held){human.v=0;return}
+ if(autopilotStep(dt)){
+  const leg=guide?.leg;
+  const near=leg&&nearestOnPath(leg.points,human);
+  f=near&&upcoming(leg.bends,near.ahead)?Math.min(1,2.1/pace):1
+ }
  const yaw=chase.intent(dt,rx,f,camYaw,mode===2,finger.id!==null);
  const power=yaw===null?0:hypot(rx,f);
  const tilt=(+key.has('KeyK')-Number(key.has('KeyI')))*dt*1.24;
@@ -1479,7 +1582,7 @@ function updateUI(){
  const link=manualLink();
  const action=room&&!room.level&&actionAt(room,actor);
  $('doorAction').hidden=!link&&(room?!action:!entry);
- const label=link?.label??(room?(
+ const label=english?(link?(link.door?'Enter':'Go through gate'):room?(action==='up'?'Go up':action==='down'?'Go down':'Exit'):'Enter'):link?.label??(room?(
   action==='up'?'改札階 B1 へ':action==='down'?'千代田線 B2 へ':
   room.metro?(actor.z<0?'3':'1')+'番出口から地上へ':'外に出る'
  ):entry?.metro?'地下通路へ':entry?.id==='maru'?'丸ビル 1F に入る':entry?.label+' に入る');
@@ -1488,7 +1591,7 @@ function updateUI(){
  const edge=room?.id==='brickWay'&&(actor.x>jr.x+192||actor.z< -8&&actor.x>jr.x+northEnd-2&&actor.x<jr.x+northEnd+1);
  const limit=landing||edge||room?.level?.edge?.(actor.x,actor.z);
  atLimit=!!limit;
- const name=locationName();
+ const name=english?areaName(room?.id,locationName()):locationName();
  if($('area').lastElementChild.textContent!==name)$('area').lastElementChild.textContent=name;
  if(clock>=noticeUntil)$('notice').classList.remove('show')
 }

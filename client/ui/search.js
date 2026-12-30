@@ -18,8 +18,9 @@ export function buildIndex({views,viewOrder,undergroundViews,levels,maruViews,oa
  const add=(hash,label,section,extra='')=>{
   if(!hash||!label||seen.has(hash))return;
   seen.add(hash);
+  const aliases=hash==='keiyoB4'?' Maihama 舞浜 Disney Disneyland DisneySea Tokyo Disney Resort Musashino Line ディズニー':'';
   const tags=tagsFor(label+' '+extra);
-  entries.push({hash,label,section,tags,en:tags.join(' · '),key:fold(label+' '+extra),enKey:fold(tags.join(' '))})
+  entries.push({hash,label,section,tags,en:tags.join(' · '),key:fold(label+' '+extra),enKey:fold(tags.join(' ')+aliases)})
  };
  for(const [id,[label]] of Object.entries(undergroundViews))add(id,label,'underground');
  for(const [id,label] of Object.entries(passageLabels))add(id,label,/^(park|yasuda|art|niju|shin|babasaki|tokia)/.test(id)&&!/^keiyo/.test(id)?'underground':'station');

@@ -27,7 +27,7 @@ button:disabled{cursor:default;opacity:.43}
 #tools button[aria-pressed=true]{color:#9defcc}
 #notice,#doorAction{left:50%;font-size:14px;padding:11px 20px;white-space:nowrap;transform:translateX(-50%);bottom:calc(34px + env(safe-area-inset-bottom))}
 #notice{opacity:0;transition:opacity .18s}#notice.show{opacity:1}
-#finder{position:absolute;pointer-events:auto;top:calc(var(--top) + 54px);right:calc(env(safe-area-inset-right) + var(--pad));width:min(440px,calc(100vw - 2 * var(--pad) - env(safe-area-inset-left) - env(safe-area-inset-right)));max-height:calc(100dvh - var(--top) - 70px - env(safe-area-inset-bottom));display:grid;grid-template-rows:auto 1fr auto;gap:6px;padding:8px;border:1px solid #ffffff3a;border-radius:18px;background:var(--glass);box-shadow:0 2px 12px #06161e20;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#finder{position:absolute;pointer-events:auto;top:calc(var(--top) + 54px);right:calc(env(safe-area-inset-right) + var(--pad));width:min(440px,calc(100vw - 2 * var(--pad) - env(safe-area-inset-left) - env(safe-area-inset-right)));max-height:calc(100dvh - var(--top) - 70px - env(safe-area-inset-bottom));display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:6px;padding:8px;border:1px solid #ffffff3a;border-radius:18px;background:var(--glass);box-shadow:0 2px 12px #06161e20;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 #finderInput{height:42px;border:1px solid #ffffff24;border-radius:12px;background:#ffffff14;color:white;padding:0 14px;font:inherit;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
 #finderInput::placeholder{color:#c6d8d3}#finderInput:focus{border-color:#8fe6c5;background:#ffffff1c}
 #finderInput::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
@@ -99,3 +99,26 @@ label{display:flex;justify-content:space-between;align-items:center;border-top:1
 #floorSelect button[aria-current=location]::after{content:"";position:absolute;bottom:3px;left:calc(50% - 2px);width:4px;height:4px;background:currentColor;border-radius:100%}
 #mapcol:has(#floorSelect:not([hidden])) #bigmap{width:min(100%,calc((90dvh - 201px)*.78947))}
 @media(max-width:740px){#mapcol:has(#floorSelect:not([hidden])) #bigmap{width:min(100%,281px)}}
+.walkLang{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.walkLang a,.walkLang button{font:600 13px/1.4 system-ui;color:#a6f0d3;padding:9px 5px}
+.walkLang button{border:1px solid #ffffff4d;border-radius:20px;padding-inline:14px}
+html:lang(en) #guideNext,html:lang(en) #guideEn{white-space:normal;overflow-wrap:anywhere}
+html:lang(en) #guideDist{font-size:12px;color:#d4e1df}
+#guidePause{padding:9px 11px;background:#a6f0d3;color:#102730;font-weight:650;font-size:13px;border-radius:16px;white-space:nowrap}
+#guideNext,#guideEn{white-space:normal;overflow-wrap:anywhere}
+#guideDist{font-size:12px;color:#cfdfdd}
+@media(max-width:480px){#guide{gap:5px;padding-left:12px}#guidePause{padding:10px 8px}#guideClose{width:30px}}
+#guide[data-step]:not([data-step="0"]){width:460px;overflow:hidden;padding:12px 8px 13px 12px;background:#0a202bf5;gap:8px}
+#guideArrow{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:#2765da;color:white}
+#guideArrow svg{width:27px;height:27px;stroke-width:2.4}
+#guideProgress{position:absolute;bottom:0;left:0;height:3px;background:#83efd1;transition:width .3s}
+#guide>div{flex:1;gap:2px}
+#guide[data-step]:not([data-step="0"]) #guideDist{grid-row:1;margin:0;font-size:11px;letter-spacing:.04em;color:#98efd5}
+#guide[data-step]:not([data-step="0"]) #guideEn{color:#d6e0e6}
+#guideNext{font-size:16px}
+@media(max-width:480px){#guideNext{font-size:14px}#guideArrow{width:32px;height:36px}#guideArrow svg{width:23px}#guidePause{font-size:12px}}
+/* Leave the overhead station signs visible while the preview is running. */
+#guide[data-step]:not([data-step="0"]):has(#guidePause:not([hidden])){top:auto;bottom:calc(16px + env(safe-area-inset-bottom))}
+@media(pointer:coarse){
+ #hud:has(#guide:not([hidden]) #guidePause:not([hidden])) #steer{bottom:calc(154px + env(safe-area-inset-bottom))}
+}
