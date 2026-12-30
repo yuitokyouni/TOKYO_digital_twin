@@ -38,11 +38,16 @@ h1 em{font-style:normal;color:var(--sea)}
 .caption a{color:var(--sea)}
 section{margin-top:56px}
 h2{font-size:clamp(22px,3vw,28px);letter-spacing:-.03em;margin:0 0 14px}
-.price{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;border:1px solid #bfe3d3;background:var(--air);border-radius:16px;padding:22px}
-.price .amount{font-size:40px;font-weight:700;letter-spacing:-.04em;line-height:1}
-.price .amount small{font-size:16px;font-weight:600;margin-left:6px}
-.price p{margin:6px 0 0;color:#3c5254;font-size:14px}
-@media(max-width:600px){.price{grid-template-columns:1fr}}
+#steps{margin:30px 0}
+#steps ol{list-style:none;padding:0;counter-reset:stop}
+#steps li{counter-increment:stop;padding:14px 0 14px 50px;position:relative;border-top:1px solid #d7e5e0;break-inside:avoid}
+#steps li:before{content:counter(stop);position:absolute;left:0;background:var(--sea);color:white;text-align:center;font:600 16px/32px system-ui;width:32px;border-radius:50%}
+#steps small{display:block;color:var(--sea);font-weight:600}
+#steps p{margin:4px 0}
+#limits{background:#fff1d7;color:#543614;border-radius:12px;padding:14px 18px;line-height:1.5}
+#steps a{color:var(--sea)}
+@media(max-width:600px){.demo{aspect-ratio:4/5}.demo .start{padding:18px}}
+@media print{.demo,.lang,.cta,.caption,footer,#save,.lead,header{display:none}h1{font-size:23px;margin:0}#steps{margin:10px 0}#steps li{padding:8px 0 8px 36px}#steps li:before{color:#111}body{font-size:12px}}
 footer{margin-top:60px;font-size:13px;color:#5f7375;border-top:1px solid #dde7e3;padding-top:18px}
 footer p{margin:6px 0}
 </style>
@@ -57,12 +62,11 @@ footer p{margin:6px 0}
 <h1 data-t="title"></h1>
 <p class="lead" data-t="lead"></p>
 
+<p id="limits" data-t="limits"></p>
 <div class="cta">
- <a class="btn primary" id="preorder" href="#price" data-t="preorder"></a>
- <a class="btn ghost" href="/?guide=keiyoB4&auto=1#southDome" data-t="watch"></a>
- <span class="note" data-t="route"></span>
+ <a class="btn primary" href="#steps" data-t="read"></a>
+ <a class="btn ghost" id="watch" href="/?guide=keiyoB4&auto=1#southDome" data-t="watch"></a>
 </div>
-
 <div class="demo" id="demo">
  <div class="start" id="start">
   <div>
@@ -74,17 +78,14 @@ footer p{margin:6px 0}
 </div>
 <p class="caption"><span data-t="caption"></span><a href="/#keiyoGate" data-t="open"></a></p>
 
-<section id="price">
- <div class="price">
-  <div>
-   <div class="amount">$3<small data-t="once"></small></div>
-   <p data-t="priceText"></p>
-  </div>
-  <a class="btn primary" id="preorder2" href="#" data-t="preorder2"></a>
- </div>
- <p class="note" id="preorderNote" data-t="preorderNote"></p>
+<section id="steps">
+ <h2 data-t="heading"></h2>
+ <ol></ol>
+ <p data-t="help"></p>
+ <p lang="ja">舞浜駅に行きたいです。階段を使わずに京葉線のホームに行くには、どのエレベーターを使えばいいですか？</p>
+ <button class="btn ghost" type="button" id="save" data-t="save"></button>
+ <p><a href="https://www.tokyodisneyresort.jp/en/tdr/access/railway.html" data-t="official"></a></p>
 </section>
-
 <footer>
  <p data-t="model"></p>
  <p data-t="maker"></p>
@@ -92,36 +93,40 @@ footer p{margin:6px 0}
 </footer>
 </main>
 <script>
-// One place to point the pre-order at: a Gumroad, Ko-fi or form URL.
-// Empty keeps the buttons on the free demo, so a live page never dead-ends.
-const PREORDER_URL='';
 const DEMO='/?guide=keiyoB4&auto=1#southDome';
 const text={
  ja:{
-  htmlTitle:'東京駅、歩く前に予行する',
-  description:'東京駅の丸の内側と京葉線を3Dで歩く。床の青い線が乗り換えの道を示す。ブラウザで動き、アプリも登録も不要。',
-  title:'東京駅、<em>歩く前に予行する。</em>',
-  lead:'東京駅は広く、京葉線のホームは丸の内側から遠い。行く前にここで乗り換えを歩けます。床の青い線が道を示します。アプリも登録も不要、ブラウザで動きます。',
-  preorder:'予約　$3 買い切り',watch:'案内を見る ↗',route:'丸の内南口 → 京葉線ホーム、徒歩約1分15秒。',
-  demoTitle:'実演　京葉線への乗り換え',demoText:'案内が自分で歩きます。キーを押すか、スマートフォンではスティックに触れると、自分で歩いて見回せます。',play:'歩き始める',
-  caption:'東京駅丸の内側、地下通路、京葉線 B2〜B4 の3Dモデル。案内板は現地と同じ日英表記です。',open:'歩行で開く ↗',
-  once:'買い切り',priceText:'東京駅と京葉線の案内は、今後も無料です。予約は次の駅を作る資金になり、完成時に開放されます。予定：新宿、渋谷、池袋、空港連絡。次の駅が出なければ返金します。',
-  preorder2:'予約　$3',preorderNote:'予約の受付は準備中です。それまでボタンは無料の案内を開きます。',free:'無料の案内を試す ↗',
-  model:'これは模型です。距離と設備の一部は推定で、駅は変わります。現地の案内を優先してください。列車の時刻は扱いません。',
+  htmlTitle:'東京駅、歩く前に予行する',description:'丸の内南口から京葉線ホームまでの3D予行。',
+  title:'東京駅から<em>京葉線へ</em>',lead:'舞浜へ向かう前に、丸の内南口から京葉線ホームまでを3Dで予行できます。',
+  limits:'出発点は丸の内南口の改札外です。新幹線乗換改札からの経路は含みません。階段を含む場合があります。エレベーターだけで行けるかは未確認です。',
+  read:'手順を見る',watch:'全画面で予行する ↗',demoTitle:'丸の内南口 → 京葉線',demoText:'青い線に沿って自動で進みます。スティックを動かすと自分で歩けます。',play:'3Dで予行する',
+  caption:'現地では駅の案内を優先してください。',open:'京葉線の改札階を見る ↗',heading:'予行の手順',
+  steps:[
+   ['丸の内南口','東京駅 1F','南口ドームの改札外から開始します。改札内からの乗換には使わないでください。'],
+   ['地下通路へ','B1 動輪の広場','模型では動輪の広場方面に下り、京葉線の表示を探します。'],
+   ['京葉線の改札','B2 京葉地下丸の内口','改札の先でホーム方面の案内を確認します。'],
+   ['中間階からホームへ','B3 → B4 京葉線・武蔵野線','模型の到着番線は一例です。舞浜に停車する列車と番線を発車標で確認してください。']
+  ],
+  help:'ベビーカーや荷物があるときは、この文を駅員に見せてください。',save:'手順を印刷・PDF保存',official:'東京ディズニーリゾート公式の交通案内 ↗',
+  model:'事前予行用の模型です。設備や距離には推定が含まれ、現在地や運行状況は表示しません。',
   maker:'東京の個人開発者が制作。JR東日本・東京メトロ・東京都交通局・三菱地所とは関係ありません。駅名と路線名は場所の説明に用いています。',
   credit:'3D都市モデル：国土交通省 Project PLATEAU 千代田区（2025年度、CC BY 4.0）と地下街モデル（2023年度）。外観と内装は一部推定。'
  },
  en:{
-  htmlTitle:'Tokyo Station, rehearsed',
-  description:'Walk Tokyo Station\u2019s Marunouchi side and the Keiyo Line in 3D. A blue line on the floor shows the transfer. Runs in your browser, no app, no account.',
-  title:'Tokyo Station, <em>rehearsed.</em>',
-  lead:'Tokyo Station is big, and the Keiyo Line platform is a long way from the Marunouchi side. Walk the transfer here first. A blue line on the floor shows the way. No app, no account, runs in your browser.',
-  preorder:'Pre-order · $3 one-time',watch:'Watch it walk ↗',route:'Marunouchi South Exit → Keiyo Line platform, about 1 min 15 s on foot.',
-  demoTitle:'Live demo: the Keiyo Line transfer',demoText:'The guide walks by itself. Press any key, or touch the stick on a phone, to take over and look around.',play:'Start the walk',
-  caption:'3D model of the Marunouchi side of Tokyo Station, the underground passage and Keiyo Line levels B2–B4. Signs read as they do on site, in Japanese and English.',open:'Open in the walk ↗',
-  once:'one-time',priceText:'The Tokyo Station and Keiyo Line walk stays free. The pre-order funds the next stations and unlocks them when they ship. Planned: Shinjuku, Shibuya, Ikebukuro, and the airport trains. Refund on request if the next station never ships.',
-  preorder2:'Pre-order · $3',preorderNote:'Pre-orders open soon. Until then the button opens the free walk.',free:'Try the free walk ↗',
-  model:'This is a model. Distances and some fittings are estimates, and stations change. Trust the signs in front of you. No train times.',
+  htmlTitle:'Tokyo Station to the Keiyo Line | 3D preview',description:'Practice the walk from Marunouchi South Gate to the Keiyo Line platforms at Tokyo Station.',
+  title:'Tokyo Station, <em>rehearsed</em>',lead:'Heading to Tokyo Disney Resort? Practice the walk to the Keiyo Line before you take a train to Maihama (舞浜).',
+  limits:'Start outside the JR ticket gates at Marunouchi South Gate. This preview does not start at the Shinkansen transfer gates. It may use stairs. We haven’t verified a step-free route.',
+  read:'Read the steps',watch:'Open the 3D walk ↗',demoTitle:'Marunouchi South Gate → Keiyo Line',demoText:'The preview follows the blue line automatically. Use the stick or arrow keys to take over.',play:'Play the preview',
+  caption:'Follow station signs on the day.',open:'Explore the Keiyo concourse ↗',heading:'Four stops in the preview',
+  steps:[
+   ['Start under the south dome','1F · 丸の内南口','Begin outside the JR gates. If you’re already inside, ask staff for the transfer route before exiting.'],
+   ['Find the underground passage','B1 · 動輪の広場','In the model, head down toward Dorin no Hiroba (Wheel Square). Look for 京葉線, the Keiyo Line.'],
+   ['Find the Keiyo ticket gates','B2 · 京葉地下丸の内口','Look for the Keiyo Underground Marunouchi Gate. Beyond the gates, follow signs for the platforms.'],
+   ['Check your train for Maihama','B3 → B4 · 京葉線 / 武蔵野線','The preview passes the mezzanine and ends at an example platform. Check the departure board for a train that stops at Maihama (舞浜) and confirm its track.']
+  ],
+  help:'With a stroller or bags? Show staff this request for an elevator route to the Keiyo Line for Maihama.',
+  save:'Print or save steps as PDF',official:'Train access · Tokyo Disney Resort ↗',
+  model:'Practice only. Parts of the station layout are estimated. This model does not track your location or show live departures.',
   maker:'Made by an independent developer in Tokyo. Not affiliated with JR East, Tokyo Metro, Toei or Mitsubishi Estate. Station and line names describe the places shown.',
   credit:'3D city model: Project PLATEAU, Ministry of Land, Infrastructure, Transport and Tourism, Chiyoda City 2025 (CC BY 4.0), with the underground model (2023). Appearance and interiors partly estimated.'
  }
@@ -135,8 +140,20 @@ function apply(lang){
   if(key==='title')el.innerHTML=t.title;else el.textContent=t[key]
  }
  for(const b of document.querySelectorAll('.lang button'))b.setAttribute('aria-pressed',String(b.dataset.lang===lang));
- const second=document.getElementById('preorder2');
- if(!PREORDER_URL)second.textContent=t.free;
+ const list=document.querySelector('#steps ol');
+ list.replaceChildren();
+ for(const [title,sign,detail] of t.steps){
+  const row=document.createElement('li');
+  for(const [tag,value] of [['strong',title],['small',sign],['p',detail]]){
+   const el=document.createElement(tag);el.textContent=value;row.append(el)
+  }
+  list.append(row)
+ }
+ const walk=new URL(DEMO,location.href);walk.searchParams.set('lang',lang);
+ document.getElementById('watch').href=walk.href;
+ document.querySelector('.caption a').href='/?lang='+lang+'#keiyoGate';
+ const frame=document.querySelector('#demo iframe');
+ if(frame&&frame.src!==walk.href)frame.src=walk.href;
  try{localStorage.setItem('keiyo.lang',lang)}catch{}
 }
 // Japanese first; a browser set to another language starts in English.
@@ -144,17 +161,12 @@ const asked=new URL(location.href).searchParams.get('lang');
 let stored=null;try{stored=localStorage.getItem('keiyo.lang')}catch{}
 const initial=['ja','en'].includes(asked)?asked:['ja','en'].includes(stored)?stored:/^ja/i.test(navigator.language||'')?'ja':'en';
 for(const b of document.querySelectorAll('.lang button'))b.onclick=()=>apply(b.dataset.lang);
-for(const id of ['preorder','preorder2']){
- const a=document.getElementById(id);
- if(PREORDER_URL){a.href=PREORDER_URL;a.target='_blank';a.rel='noopener'}
- else if(id==='preorder2')a.href=DEMO
-}
-if(PREORDER_URL)document.getElementById('preorderNote').hidden=true;
+document.getElementById('save').onclick=()=>window.print();
 apply(initial);
 // The walk loads several megabytes; start it only when asked.
 document.getElementById('play').onclick=()=>{
  const f=document.createElement('iframe');
- f.src=DEMO;f.title='Digital Twin Tokyo';f.allow='fullscreen';
+ f.src=document.getElementById('watch').href;f.title='Digital Twin Tokyo';f.allow='fullscreen';
  const demo=document.getElementById('demo');
  demo.append(f);document.getElementById('start').remove();
  demo.scrollIntoView({behavior:'smooth',block:'center'});

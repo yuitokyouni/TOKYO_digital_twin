@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import {runProbe} from '../scripts/audit/continuity.mjs';
 
 async function guideWalk(assert){
+ english=true;
+ const cues=new Set();
  const hz=60,H=Math.PI/2;
  enter(entrances.southDome,{x:-9,z:0,yaw:H});
  assert.equal(room.id,'southDome');
@@ -30,6 +32,7 @@ async function guideWalk(assert){
  key.clear();
  while(frames<150*hz&&guide){
   frames++;
+  cues.add($('guideNext').textContent);
   const leg=guide.leg;
   if(leg!==lastLeg){replans++;lastLeg=leg;if(leg)legs.push({scene:leg.scene,points:leg.points.length,lost:!!leg.lost,final:!!leg.final})}
   const t1=performance.now();
@@ -47,6 +50,12 @@ async function guideWalk(assert){
   prev={x:human.x,z:human.z};prevYaw=camYaw
  }
  key.clear();
+ for(const text of cues)assert.ok(text&&!/[ぁ-龯]/u.test(text),String(text));
+ if(scenes.includes('brickWay')){
+  for(const landmark of ['Dorin no Hiroba','Enter the Keiyo Underground Marunouchi Gate','mezzanine','B4']){
+   assert.ok([...cues].some(c=>c.includes(landmark)),landmark)
+  }
+ }
  return {plan:scenes,visited,legs,stalls,maxTurn:+maxTurn.toFixed(2),frames,seconds:+(frames/hz).toFixed(1),arrived:!guide,room:room?.id,
   x:+human.x.toFixed(2),z:+human.z.toFixed(2),replans,firstPlanMs:+firstPlanMs.toFixed(1),maxPlanMs:+maxPlanMs.toFixed(1)}
 }

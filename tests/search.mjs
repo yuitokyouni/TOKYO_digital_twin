@@ -66,3 +66,15 @@ assert(ids('駅').length>0);
 assert.equal(search(entries,'大手町駅',3)[0].section,'station');
 
 console.log('Search index checked',entries.length,'destinations,',terms.length,'glossary terms');
+
+import {language,destination,direction} from '../client/ui/english.js';
+for(const q of ['Disney','Tokyo Disneyland','DisneySea','Maihama','舞浜','Tokyo Disney Resort']){
+ const first=search(entries,q)[0];
+ assert.equal(first.hash,'keiyoB4',q);
+ assert.match(destination(first),/Keiyo Line · B4/);
+}
+assert.equal(language('https://test.example/?lang=en','ja','ja-JP'),'en');
+assert.equal(language('https://test.example/','ja','en-US'),'ja');
+assert.equal(language('https://test.example/',null,'ko-KR'),'en');
+assert.match(direction({label:'B1 動輪の広場へ'}),/B1/);
+assert.match(direction({label:'3・4番線 B4'}),/3–4/);
