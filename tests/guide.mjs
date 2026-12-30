@@ -26,6 +26,8 @@ async function guideWalk(assert){
  const firstPlanMs=performance.now()-t0;
  assert.ok(guide.leg&&!guide.leg.lost&&guide.leg.points.length>=2,'first leg has a path');
  assert.ok(guide.auto,'autopilot on');
+ const first=guide.leg.points[1];
+ assert.ok(Math.abs(angleDiff(camYaw,Math.atan2(first.x-human.x,human.z-first.z)))<.01,"face the first waypoint");
  const visited=[room.id],legs=[],stalls=[];
  let frames=0,replans=0,lastLeg=guide.leg,maxPlanMs=firstPlanMs,maxTurn=0,slow=null,prev={x:human.x,z:human.z},prevYaw=camYaw;
  // No key is held: the autopilot steers and steps by itself.
@@ -89,3 +91,15 @@ const straight=[{x:0,z:2},{x:30,z:2}];
 const walls=(x,z,r)=>Math.abs(z)+r>3;
 assert.equal(centerRuns(walls,straight)[2].z,0);
 assert.deepEqual(centerRuns((x,z,r)=>walls(x,z,r)||(Math.abs(x-10)<1&&Math.abs(z)<1),straight),straight);
+
+// Even a long approach must keep the visible line inside the turn.
+import {makeRibbon,disposeRibbon} from '../client/world/ribbon.js';
+const ribbon=makeRibbon([{x:0,z:-100},{x:0,z:0},{x:45,z:0}],()=>0);
+for(const mesh of ribbon.children){
+ const p=mesh.geometry.getAttribute('position');
+ assert.ok(p.count>0);
+ for(let i=0;i<p.count;i++){
+  assert.ok(Math.min(Math.abs(p.getX(i)),Math.abs(p.getZ(i)))<.3,'line cut the corner')
+ }
+}
+disposeRibbon(ribbon);

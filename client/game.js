@@ -955,6 +955,10 @@ async function startGuide(hash,label='',en='',auto=false){
  $('guide').hidden=false;$('guideTo').textContent=english?en:label;
  tagsFor??=(await import('./ui/glossary.js').catch(()=>null))?.tagsFor;
  if(guide)planLeg();
+ if(guide?.auto&&guide.south&&!guide.leg?.lost){
+  const target=guide.leg?.points.find(p=>hypot(p.x-human.x,p.z-human.z)>.1);
+  if(target)camYaw=human.yaw=atan2(target.x-human.x,human.z-target.z)
+ }
  return true
 }
 function endGuide(){
@@ -1022,6 +1026,7 @@ function planLeg(){
 function guideCard(){
  const leg=guide?.leg;if(!leg)return;
  const near=leg.points.length>1?nearestOnPath(leg.points,actor):{distance:0,ahead:0};
+ let icon='',stage=0;
  let next,en='',hint='';
  if(leg.lost){next='経路を計算できませんでした';en='No path here · walk on and the guide re-plans'}
  else if(leg.final){next='目的地　'+guide.label;en=guide.en||''}
@@ -1044,11 +1049,16 @@ function guideCard(){
  if(!leg.lost&&!hint){
   const bend=upcoming(leg.bends,near.ahead);
   if(guide.south){
-   [next,en,dist]=southCue(leg.scene,locationName(),bend,english,actor.x)
+   [next,en,dist,icon,stage]=southCue(leg.scene,locationName(),bend,english,actor.x,actor.z)
   }else if(bend){
    en=next;next=turnText(bend,english)
   }
  }
+ $('guide').setAttribute?.('data-step',stage);
+ $('guideArrow').hidden=!icon;
+ $('guideSymbol').setAttribute?.('d',icon||'');
+ $('guideProgress').hidden=!stage;
+ $('guideProgress').style.width=(stage*100/6)+'%';
  if($('guideNext').textContent!==next)$('guideNext').textContent=next;
  if($('guideEn').textContent!==en)$('guideEn').textContent=en;
 
