@@ -7,6 +7,7 @@
 import {createRequire} from 'node:module';
 import {mkdirSync,writeFileSync,existsSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {loadLedger,viewReferenceSummary,writeReviewTemplate} from './visual-quality.mjs';
 import * as T from '../../client/lib/three.js';
 import {CPU} from '../../client/render/cpu.js';
 import {domeRoom} from '../../client/world/southDome.js';
@@ -40,7 +41,7 @@ const dome=new T.Scene();domeRoom.build(dome,()=>{});
 const stack=new T.Scene();const focus=stackStation(stack);
 const scenes={southDome:dome,brickWay:stack,keiyoB3:stack,keiyoB4:stack};
 let focused=null,masks=[];
-const rows=[];
+const rows=[],ledger=loadLedger();
 for(const pose of manifest.poses){
  const {id,scene,x,z,yaw,pitch=0,label}=pose,room=rooms[scene],world=scenes[scene];
  if(world===stack&&focused!==scene){
@@ -73,11 +74,12 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const html=`<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><title>駅構内の比較視点</title>
 <style>body{font:14px/1.6 sans-serif;margin:20px;color:#142e30}h1{font-size:20px}section{margin:28px 0;border-top:1px solid #dde}figure{display:inline-block;margin:0 12px 8px 0;vertical-align:top}img{width:540px;display:block;border-radius:6px}figcaption{font-size:12px;color:#567}ul{margin:4px 0 0 18px}code{background:#eef}</style>
 <h1>京葉線ルート　駅構内の比較視点（${rows.length}）</h1>
-<p>左が模型の描画、右が同じ位置の現地写真（<code>photos/&lt;id&gt;.jpg</code> があれば表示）。差分は観察できる言葉で issues.json に残す。</p>
+<p>左が模型の描画、右が同じ位置の現地写真（<code>photos/&lt;id&gt;.jpg</code> があれば表示）。差分は観察できる言葉で issues.json に残す。視覚品質の判定は visual-review.template.json を複製・記入する。修正前と同一カメラで比較するまで合格にはしない。</p>
 ${rows.map(r=>`<section><h2>${esc(r.id)}　${esc(r.label)}</h2><p>${esc(manifest.scenes[r.scene])}　<code>${esc(r.hash)}</code>${r.clear?'':'　<b style="color:#c00">視点が壁の中</b>'}</p>
-<p>撮り方：${esc(r.shoot)}</p><ul>${r.check.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
+<p>${esc(viewReferenceSummary(r.id,ledger))}（写真ファイルの存在だけでは確認済みとしない）</p><p>撮り方：${esc(r.shoot)}</p><ul>${r.check.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
 <figure><img src="${esc(r.id)}.jpg" alt=""><figcaption>模型</figcaption></figure>${r.photo?`<figure><img src="photos/${esc(r.id)}.jpg" alt=""><figcaption>現地</figcaption></figure>`:'<figure><figcaption>現地写真なし</figcaption></figure>'}</section>`).join('\n')}
 </html>`;
 writeFileSync(join(out,'index.html'),html);
+writeReviewTemplate(out,rows.map(r=>r.id),{ledger,baselineAvailable:false});
 console.log(rows.length+' views rendered to '+out+'; photos found: '+rows.filter(r=>r.photo).length);
 if(rows.some(r=>!r.clear))process.exitCode=1;
