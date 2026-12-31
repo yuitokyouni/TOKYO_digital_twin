@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "goal": {"minEach":2,"minMean":2.5},
+  "scale": {"0":"欠落・破綻","1":"概略のみ／反復や平板さが目立つ","2":"用途に必要な細部と材質が視認可能","3":"目標画像群と同程度の密度・仕上がり（異なる地点でも評価）"},
+  "axes": [
+    {"id":"form","label":"建築形状・スケール","check":"柱、梁、庇、窓枠、床・天井高、間口、段差"},
+    {"id":"frontage","label":"低層部・入口・店舗","check":"入口、透明・不透明な面、看板の位置、開口、店頭の奥行き"},
+    {"id":"equipment","label":"駅・館内設備","check":"改札、発車標、案内板、階段、天井設備、什器"},
+    {"id":"street","label":"街路・外構","check":"舗装、点字ブロック、標識、植栽、街灯、柵"},
+    {"id":"materials","label":"材質・テクスチャ","check":"石、金属、ガラス、床、壁の識別、目地、繰り返しの違和感"},
+    {"id":"lighting","label":"照明・影","check":"屋内外の明暗差、光源との整合、接地影、白飛び・黒潰れ"},
+    {"id":"continuity","label":"奥行き・景観の連続性","check":"前景・中景・遠景の整合、遮蔽、浮き、二重描画、継ぎ目"}
+  ],
+  "fidelity": ["layout","objects","signage","finish"],
+  "regression": ["camera","walk","render","mobile"]
+}

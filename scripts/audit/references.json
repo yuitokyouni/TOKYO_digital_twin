@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "benchmark": {
+    "id": "ochanomizu-vr-20261231",
+    "source": "https://x.com/monoisakuravr/status/2138179210795733300",
+    "suppliedImageCount": 9,
+    "access": "user-supplied, not included in repository",
+    "scope": "visual-quality-only",
+    "observations": [
+      "改札と発車標、配管・照明の密度",
+      "街路の店舗間口、舗装、街路樹と道路設備",
+      "河川・護岸・橋梁・鉄道の連続した景観",
+      "石・金属・ガラス・植栽の材質差と照明"
+    ],
+    "limitations": "投稿者申告の制作期間2日・容量250MBは未検証。実寸、制作方法、実行環境、性能は評価根拠にしない。作品の固有の素材・形状を複製しない。"
+  },
+  "areas": [
+    {
+      "id": "tokyo-keiyo",
+      "label": "東京駅・京葉線",
+      "target": 150
+    },
+    {
+      "id": "otemachi",
+      "label": "大手町駅・OOTEMORI",
+      "target": 150
+    },
+    {
+      "id": "metro-south",
+      "label": "二重橋前・日比谷・有楽町駅",
+      "target": 100
+    },
+    {
+      "id": "maru-kitte",
+      "label": "丸ビル・新丸ビル・KITTE",
+      "target": 100
+    },
+    {
+      "id": "building",
+      "label": "その他のビル内装・低層部",
+      "target": 150
+    },
+    {
+      "id": "street",
+      "label": "地上街路・交差点",
+      "target": 150
+    },
+    {
+      "id": "details",
+      "label": "設備・材質の詳細",
+      "target": 100
+    }
+  ],
+  "discovery": [
+    {
+      "id": "tokyo-dome",
+      "area": "tokyo-keiyo",
+      "source": "https://www.kajima.co.jp/tech/tokyo_station/album/dome.html",
+      "location": "丸の内南口ドーム",
+      "views": [
+        "domeHall",
+        "domeToB1"
+      ],
+      "note": "既存 station-loop.md の候補。個別写真の位置と時期を再確認"
+    },
+    {
+      "id": "tokyo-keiyo-walk",
+      "area": "tokyo-keiyo",
+      "source": "https://1rankup.jp/tokyoeki/keiyo-line.html",
+      "location": "東京駅・京葉線乗換",
+      "views": [
+        "gateFront",
+        "gateInside",
+        "mezzanine",
+        "toTracks34",
+        "platformWest",
+        "platformEast"
+      ],
+      "note": "どの改札・ホーム・進行方向か個別に照合"
+    },
+    {
+      "id": "tokyo-gransta",
+      "area": "tokyo-keiyo",
+      "source": "https://www.gransta.jp/",
+      "location": "グランスタ東京",
+      "views": [
+        "granstaGate",
+        "granstaDeli",
+        "ginnosuzu",
+        "granstaSweets",
+        "squareZero"
+      ],
+      "note": "フロア・店舗・公開時期を確認"
+    },
+    {
+      "id": "ote-d6",
+      "area": "otemachi",
+      "source": "https://josef1927.com/Tozai_Line/Otemachi.G.html",
+      "location": "大手町駅、D6方面",
+      "views": [
+        "oteD6",
+        "oteD6Passage"
+      ],
+      "note": "室内写真候補。実地の向きを確認"
+    },
+    {
+      "id": "ote-transfer-east",
+      "area": "otemachi",
+      "source": "https://norikaemap.com/otemachi/0103/",
+      "location": "大手町駅 丸ノ内線から東西線",
+      "views": [
+        "oteM18Platform",
+        "oteM18Brick",
+        "oteM18Exit",
+        "oteThreshold",
+        "oteLanding",
+        "oteTozaiHall",
+        "oteArt",
+        "oteAtmTurn",
+        "oteSouthDown",
+        "oteWest",
+        "oteWestGlass",
+        "oteWestDown",
+        "oteWestPlatform"
+      ],
+      "note": "既存 otemachi-station.md の乗換写真候補。個別写真と向きを再確認"
+    },
+    {
+      "id": "ote-transfer-west",
+      "area": "otemachi",
+      "source": "https://norikaemap.com/otemachi/0301/",
+      "location": "大手町駅 東西線から丸ノ内線",
+      "views": [
+        "oteWestEntry",
+        "oteEntryStairs",
+        "oteAtmTurn"
+      ],
+      "note": "逆向きの確認用候補"
+    },
+    {
+      "id": "ote-plaza",
+      "area": "otemachi",
+      "source": "https://www.ootemori.jp/about/img/img01.jpg",
+      "location": "OOTEMORI 吹き抜け",
+      "views": [
+        "oteVision",
+        "oteGarden"
+      ],
+      "note": "施設紹介の既存参照。撮影階・向きを確認"
+    },
+    {
+      "id": "ote-ootemori",
+      "area": "otemachi",
+      "source": "https://the-otemachi-tower.com/otemachi-forest",
+      "location": "大手町タワー・大手町の森",
+      "views": [
+        "forest",
+        "forestRoad"
+      ],
+      "note": "地上写真候補。OOTEMORI地下は別途探索"
+    },
+    {
+      "id": "metro-niju",
+      "area": "metro-south",
+      "source": "https://www.koken-archi.co.jp/works/station/東京メトロ　二重橋前駅/",
+      "location": "二重橋前駅",
+      "views": [
+        "nijuHall",
+        "nijuGate",
+        "nijuSouthGate",
+        "nijuPlatform"
+      ],
+      "note": "設計者資料の候補。現在の配置と区別"
+    },
+    {
+      "id": "metro-gyoko",
+      "area": "metro-south",
+      "source": "https://www.gyokochika.com/about/about.html",
+      "location": "行幸地下通路",
+      "views": [
+        "gyoko"
+      ],
+      "note": "通路とギャラリーの区別"
+    },
+    {
+      "id": "maru-gallery",
+      "area": "maru-kitte",
+      "source": "https://office.mec.co.jp/search/detail/011401",
+      "location": "丸ビル",
+      "views": [
+        "maruNear",
+        "maruFacing",
+        "maruNaka"
+      ],
+      "note": "施設写真の個別位置を確認"
+    },
+    {
+      "id": "shin-finish",
+      "area": "maru-kitte",
+      "source": "https://www.kikukawa.com/product/shinmarunouchi-building/",
+      "location": "新丸ビル",
+      "views": [
+        "shinSouth",
+        "shinEast",
+        "shinWest"
+      ],
+      "note": "施工例、外装の候補"
+    },
+    {
+      "id": "kitte-finish",
+      "area": "maru-kitte",
+      "source": "https://www.biz-lixil.com/case/all/B160820/",
+      "location": "JPタワー・KITTE",
+      "views": [
+        "kitteSide",
+        "kitteEntry"
+      ],
+      "note": "施工写真候補"
+    },
+    {
+      "id": "yasuda-atrium",
+      "area": "building",
+      "source": "https://www.meijiyasuda-v.jp/about/",
+      "location": "明治安田ヴィレッジ",
+      "views": [
+        "atrium",
+        "escalator",
+        "escalatorside",
+        "passage"
+      ],
+      "note": "アトリウムの写真候補"
+    },
+    {
+      "id": "ote-financial",
+      "area": "building",
+      "source": "https://office.mec.co.jp/grand_cube/gallery.html",
+      "location": "大手町フィナンシャルシティ グランキューブ",
+      "views": [
+        "finCubeEast",
+        "finLobby"
+      ],
+      "note": "ギャラリー候補"
+    },
+    {
+      "id": "ote-park",
+      "area": "building",
+      "source": "https://office.mec.co.jp/otemachi_park/gallery.html",
+      "location": "大手町パークビル",
+      "views": [
+        "parkDoor",
+        "parkGarden"
+      ],
+      "note": "地上入口・低層の候補"
+    },
+    {
+      "id": "hotoria",
+      "area": "street",
+      "source": "https://www.mjd.co.jp/projects/27691/",
+      "location": "大手町ホトリア広場",
+      "views": [
+        "stream",
+        "hotoria",
+        "hotoriaEast"
+      ],
+      "note": "外構・植栽・歩行空間の候補"
+    },
+    {
+      "id": "station-exterior",
+      "area": "street",
+      "source": "https://www.kajima.co.jp/tech/tokyo_station/album/",
+      "location": "東京駅丸の内駅舎周辺",
+      "views": [
+        "stationEnd",
+        "stationTrack",
+        "stationDoor",
+        "southRoad"
+      ],
+      "note": "施工記録を現況と区別"
+    },
+    {
+      "id": "shin-metal",
+      "area": "details",
+      "source": "https://www.kikukawa.com/product/shinmarunouchi-building/",
+      "location": "新丸ビル外装の仕上げ",
+      "views": [
+        "shinSouth",
+        "shinEast"
+      ],
+      "note": "設備・素材の詳細候補。地上街路の枚数と重複計上しない"
+    }
+  ],
+  "references": []
+}
